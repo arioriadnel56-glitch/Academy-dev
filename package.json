@@ -1,0 +1,35 @@
+{
+  "name": "code-master-academy",
+  "version": "2.1.0",
+  "private": true,
+  "description": "CODE MASTER ACADEMY desktop + local OpenEdge integration starter",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis",
+    "api": "npm --prefix backend start"
+  },
+  "dependencies": {
+    "monaco-editor": "^0.52.2"
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "academy.codemaster.desktop",
+    "productName": "CODE MASTER ACADEMY",
+    "files": [
+      "desktop/**/*",
+      "node_modules/monaco-editor/min/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
