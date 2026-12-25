@@ -1,0 +1,110 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Code Master Academy</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+:root{--bg:#0d1117;--p:#161b22;--l:#30363d;--t:#e6edf3;--m:#8b949e;--g:#3fb950}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.65 Inter,system-ui,sans-serif}
+h1,h2,header b,button,.days,small{font-family:'JetBrains Mono',monospace}h1{font-size:clamp(24px,5vw,42px);line-height:1.25;letter-spacing:-.02em}h2{font-size:18px;margin:.2em 0 .7em}
+header{position:sticky;top:0;z-index:2;background:var(--p);border-bottom:1px solid var(--l);padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}header b{color:var(--g)}
+main{max-width:1120px;margin:auto;padding:20px}nav{display:flex;gap:4px;overflow-x:auto;max-width:100%}
+button{font-size:13px;font-weight:700;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--g);background:var(--g);color:#06210d;cursor:pointer}
+button.o,nav button{background:transparent;border-color:var(--l);color:var(--t)}nav button{border-color:transparent;white-space:nowrap}nav .on{color:var(--g);border-bottom:2px solid var(--g);border-radius:0}
+button:disabled{background:var(--p);border-color:var(--l);color:var(--m);cursor:default}
+.g{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));align-items:start}.g>*{min-width:0}
+.c{background:var(--p);border:1px solid var(--l);border-radius:10px;padding:20px;margin-bottom:16px}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}.days button{padding:0}.days .t{outline:2px solid var(--t);outline-offset:1px}
+input,textarea,select{width:100%;font:inherit;padding:10px;border:1px solid var(--l);border-radius:6px;background:var(--bg);color:var(--t);margin-bottom:10px}
+textarea{height:260px;font:14px/1.6 'JetBrains Mono',monospace;caret-color:var(--g)}iframe{width:100%;height:260px;background:#fff;border:1px solid var(--l);border-radius:6px}
+progress{width:100%;height:8px;accent-color:var(--g)}pre{overflow:auto}small,.m{color:var(--m);overflow-wrap:anywhere}
+label.q{display:block;border:1px solid var(--l);border-radius:6px;padding:10px;margin:8px 0}label.q input{width:auto;margin:0 8px 0 0}
+.k{white-space:pre-wrap;background:var(--bg);border:1px solid var(--l);border-radius:6px;padding:12px;font:13px/1.6 'JetBrains Mono',monospace}.h{user-select:none}pre{white-space:pre-wrap;word-break:break-all;max-height:420px}iframe.card{height:580px;max-width:470px}
+a{color:var(--g)}
+.id{border-top:3px solid var(--g)}.dip{border:1px solid var(--g);text-align:center}
+@media print{header,button{display:none}:root{--bg:#fff;--p:#fff;--t:#000;--m:#444}}
+</style><header><b>&lt;/&gt; Code Master Academy</b><nav id="menu"></nav></header><main id="app"></main>
+<script>
+let T=localStorage.t,S,view='parcours',cur;
+const $=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ERR=[['Lire les erreurs HTML et CSS','HTML et CSS échouent sans message. Inspectez l’élément : une propriété barrée est écrasée, un triangle jaune signale une valeur invalide. Vérifiez la ligne précédente (point-virgule, accolade).'],
+['Lire les erreurs JavaScript','Ouvrez la console (F12). Lisez le type, le message, puis la ligne. Corrigez la première erreur seulement, puis relancez.',"ReferenceError: total is not defined   → nom mal écrit ou non déclaré\nTypeError: Cannot read properties of null → élément introuvable (id ?)\nSyntaxError: Unexpected token       → ( ) { } ou guillemet manquant"],
+['Lire les erreurs Python','Lisez la trace de bas en haut : la dernière ligne dit quoi, la ligne « File ..., line N » dit où.',"NameError: name 'x' is not defined\nIndentationError: expected an indented block\nTypeError: can only concatenate str (not \"int\") to str"],
+['Lire les erreurs SQL','Le mot cité après « near » indique l’endroit ; la faute est souvent juste avant.',"syntax error at or near \"FROM\"  → virgule en trop avant FROM\nrelation \"eleves\" does not exist → table absente ou mal nommée"]];
+ERR[4]=ERR[5]=ERR[1];
+const bloc=([t,x,c])=>`<h2>${e(t)}</h2><p>${e(x)}</p>${c?`<pre class="k">${e(c)}</pre>`:''}`;
+const GUIDE=[
+['Étape 1 : la structure HTML','Deux faces, donc deux articles. La liste dl associe chaque intitulé (dt) à sa valeur (dd). Erreur fréquente : une balise dd non fermée décale tout.',`<div class="wrap">
+<article class="carte"><div class="in">
+  <header><b>CODE MASTER ACADEMY</b><span>Carte de développeur</span></header>
+  <img src="ma-photo.jpg" alt="Photo du titulaire">
+  <dl>
+    <dt>Nom et prénoms</dt><dd>{NOM}</dd>
+    <dt>Spécialité</dt><dd>Développement web</dd>
+    <dt>N° membre</dt><dd>{NUM}</dd>
+    <dt>Valable jusqu’au</dt><dd>31/12/2027</dd>
+  </dl>
+  <footer>Carte de l’académie, pas une pièce d’identité officielle</footer>
+</div></article>
+<article class="carte verso"><div class="in">
+  <p>Cette carte est personnelle. Elle atteste l’inscription de son titulaire à Code Master Academy.</p>
+  <p class="sign">{NOM}</p>
+  <img class="qr" src="qr.svg" alt="QR de vérification">
+  <p>Signature du titulaire. N° {NUM}</p>
+</div></article>
+</div>`],
+['Étape 2 : le format réel 85,6 × 54 mm','aspect-ratio garde les proportions, min() évite de dépasser l’écran, container-type permet de dimensionner le texte selon la carte.',`<style>
+.wrap{display:flex;flex-wrap:wrap;gap:16px;font-family:system-ui,sans-serif}
+.carte{width:min(100%,430px);aspect-ratio:856/540;container-type:inline-size;border:1px solid #0b5d3b;border-radius:16px;overflow:hidden;background:#f3f8f5;color:#10231c}
+.in{box-sizing:border-box;height:100%;font-size:3.3cqw}
+</style>`],
+['Étape 3 : le recto en grille','Trois rangées (en-tête, contenu, mention) et deux colonnes (photo, informations). Si la photo s’étire, vérifiez object-fit.',`<style>
+.carte:not(.verso) .in{display:grid;grid-template:auto 1fr auto/28% 1fr;gap:3cqw}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:3.5cqw 4cqw;background:#0b5d3b;color:#fff;border-bottom:1.2cqw solid #e8b21e}
+.carte img{width:calc(100% - 4cqw);margin-left:4cqw;align-self:center;aspect-ratio:4/5;object-fit:cover;background:#cfdcd5;font-size:2.4cqw}
+dl{margin:0;align-self:center;padding-right:3cqw}
+dt{font-size:2.5cqw;color:#4a6358}dd{margin:0 0 1.2cqw;font-weight:700}
+footer{grid-column:1/-1;padding:0 4cqw 2.5cqw;font-size:2.3cqw}
+</style>`],
+['Étape 4 : le verso et l’impression','flex répartit le texte sur la hauteur. qr.svg sera remplacé par le QR officiel après validation. La règle print imprime la carte à sa taille réelle. Testez ensuite en rétrécissant la fenêtre.',`<style>
+.verso .in{display:flex;flex-direction:column;justify-content:space-between;padding:6cqw;border-top:12cqw solid #10231c}
+.verso .in{position:relative}.verso p{margin:0;width:68%}.qr{position:absolute;right:5cqw;bottom:5cqw;width:21cqw;aspect-ratio:1;background:#fff;font-size:2.4cqw}.sign{font:italic 6cqw cursive;border-bottom:1px solid}
+@media print{.carte{width:85.6mm;print-color-adjust:exact}}
+</style>`]];
+const qrCarte=()=>{const c=S.certificates.find(c=>c.title=='Projet : Ma carte de membre');return c?location.origin+'/api/qr/'+c.id:'qr.svg'};
+function copier(id,b){const c=S.certificates.find(c=>c.id==id);navigator.clipboard.writeText(`Code Master Academy, ${c.title} (vérifiable : ${location.origin}/v.html?id=${id})`).then(()=>b.textContent='Ligne copiée')}
+function lire(){if(!window.speechSynthesis)return alert('Ce navigateur ne propose pas la lecture vocale.');speechSynthesis.cancel();
+[...$('cours').querySelectorAll('h2,p,pre')].flatMap(n=>n.tagName=='PRE'?['Regardez l’exemple de code à l’écran.']:n.innerText.split(/(?<=[.!?])\s+/)).forEach(s=>{const u=new SpeechSynthesisUtterance(s);u.lang='fr-FR';u.rate=+$('vit').value;speechSynthesis.speak(u)})}
+const pause=()=>speechSynthesis.paused?speechSynthesis.resume():speechSynthesis.pause();
+const CARTE='<!-- Tapez ici le code de l’étape 1, puis des suivantes -->\n';
+let PHOTO='';
+const num=()=>'CMA-'+String(S.user.id).padStart(5,'0'),perso=s=>s.replaceAll('{NOM}',e(S.user.name)).replaceAll('{NUM}',num());
+const fill=s=>PHOTO?s.replaceAll('ma-photo.jpg',PHOTO):s;
+const model=()=>perso(GUIDE.map(g=>g[2]).join('\n'));
+function photo(f){const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=240;c.height=300;const r=Math.max(240/i.width,300/i.height);c.getContext('2d').drawImage(i,(240-i.width*r)/2,(300-i.height*r)/2,i.width*r,i.height*r);PHOTO=c.toDataURL('image/jpeg',.8);run()};i.src=URL.createObjectURL(f)}
+const card=(c,k='')=>`<section class="c ${k}">${c}</section>`;
+async function api(u,b){const r=await fetch('/api/'+u,{method:b?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+T},body:b&&JSON.stringify(b)});const j=await r.json();if(!r.ok){alert(j.error);throw j}return j}
+const spy=`<script>onerror=(m,_,l)=>parent.postMessage({log:'Erreur ligne '+l+' : '+m},'*');console.log=(...a)=>parent.postMessage({log:a.join(' ')},'*')<\/script>`;
+onmessage=ev=>{if(ev.data.log&&$('out'))$('out').textContent+=ev.data.log+'\n'};
+function run(){$('out').textContent='';$('pv').srcdoc=spy+fill($('code').value)}
+const editor=code=>`<div class="g"><textarea id="code" aria-label="Votre code" spellcheck="false" oninput="run()">${e(code)}</textarea><iframe id="pv" title="Aperçu" sandbox="allow-scripts allow-forms" srcdoc="${e(spy+code)}"></iframe></div><p class="m">console</p><pre id="out" class="c"></pre>`;
+function login(){menu.innerHTML='';app.innerHTML=`<div class="g"><div><p class="m">$ cma start --jours 90</p><h1>Apprenez à développer en 90 jours</h1><p>2 heures par jour : une leçon, de la pratique, puis des projets relus et certifiés.</p>${card('<b>Comprendre</b><p>Une explication claire et un exemple.</p><b>Pratiquer</b><p>Vous écrivez le code et voyez le résultat.</p><b>Prouver</b><p>Vos projets validés donnent droit à un certificat.</p>')}</div>${card('<h2>Créez votre compte gratuit</h2><p class="m">Ouvert à tous les débutants. <a href="/v.html">Vérifier une carte</a></p><label>Nom (pour l’inscription)<input id="n"></label><label>E-mail<input id="m" type="email"></label><label>Mot de passe (8 caractères min.)<input id="p" type="password"></label><button onclick="go(\'register\')">Créer mon compte</button> <button class="o" onclick="go(\'login\')">Se connecter</button>')}</div>`}
+async function go(a){T=localStorage.t=(await api(a,{name:$('n').value,email:$('m').value,password:$('p').value})).token;load()}
+async function load(){try{if(T)await api('pay-check',{}).catch(()=>{});S=await api('me')}catch{return login()}show(view)}
+function open_(d){cur=d;show('lecon')}
+function ok(n){const d=S.days[n-1],p=S.days[n-2];return S.done.includes(n)||(S.levels.find(l=>l.name==d.phase).open&&(!p||p.phase!=d.phase||S.done.includes(n-1)))}
+async function payer(i){location.href=(await api('pay/'+i,{})).url}
+function show(v){view=v;window.speechSynthesis?.cancel();const next=S.days.map(d=>d.day).find(n=>!S.done.includes(n)&&ok(n));cur=cur||next||1;
+const tabs={parcours:'Parcours',lecon:'Leçon',projets:'Projets',certificats:'Certificats'};if(S.user.is_admin)tabs.admin='Relecture';
+menu.innerHTML=Object.entries(tabs).map(([k,t])=>`<button class="${k==v?'on':''}" onclick="show('${k}')">${t}</button>`).join('')+'<button onclick="localStorage.removeItem(\'t\');location.reload()">Sortir</button>';
+if(v=='parcours')app.innerHTML=`<p class="m">~/${e(S.user.name)}</p><h1>${S.points} points</h1>`+card(`<h2>${S.done.length}/90 jours validés</h2><progress max="90" value="${S.done.length}"></progress><p class="m">Jour validé : 10 points. Projet validé : 100 points.</p>${next?`<button onclick="open_(${next})">Continuer : jour ${next}</button>`:''}`)+S.levels.map((l,i)=>card(`<h2>Niveau ${i+1} · ${e(l.name)}</h2>${l.open?'':`<p class="m">Verrouillé : ${S.points}/${l.need} points</p><progress max="${l.need}" value="${S.points}"></progress><p><button class="o" onclick="payer(${i})">Débloquer pour ${S.price} FCFA</button></p>`}<div class="days">${S.days.filter(d=>d.phase==l.name).map(d=>`<button title="${e(d.title)}" class="${S.done.includes(d.day)?'':'o'} ${d.day==next?'t':''}" ${ok(d.day)?'':'disabled'} onclick="open_(${d.day})">${d.day}</button>`).join('')}</div>`)).join('');
+if(v=='lecon'){const d=S.days[cur-1];app.innerHTML=`<p>${e(d.phase)} · Jour ${d.day} sur 90</p><h1>${e(d.title)}</h1>`+card(`<h2>1. Comprendre</h2><p><button class="o" onclick="lire()">Écouter la leçon</button> <button class="o" onclick="pause()">Pause ou reprise</button> <button class="o" onclick="speechSynthesis.cancel()">Arrêter</button></p><label>Vitesse de lecture<select id="vit"><option value="0.8">Lente</option><option value="1" selected>Normale</option><option value="1.25">Rapide</option></select></label><div id="cours"><p><b>Objectif :</b> ${e(d.goal)}</p>${[...(d.sections||[['Le cours',d.explain]]),ERR[S.levels.findIndex(l=>l.name==d.phase)]].map(bloc).join('')}</div>`)+card(`<h2>2. Pratiquer</h2><p>${e(d.exercise)}</p>${editor(d.code.replace(/\\n/g,'\n'))}`)+card(`<h2>3. Vérifier</h2><p>${e(d.quiz)}</p>${d.answers.map((a,i)=>`<label class="q"><input type="radio" name="r" value="${i}">${e(a)}</label>`).join('')}<button onclick="valider()">Valider le jour</button>`)}
+if(v=='projets'){app.innerHTML='<h1>Projets certifiés</h1>'+card(`<label>Projet<select id="slug" onchange="proj()">${Object.entries(S.projectsList).map(([k,t])=>`<option value="${k}">${e(t)}</option>`).join('')}</select></label><div id="pj"></div>`);proj()}
+if(v=='certificats'){const c=S.projects.find(p=>p.slug=='carte-membre'&&p.status=='valide');app.innerHTML='<h1>Mes certificats</h1>'+(c?card(`<h2>Ma carte, codée par moi</h2><iframe class="card" title="Ma carte" sandbox srcdoc="${e(c.code.replaceAll('qr.svg',qrCarte()))}"></iframe><small>Membre n° ${S.user.id} · carte de l’académie, pas une pièce d’identité officielle</small>`):'')+'<div class="g">'+(S.certificates.map(c=>card(`<p>Certificat de réussite</p><h2>${e(c.title)}</h2><p>Décerné à <b>${e(S.user.name)}</b> le ${new Date(c.issued_at).toLocaleDateString('fr')}</p><img src="/api/qr/${c.id}" width="130" alt="QR de vérification"><p><a href="/api/attestation/${c.id}">Télécharger l’attestation (PDF)</a></p><button class="o" onclick="copier('${c.id}',this)">Copier la ligne pour mon CV</button>`,'dip')).join('')||card('Validez une phase ou un projet pour obtenir votre premier certificat.'))+'</div><button onclick="print()">Imprimer ou enregistrer en PDF</button>'}
+if(v=='admin'){app.innerHTML='<h1>Projets à relire</h1><div id="ad"></div>';admin()}
+scrollTo(0,0)}
+async function valider(){const r=document.querySelector('[name=r]:checked');const n=cur;await api('days/'+n,{answer:r?+r.value:-1,code:$('code').value});cur=0;view='lecon';await load();if(S.done.length==90)show('certificats');const fin=S.days[n]?.phase!=S.days[n-1].phase;const p=document.createElement('p');p.className='c';p.setAttribute('role','status');p.textContent=`Jour ${n} validé : +10 points.`+(fin?' Niveau terminé.':' Voici la suite.');app.prepend(p)}
+function proj(){const k=$('slug').value,x=S.projects.find(p=>p.slug==k),id=k=='carte-membre',L={soumis:'En relecture',valide:'Validé',a_revoir:'À corriger'};
+let code=x?x.code:id?CARTE:'<h1>Mon projet</h1>';const m=code.match(/data:image\/jpeg;base64,[^"']+/);PHOTO=m?m[0]:'';if(m)code=code.replaceAll(m[0],'ma-photo.jpg');
+$('pj').innerHTML=`<p>Statut : <b>${x?L[x.status]:'Pas encore envoyé'}</b></p>`+(id?`<h2>Le résultat à obtenir</h2><iframe class="card" sandbox srcdoc="${e(model())}"></iframe><p>Codez-la à la main, une étape à la fois.</p>${GUIDE.map(g=>bloc([g[0],g[1]])+`<pre class="k h">${e(perso(g[2]))}</pre>`).join('')}<label>Votre photo<input type="file" accept="image/*" onchange="photo(this.files[0])"></label>`:'')+editor(code)+`<button onclick="api('projects/'+$('slug').value,{code:fill($('code').value)}).then(load)">Envoyer pour relecture</button>`;
+if(id){$('pv').style.height=$('code').style.height='580px';run()}}
+async function admin(){const l=await api('admin/projects');if(!l.length)$('ad').innerHTML=card('Aucun projet en attente.');l.forEach(p=>{const d=document.createElement('div');d.className='c';d.innerHTML=`<h2>${e(p.name)} : ${e(p.slug)}</h2><div class="g"><pre>${e(p.code)}</pre><iframe sandbox srcdoc="${e(p.code)}"></iframe></div>`;for(const ok of[true,false]){const b=document.createElement('button');b.textContent=ok?'Valider':'Demander une correction';if(!ok)b.className='o';b.onclick=()=>api('admin/review',{user_id:p.user_id,slug:p.slug,approve:ok}).then(()=>d.remove());d.append(b,' ')}$('ad').append(d)})}
+T?load():login();
+</script></html>

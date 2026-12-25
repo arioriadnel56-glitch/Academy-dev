@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carte de profil — projet pédagogique</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <section class="form-panel">
+      <p class="eyebrow">PROJET PÉDAGOGIQUE · HTML / CSS / JAVASCRIPT</p>
+      <h1>Créer une carte de profil</h1>
+      <p>Remplis les champs et observe la carte se mettre à jour.</p>
+      <label>Nom complet <input id="name" value="Aïcha Kossi"></label>
+      <label>Rôle / métier <input id="role" value="Développeuse débutante"></label>
+      <label>Ville <input id="city" value="Cotonou"></label>
+      <label>Code membre fictif <input id="code" value="CMA-2026-001"></label>
+      <label>Couleur principale <input id="color" type="color" value="#3457d5"></label>
+      <p class="notice">Exercice de design uniquement : cette carte est fictive et ne constitue pas une pièce d'identité officielle.</p>
+    </section>
+    <section class="preview-panel">
+      <article class="profile-card" id="card">
+        <div class="card-top"><span>CODE MASTER ACADEMY</span><span>CARTE DE PROFIL</span></div>
+        <div class="card-body">
+          <div class="avatar" id="initials">AK</div>
+          <div><p class="small">NOM COMPLET</p><h2 id="cardName">Aïcha Kossi</h2><p class="role" id="cardRole">Développeuse débutante</p></div>
+        </div>
+        <div class="card-bottom"><div><p class="small">VILLE</p><b id="cardCity">Cotonou</b></div><div><p class="small">CODE MEMBRE</p><b id="cardCode">CMA-2026-001</b></div></div>
+        <div class="watermark">SPÉCIMEN · NON OFFICIEL</div>
+      </article>
+      <p class="hint">Objectif : comprendre les formulaires HTML, les sélecteurs CSS et les événements JavaScript.</p>
+    </section>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

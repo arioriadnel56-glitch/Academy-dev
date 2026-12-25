@@ -1,0 +1,191 @@
+{
+ "1": {
+  "goal": "Écrire une première page, la casser volontairement et la réparer.",
+  "sections": [
+   [
+    "Ce qu’est un programme",
+    "Un programme est une suite d’instructions précises. Le navigateur lit votre fichier de haut en bas et affiche le résultat. Il ne devine pas votre intention : il applique ce qui est écrit."
+   ],
+   [
+    "Les balises",
+    "Une balise ouvre (<h1>) puis ferme (</h1>). Le contenu est entre les deux. <h1> est le titre principal, <p> un paragraphe. <html> contient la page, <head> les réglages, <body> ce qui est visible."
+   ],
+   [
+    "La méthode de travail",
+    "1. Changez une seule chose. 2. Regardez l’aperçu. 3. Si le résultat est faux, annulez ce dernier changement et relisez-le."
+   ],
+   [
+    "Lire une erreur",
+    "En HTML, une erreur est souvent silencieuse : la mise en forme « déborde ». Essayez d’effacer </h1> : tout le texte devient un titre. Cherchez la première ligne où l’affichage diverge."
+   ]
+  ]
+ },
+ "2": {
+  "goal": "Distinguer HTML, CSS et JavaScript et lire la console.",
+  "sections": [
+   [
+    "Trois rôles",
+    "HTML décrit le contenu, CSS l’apparence, JavaScript le comportement."
+   ],
+   [
+    "CSS",
+    "Une règle vise un élément puis fixe des propriétés : h1 { color: royalblue; }. Un point-virgule oublié peut annuler la ligne suivante."
+   ],
+   [
+    "JavaScript et la console",
+    "console.log(\"bonjour\") écrit un message visible sous l’aperçu. C’est votre principal outil pour comprendre ce que fait le code."
+   ],
+   [
+    "Lire une erreur",
+    "Lisez le type, le message, puis la ligne. « ReferenceError: x is not defined » : le nom x n’existe pas (faute de frappe ou variable non créée). « SyntaxError » : il manque une parenthèse, un guillemet ou une accolade. Corrigez la première erreur avant les suivantes."
+   ]
+  ]
+ },
+ "3": {
+  "goal": "Préparer un dossier de travail et un éditeur.",
+  "sections": [
+   [
+    "Les outils",
+    "Un éditeur de code (VS Code, gratuit) pour écrire, un navigateur (Chrome ou Firefox) pour voir le résultat, un dossier par projet. Sur téléphone, l’éditeur de cette page suffit pour débuter."
+   ],
+   [
+    "Pas à pas",
+    "1. Créez le dossier mon-site. 2. Ouvrez-le dans VS Code (Fichier > Ouvrir le dossier). 3. Créez index.html. 4. Enregistrez (Ctrl+S). 5. Double-cliquez le fichier. 6. Après chaque changement : enregistrer, puis actualiser (F5).",
+    "mon-site/\n├── index.html\n├── style.css\n└── images/\n    └── photo.jpg"
+   ],
+   [
+    "Erreurs fréquentes",
+    "Rien ne change : fichier non enregistré ou autre fichier ouvert. Le code s’affiche en texte : le fichier s’appelle index.html.txt (activez l’affichage des extensions)."
+   ]
+  ]
+ },
+ "4": {
+  "goal": "Écrire la structure complète d’une page.",
+  "sections": [
+   [
+    "Le squelette",
+    "Chaque ligne a un rôle : doctype active le mode moderne, lang indique la langue, charset évite les accents cassés, viewport adapte la page au téléphone.",
+    "<!doctype html>\n<html lang=\"fr\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Mon site</title>\n</head>\n<body>\n  <h1>Bonjour</h1>\n</body>\n</html>"
+   ],
+   [
+    "Imbrication",
+    "La dernière balise ouverte se ferme la première. Indentez de deux espaces à chaque niveau pour voir les oublis.",
+    "<p>Un mot <strong>important</strong>.</p>   correct\n<p>Un mot <strong>important</p></strong>.   faux"
+   ],
+   [
+    "Déboguer",
+    "Clic droit > Inspecter : l’onglet Éléments montre la page telle que le navigateur l’a comprise. Comparez-la à votre code : la première différence désigne la faute."
+   ]
+  ]
+ },
+ "5": {
+  "goal": "Hiérarchiser un texte et créer des liens.",
+  "sections": [
+   [
+    "Titres",
+    "Un seul h1 par page, puis h2 pour les parties et h3 pour les sous-parties. On choisit le niveau pour le sens, jamais pour la taille.",
+    "<h1>Ma boutique</h1>\n<h2>Nos produits</h2>\n<p>Fabriqués à Porto-Novo.</p>"
+   ],
+   [
+    "Liens",
+    "href donne la destination : adresse complète, fichier voisin ou ancre dans la page.",
+    "<a href=\"https://developer.mozilla.org\">Documentation</a>\n<a href=\"contact.html\">Contact</a>\n<a href=\"#produits\">Aller aux produits</a>"
+   ],
+   [
+    "Erreurs fréquentes",
+    "Lien mort : faute dans le nom du fichier, majuscule différente (Contact.html n’est pas contact.html en ligne). Tout devient cliquable : </a> manque."
+   ]
+  ]
+ },
+ "6": {
+  "goal": "Afficher une image avec un chemin juste.",
+  "sections": [
+   [
+    "La balise img",
+    "src est le chemin, alt décrit l’image (lue par les lecteurs d’écran, affichée si le chargement échoue). img ne se ferme pas.",
+    "<img src=\"images/photo.jpg\" alt=\"Portrait de l’auteure\" width=\"240\">"
+   ],
+   [
+    "Chemins",
+    "images/a.jpg : dans le sous-dossier. ../a.jpg : dans le dossier parent. Un chemin C:\\Users\\... ne marche que sur votre ordinateur."
+   ],
+   [
+    "Lire l’erreur",
+    "F12 > Console : « Failed to load resource: 404 » signifie fichier introuvable. Vérifiez dossier, orthographe, majuscules et extension (.jpg n’est pas .jpeg)."
+   ]
+  ]
+ },
+ "7": {
+  "goal": "Présenter des listes et des données tabulaires.",
+  "sections": [
+   [
+    "Listes",
+    "ul : l’ordre ne compte pas. ol : l’ordre compte (les étapes d’une recette). Seuls des li sont des enfants directs ; une sous-liste se place dans un li.",
+    "<ol>\n  <li>Ouvrir l’éditeur</li>\n  <li>Écrire\n    <ul><li>le HTML</li><li>le CSS</li></ul>\n  </li>\n</ol>"
+   ],
+   [
+    "Tableaux",
+    "Un tableau sert aux données, jamais à la mise en page. caption le nomme, tr est une ligne, th un titre (scope dit s’il vaut pour la colonne ou la ligne), td une donnée.",
+    "<table>\n  <caption>Notes</caption>\n  <tr><th scope=\"col\">Élève</th><th scope=\"col\">Note</th></tr>\n  <tr><td>Afi</td><td>15</td></tr>\n</table>"
+   ],
+   [
+    "Erreurs fréquentes",
+    "Colonnes décalées : une ligne n’a pas le même nombre de cellules. Comptez les td, ou utilisez colspan=\"2\" pour occuper deux colonnes."
+   ]
+  ]
+ },
+ "8": {
+  "goal": "Construire un formulaire utilisable et vérifié.",
+  "sections": [
+   [
+    "Étiquettes et champs",
+    "label est relié au champ quand son for est égal à l’id du champ : cliquer le texte active alors la saisie. name est la clé envoyée au serveur ; sans name, la valeur n’est pas envoyée.",
+    "<form>\n  <label for=\"mail\">E-mail</label>\n  <input id=\"mail\" name=\"mail\" type=\"email\" required>\n  <button type=\"submit\">Envoyer</button>\n</form>"
+   ],
+   [
+    "Vérification",
+    "required, type=\"email\", minlength et max bloquent les saisies incomplètes dans le navigateur. Le serveur doit tout revérifier, car on peut contourner la page. method=\"post\" sert aux données privées ; get les écrit dans l’adresse."
+   ],
+   [
+    "Erreurs fréquentes",
+    "La page se recharge et tout disparaît : c’est le comportement normal d’un envoi. Le clic sur le label ne fait rien : for et id diffèrent."
+   ]
+  ]
+ },
+ "9": {
+  "goal": "Rendre la page compréhensible par tous.",
+  "sections": [
+   [
+    "Balises de sens",
+    "header (en-tête), nav (menu), main (contenu principal, un seul visible), article (bloc autonome), section (partie titrée), footer (pied). Elles aident lecteurs d’écran et moteurs de recherche.",
+    "<header><nav><a href=\"#c\">Cours</a></nav></header>\n<main id=\"c\"><article><h1>Titre</h1></article></main>\n<footer>Contact</footer>"
+   ],
+   [
+    "Accessibilité",
+    "Chaque image utile a un alt ; une image décorative a alt=\"\". Le texte courant demande un contraste d’au moins 4,5:1. Une action est un button, un changement de page est un lien."
+   ],
+   [
+    "Tester",
+    "Parcourez la page avec la seule touche Tab : chaque lien et bouton doit être atteint, visible et dans un ordre logique. Un div cliquable échoue à ce test."
+   ]
+  ]
+ },
+ "10": {
+  "goal": "Vérifier ses acquis HTML sur une page complète.",
+  "sections": [
+   [
+    "Mini-test pratique",
+    "Sans recopier, écrivez une page « Mon CV » : squelette complet, un h1, deux sections titrées, une liste, un tableau, une image avec alt et un formulaire de contact."
+   ],
+   [
+    "Valider",
+    "Collez votre code sur validator.w3.org (Validate by Direct Input). Traitez la première erreur, relancez : une seule balise oubliée peut en produire plusieurs."
+   ],
+   [
+    "Lire le validateur",
+    "Chaque message donne la ligne et la colonne.",
+    "Unclosed element “div”     → il manque </div>\nDuplicate ID “nom”         → un id doit être unique\nAn “img” element must have an “alt” attribute → ajoutez alt"
+   ]
+  ]
+ }
+}

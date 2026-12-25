@@ -1,0 +1,15 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vérifier une carte | Code Master Academy</title>
+<style>body{margin:0 auto;max-width:520px;padding:20px;font:16px/1.6 system-ui,sans-serif;background:#0d1117;color:#e6edf3}button{background:#3fb950;color:#06210d;border:0;border-radius:6px;padding:12px 16px;font:700 15px system-ui;cursor:pointer}video{width:100%;margin-top:12px;border-radius:8px}#r{margin-top:16px;border:1px solid #30363d;border-radius:10px;padding:16px}img{width:110px;border-radius:8px}</style>
+<h1>Vérifier une carte</h1><p>Contrôlez que l’adresse de cette page est bien celle de l’académie.</p><button onclick="scan()">Scanner un QR code</button><video id="v" playsinline muted hidden></video><div id="r" role="status">Scannez un QR code pour commencer.</div>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+const r=document.getElementById('r'),v=document.getElementById('v'),e=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');let flux;
+async function check(id){r.textContent='Vérification en cours';try{const x=await fetch('/api/verify/'+encodeURIComponent(id)),c=await x.json();
+r.innerHTML=x.ok?`<h2>Authentique</h2>${c.photo?`<img src="${e(c.photo)}" alt="Photo du titulaire">`:''}<p><b>${e(c.name)}</b><br>${e(c.number)}<br>${e(c.title)}<br>Délivré le ${new Date(c.issued_at).toLocaleDateString('fr')}<br>${c.days} jours validés sur 90</p>`:'<h2>Non reconnue</h2><p>Aucun certificat ne correspond à ce code.</p>'}catch{r.textContent='Connexion impossible. Réessayez.'}}
+async function scan(){if(!window.jsQR){r.textContent='Lecteur non chargé. Utilisez l’appareil photo du téléphone.';return}
+try{flux=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch{r.textContent='Caméra indisponible. Autorisez-la ou utilisez l’appareil photo du téléphone.';return}
+v.srcObject=flux;v.hidden=false;await v.play();const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+(function tick(){c.width=v.videoWidth;c.height=v.videoHeight;if(c.width){x.drawImage(v,0,0);const q=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+if(q){flux.getTracks().forEach(t=>t.stop());v.hidden=true;const m=q.data.match(/[?&]id=([0-9a-f-]{36})/i);if(m)check(m[1]);else r.textContent='Ce QR code ne vient pas de Code Master Academy.';return}}requestAnimationFrame(tick)})()}
+const id=new URLSearchParams(location.search).get('id');if(id)check(id);
+</script></html>
