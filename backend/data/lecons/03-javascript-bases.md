@@ -48,21 +48,6 @@ Affiche trois messages dans la console : ton prénom, ta ville, et le **résulta
 ## Contrôles
 - écris au moins trois console.log :: console\.log\s*\( :: 3
 - affiche le résultat d'une multiplication (sans guillemets) :: console\.log\s*\(\s*\d+\s*\*\s*\d+
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Script</title></head>
-<body>
-  <h1>Regarde la console</h1>
-  <script>
-    console.log("Awa");
-    console.log("Cotonou");
-    console.log(12 * 30);
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? Qu'affiche console.log("4 + 1") ?
 + 4 + 1
@@ -131,21 +116,6 @@ Déclare ton prénom (`const`) et un score (`let`), augmente le score, puis affi
 - déclare une variable modifiable avec let :: \blet\s+[a-zA-Z_]
 - augmente le score (score = score + … ou +=) :: \+=|\b(\w+)\s*=\s*\1\s*\+
 - affiche une phrase avec ${…} :: `[^`]*\$\{[^}]+\}[^`]*`
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Variables</title></head>
-<body>
-  <script>
-    const prenom = "Awa";
-    let score = 0;
-    score += 15;
-    console.log(`${prenom} a ${score} points.`);
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? Quand utiliser let ?
 + Quand la valeur doit changer
@@ -218,21 +188,6 @@ Le prix et la quantité arrivent sous forme de texte. Convertis-les, calcule le 
 - convertis les deux textes avec Number( ) :: Number\s*\( :: 2
 - calcule le total avec une multiplication :: \*
 - affiche le type avec typeof :: typeof\s
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Types</title></head>
-<body>
-  <script>
-    const prix = "250";
-    const quantite = "3";
-    const total = Number(prix) * Number(quantite);
-    console.log(total, typeof total);
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? Qu'affiche "2" + 2 ?
 - 4
@@ -309,26 +264,6 @@ Quand on clique, affiche « Bonjour » suivi du prénom saisi dans le paragraphe
 - écoute le clic avec addEventListener :: addEventListener\s*\(\s*["']click["']
 - lis la saisie avec .value :: \.value
 - écris le résultat avec textContent :: \.textContent\s*=
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Saisie</title></head>
-<body>
-  <label for="nom">Ton prénom</label>
-  <input id="nom">
-  <button id="ok">Valider</button>
-  <p id="sortie"></p>
-  <script>
-    const champ = document.getElementById("nom");
-    const sortie = document.getElementById("sortie");
-    document.getElementById("ok").addEventListener("click", () => {
-      sortie.textContent = `Bonjour ${champ.value} !`;
-    });
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? Quel est le type de champ.value ?
 + Un texte
@@ -399,23 +334,6 @@ Calcule la facture : sous-total, remise de 10 % arrondie, total. Affiche le tota
 - arrondis avec Math.round :: Math\.round\s*\(
 - soustrais la remise :: sousTotal\s*-\s*remise
 - affiche le total :: console\.log\s*\([^)]*total
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Facture</title></head>
-<body>
-  <script>
-    const prix = 1500;
-    const quantite = 3;
-    const sousTotal = prix * quantite;
-    const remise = Math.round(sousTotal * 10 / 100);
-    const total = sousTotal - remise;
-    console.log(`Total : ${total} FCFA`);
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? Que vaut 10 % 3 ?
 + 1
@@ -480,27 +398,6 @@ Selon la note, affiche « Note invalide » (moins de 0 ou plus de 20), « Très 
 - ajoute deux cas avec else if :: else\s+if\s*\( :: 2
 - termine avec else :: \belse\s*\{
 - prévois la note invalide (plus de 20) :: >\s*20
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Mention</title></head>
-<body>
-  <script>
-    const note = 14;
-    if (note < 0 || note > 20) {
-      console.log("Note invalide");
-    } else if (note >= 16) {
-      console.log("Très bien");
-    } else if (note >= 10) {
-      console.log("Admis");
-    } else {
-      console.log("À revoir");
-    }
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? Que fait un else ?
 + Il s'exécute quand aucune condition précédente n'est vraie
@@ -568,26 +465,6 @@ Autorise l'entrée si la personne a au moins 18 ans **et** un billet, **ou** si 
 - ajoute l'exception avec || (OU) :: \|\|
 - nettoie le texte avec trim() et toLowerCase() :: \.trim\(\)\.toLowerCase\(\)|\.toLowerCase\(\)\.trim\(\)
 - compare avec === :: ===
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Entrée</title></head>
-<body>
-  <script>
-    const age = 20;
-    const aUnBillet = true;
-    const role = "  Invité ";
-    const organisateur = role.trim().toLowerCase() === "organisateur";
-    if ((age >= 18 && aUnBillet) || organisateur) {
-      console.log("Entrée autorisée");
-    } else {
-      console.log("Entrée refusée");
-    }
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? Quand a && b est-il vrai ?
 + Quand a et b sont vrais

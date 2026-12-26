@@ -54,26 +54,6 @@ Style la page avec les trois sélecteurs : un de balise, un de classe et un d'id
 - crée une classe dans le CSS (.nom { … }) :: \.[a-z][\w-]*\s*\{
 - applique-la dans le HTML avec class="…" :: class="[a-z]
 - vise un élément unique avec #nom { … } :: #[a-z][\w-]*\s*\{
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Premiers styles</title>
-  <style>
-    p { color: #333; }
-    .alerte { color: crimson; font-weight: bold; }
-    #titre { color: darkgreen; }
-  </style>
-</head>
-<body>
-  <h1 id="titre">Ma recette</h1>
-  <p>Ingrédients faciles à trouver.</p>
-  <p class="alerte">Attention, l'huile est chaude.</p>
-</body>
-</html>
-```
 ## Quiz
 ? Que vise le sélecteur .carte ?
 + Les éléments avec class="carte"
@@ -157,26 +137,6 @@ Crée une palette avec au moins deux variables, une police avec secours, un `lin
 - choisis une police avec une solution de secours :: font-family\s*:[^;}]*,
 - règle line-height :: line-height\s*:\s*\d
 - donne la taille du titre en rem :: font-size\s*:\s*[\d.]+rem
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Couleurs</title>
-  <style>
-    :root { --encre: #1b1f2a; --accent: #b4461f; }
-    body { font-family: Georgia, "Times New Roman", serif; line-height: 1.6; color: var(--encre); }
-    h1 { font-size: 2rem; color: var(--accent); }
-  </style>
-</head>
-<body>
-  <h1>Mon menu du jour</h1>
-  <p>Pâte rouge, fromage et aloko.</p>
-  <a href="#commander">Commander</a>
-</body>
-</html>
-```
 ## Quiz
 ? Que vaut 2rem si la taille de base est 16px ?
 - 18px
@@ -261,32 +221,6 @@ Transforme `.fiche` en une fiche centrée : padding, bordure, coins arrondis, la
 - trace une bordure avec son style (solid, dashed…) :: border\s*:\s*[^;}]*(solid|dashed|double)
 - arrondis avec border-radius :: border-radius\s*:
 - centre avec max-width et margin auto :: max-width\s*:[\s\S]*auto|auto[\s\S]*max-width\s*:
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Boîtes</title>
-  <style>
-    * { box-sizing: border-box; }
-    .fiche {
-      max-width: 320px;
-      margin: 30px auto;
-      padding: 20px;
-      border: 2px solid #14213d;
-      border-radius: 14px;
-    }
-  </style>
-</head>
-<body>
-  <div class="fiche">
-    <h1>Awa S.</h1>
-    <p>Apprentie développeuse.</p>
-  </div>
-</body>
-</html>
-```
 ## Quiz
 ? Quel espace est à l'intérieur de la bordure ?
 + padding
@@ -378,39 +312,6 @@ Fais une barre de navigation : logo à gauche, liens à droite, alignés au cent
 - centre avec align-items :: align-items\s*:\s*center
 - espace avec gap :: (^|[\s;{])gap\s*:
 - autorise le retour à la ligne :: flex-wrap\s*:\s*wrap
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Flex</title>
-  <style>
-    .barre {
-      background: #14213d;
-      color: white;
-      padding: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .barre a { color: white; }
-  </style>
-</head>
-<body>
-  <header class="barre">
-    <strong>MonSite</strong>
-    <nav>
-      <a href="#a">Accueil</a>
-      <a href="#b">Cours</a>
-      <a href="#c">Contact</a>
-    </nav>
-  </header>
-</body>
-</html>
-```
 ## Quiz
 ? Sur quel élément écrit-on display: flex ?
 + Sur le parent des éléments à placer
@@ -493,33 +394,6 @@ Termine le portfolio : deux colonnes sur grand écran, une sur téléphone, imag
 - place les projets en grille ou en flex :: display\s*:\s*(grid|flex)
 - empêche les images de dépasser avec max-width: 100% :: img\s*\{[^}]*max-width\s*:\s*100%
 - adapte avec @media (max-width: …) :: @media[^{]*max-width
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Portfolio</title>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 16px; }
-    .projets { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .projet { border: 1px solid #ccd; border-radius: 10px; padding: 14px; }
-    img { max-width: 100%; height: auto; }
-    @media (max-width: 600px) {
-      .projets { grid-template-columns: 1fr; }
-    }
-  </style>
-</head>
-<body>
-  <h1>Mes projets</h1>
-  <div class="projets">
-    <article class="projet"><h2>Carte</h2><img src="modele-carte.png" alt="Carte de développeur"></article>
-    <article class="projet"><h2>Menu</h2><p>Un menu de restaurant.</p></article>
-  </div>
-</body>
-</html>
-```
 ## Quiz
 ? À quoi sert la balise viewport ?
 + À utiliser la vraie largeur du téléphone

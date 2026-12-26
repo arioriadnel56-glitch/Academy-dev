@@ -1,3 +1,13 @@
+const { comparerExecution } = require('./executer');
+const DOSSIERS = { 3: ['index.html', 'style.css', 'script.js'] };
+// 2 heures par jour (heure du Bénin), comptées dès la première leçon ouverte.
+async function reste(uid) {
+  const aujourdhui = "(now() AT TIME ZONE 'Africa/Porto-Novo')::date";
+  await q(`INSERT INTO seances(user_id,jour) VALUES($1,${aujourdhui}) ON CONFLICT DO NOTHING`, [uid]);
+  const [r] = await q(`SELECT GREATEST(0,7200-EXTRACT(EPOCH FROM now()-debut))::int AS n FROM seances WHERE user_id=$1 AND jour=${aujourdhui}`, [uid]);
+  return r.n;
+}
+const { corriger, sansCommentaires } = require('./correction');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -51,7 +61,7 @@ const admin = f => auth(async (req, res) => req.user.is_admin ? f(req, res) : ba
 
 async function state(uid) {
   const done = (await q('SELECT day FROM progress WHERE user_id=$1', [uid])).map(r => r.day);
-  const [{ n }] = await q("SELECT count(*)::int n FROM projects WHERE user_id=$1 AND status='valide'", [uid]);
+  const [{ n }] = await q("SELECT count(*)::int n FROM projects WHERE user_id=$1 AND status='valide' AND slug NOT LIKE 'jour-%'", [uid]);
   const paid = (await q('SELECT level FROM payments WHERE user_id=$1 AND paid', [uid])).map(r => r.level);
   const badges = done.length + n;
   // Un niveau s'ouvre avec 80 % des badges des leçons précédentes, ou par paiement.
@@ -71,7 +81,7 @@ function canOpen(d, st) {
 
 async function certify(uid) {
   const done = new Set((await q('SELECT day FROM progress WHERE user_id=$1', [uid])).map(r => r.day));
-  const ok = (await q("SELECT slug FROM projects WHERE user_id=$1 AND status='valide'", [uid])).map(r => r.slug);
+  const ok = (await q("SELECT slug FROM projects WHERE user_id=$1 AND status='valide' AND slug NOT LIKE 'jour-%'", [uid])).map(r => r.slug);
   const titles = phases.filter(p => days.filter(d => d.phase === p).every(d => done.has(d.day))).map(p => 'Leçons : ' + p);
   ok.forEach(s => titles.push('Projet : ' + PROJECTS[s]));
   if (done.size === 90 && ok.length === Object.keys(PROJECTS).length) titles.push('Parcours complet de 90 jours');
@@ -177,7 +187,6 @@ app.get('/api/days/:day', auth(async (req, res) => {
     done,
     saved: saved?.code,
     questions: questions.map(([question, choices]) => [question, choices]),
-    solution: done ? solution : undefined, // corrigé visible seulement après validation
   });
 }));
 
@@ -191,8 +200,22 @@ app.post('/api/days/:day', auth(async (req, res) => {
   const wrong = d.questions.findIndex(([, , good], i) => answers[i] !== good);
   if (wrong >= 0) return bad(res, `Question ${wrong + 1} : ce n’est pas la bonne réponse. Relis le cours.`);
 
+  // Sans correction, rien ne peut être vérifié : le jour n'est pas validable.
+  const modele = require('../data/lecons')[d.day]?.solution;
+  if (await reste(req.user.id) <= 0) return bad(res, 'Les 2 heures d’aujourd’hui sont écoulées. À demain !');
+  const fichiers = DOSSIERS[d.day];
+  if (fichiers && !fichiers.every(f => [].concat(req.body.fichiers || []).includes(f))) return bad(res, 'Ajoute les fichiers de ton dossier : ' + fichiers.join(', '));
+  if (!modele) {
+    if (String(code).trim().length < 80) return bad(res, 'Travail trop court pour être relu.');
+    await q("INSERT INTO projects(user_id,slug,code) VALUES($1,$2,$3) ON CONFLICT(user_id,slug) DO UPDATE SET code=$3,status='soumis'", [req.user.id, 'jour-' + d.day, code]);
+    return bad(res, 'Travail envoyé. Ce jour sera validé après la relecture du formateur.');
+  }
+  const refus = corriger(code, modele);
+  if (refus) return bad(res, refus);
+  const plantage = await comparerExecution(code, modele);
+  if (plantage) return bad(res, plantage);
   if (d.checks) {
-    const missing = d.checks.find(c => !passes(c, code));
+    const missing = d.checks.find(c => !passes(c, sansCommentaires(code)));
     if (missing) return bad(res, 'Exercice incomplet : ' + missing[0]);
   } else if (!code.trim() || code.replace(/\r/g, '').trim() === d.code.trim()) {
     return bad(res, 'Modifie le code pour faire l’exercice.');
@@ -211,7 +234,7 @@ app.post('/api/projects/:slug', auth(async (req, res) => {
   if (!Object.hasOwn(PROJECTS, slug) || code.trim().length < 50) return bad(res, 'Projet inconnu ou code trop court.');
   if (slug === 'carte-membre') {
     for (const [i, step] of atelier.steps.entries()) {
-      const missing = step.checks.find(c => !passes(c, code));
+      const missing = step.checks.find(c => !passes(c, sansCommentaires(code)));
       if (missing) return bad(res, `Étape ${i + 1} à terminer : ${missing[0]}`);
     }
   }
@@ -288,6 +311,7 @@ app.get('/api/verify/:id', h(async (req, res) => {
   res.json({ name: c.name, title: c.title, issued_at: c.issued_at, numero: memberNumber(c) });
 }));
 
+app.get('/api/chrono', auth(async (req, res) => res.json({ reste: await reste(req.user.id) })));
 app.use('/api', (req, res) => bad(res, 'Route inconnue.', 404));
 app.use((err, req, res, next) => {
   if (!err.status || err.status >= 500) console.error(err);

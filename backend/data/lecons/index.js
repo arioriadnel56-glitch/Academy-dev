@@ -69,3 +69,5 @@ for (const file of fs.readdirSync(__dirname).filter(f => /^\d.*\.md$/.test(f)).s
   for (const { head, body } of split(text, '# Jour ').slice(1)) lessons[Number(head)] = parseLesson(body);
 }
 module.exports = lessons;
+
+for (const [j, s] of Object.entries(require('../../src/coffre').ouvrir())) if (module.exports[j]) module.exports[j].solution = s;

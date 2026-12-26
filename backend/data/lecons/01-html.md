@@ -79,21 +79,6 @@ Fais de cette page ta présentation : un titre avec ton prénom et **deux** para
 ## Contrôles
 - remplace « Bonjour » par un titre qui te présente :: <h1>(?!\s*Bonjour\s*</h1>)[^<]{3,}</h1>
 - écris au moins deux paragraphes complets :: <p>[^<]{15,}</p> :: 2
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Ma page</title>
-</head>
-<body>
-  <h1>Je m'appelle Awa</h1>
-  <p>J'habite à Cotonou et je débute en programmation.</p>
-  <p>J'apprends pour créer des applications utiles autour de moi.</p>
-</body>
-</html>
-```
 ## Quiz
 ? Que fait l'ordinateur d'une instruction mal formulée ?
 - Il devine ce que tu voulais dire
@@ -172,28 +157,6 @@ Colore le titre avec une couleur de ton choix, colore aussi les paragraphes, et 
 ## Contrôles
 - ajoute une règle CSS pour les paragraphes (p { … }) :: (^|[\s}])p\s*\{[^}]*color\s*:
 - affiche deux messages avec console.log :: console\.log\s*\( :: 2
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Trois rôles</title>
-  <style>
-    h1 { color: tomato; }
-    p { color: darkslateblue; }
-  </style>
-</head>
-<body>
-  <h1>Mon site</h1>
-  <p>Bienvenue !</p>
-  <script>
-    console.log("La page est chargée");
-    console.log("Awa est là");
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? Quel langage choisit la couleur d'un titre ?
 - HTML
@@ -279,21 +242,6 @@ Le fichier s'appelle en réalité `index.html.txt`.
 ## Contrôles
 - relie style.css avec <link rel="stylesheet"> :: <link[^>]*href="style\.css"
 - relie script.js avec <script src> juste avant </body> :: <script[^>]*src="script\.js"[^>]*>\s*</script>\s*</body>
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Mon premier site</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <h1>Mon premier site</h1>
-  <script src="script.js"></script>
-</body>
-</html>
-```
 ## Quiz
 ? Quel nom de dossier est le meilleur ?
 - Mon Site Été
@@ -376,25 +324,6 @@ Organise la page : un `<main>` qui contient le titre, un sous-titre `<h2>` et au
 - entoure le contenu avec <main> … </main> :: <main[\s>][\s\S]*</main>
 - ajoute un sous-titre <h2> :: <h2[\s>][\s\S]*?</h2>
 - écris au moins deux paragraphes :: <p[\s>][\s\S]*?</p> :: 2
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Structure</title>
-</head>
-<body>
-  <main>
-    <!-- présentation -->
-    <h1>Mon carnet</h1>
-    <p>Ce que j'apprends.</p>
-    <h2>Cette semaine</h2>
-    <p>La structure d'une page HTML.</p>
-  </main>
-</body>
-</html>
-```
 ## Quiz
 ? À quoi sert l'indentation ?
 - À rendre la page plus rapide
@@ -463,24 +392,6 @@ Crée une mini-page avec deux `<h2>`, un lien externe en `https://` et un lien i
 - crée un lien externe qui commence par https:// :: <a[^>]*href="https://
 - crée un lien interne href="#…" :: <a[^>]*href="#[a-z]
 - donne l'id correspondant à une partie :: <h2[^>]*id="[a-z]
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Mes liens</title>
-</head>
-<body>
-  <h1>Mon guide</h1>
-  <p><a href="#projets">Voir mes projets</a></p>
-  <h2>Ressources</h2>
-  <p><a href="https://developer.mozilla.org/fr/">La documentation MDN</a></p>
-  <h2 id="projets">Mes projets</h2>
-  <p>Ma <strong>carte de développeur</strong>.</p>
-</body>
-</html>
-```
 ## Quiz
 ? Combien de <h1> dans une page ?
 + Un seul
@@ -558,23 +469,6 @@ Affiche `modele-carte.png` avec un texte `alt` utile et une largeur, puis ajoute
 - écris un alt d'au moins 10 caractères :: <img[^>]*alt="[^"]{10,}"
 - règle la largeur avec width :: <img[^>]*width="\d+"
 - ajoute une légende <figure> + <figcaption> :: <figure[\s>][\s\S]*?<figcaption[\s>][\s\S]*?</figcaption>[\s\S]*?</figure>
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Images</title>
-</head>
-<body>
-  <h1>Mon objectif</h1>
-  <figure>
-    <img src="modele-carte.png" alt="Carte de développeur, recto et verso" width="320">
-    <figcaption>La carte que je vais coder.</figcaption>
-  </figure>
-</body>
-</html>
-```
 ## Quiz
 ? À quoi sert l'attribut alt ?
 - À agrandir l'image
@@ -653,30 +547,6 @@ Crée une liste ordonnée de trois étapes et un tableau avec un titre `<caption
 - ajoute un tableau avec un <caption> :: <table[\s\S]*?<caption[\s\S]*?</table>
 - écris au moins deux en-têtes <th> :: <th[\s>] :: 2
 - remplis au moins quatre cellules <td> :: <td[\s>] :: 4
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Planning</title>
-</head>
-<body>
-  <h1>Mon planning</h1>
-  <ol>
-    <li>Lire le cours</li>
-    <li>Pratiquer</li>
-    <li>Faire le quiz</li>
-  </ol>
-  <table>
-    <caption>Ma semaine</caption>
-    <tr><th>Jour</th><th>Sujet</th></tr>
-    <tr><td>Lundi</td><td>HTML</td></tr>
-    <tr><td>Mardi</td><td>CSS</td></tr>
-  </table>
-</body>
-</html>
-```
 ## Quiz
 ? Quelle balise pour les étapes d'une recette ?
 - <ul>
@@ -758,30 +628,6 @@ Crée un formulaire d'inscription : nom, e-mail, date de naissance, ville (liste
 - ajoute un champ type="date" :: <input[^>]*type="date"
 - propose la ville avec <select> et deux <option> :: <select[\s\S]*?(<option[\s\S]*?){2}</select>
 - ajoute un bouton d'envoi :: <button[\s>]
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Inscription</title>
-</head>
-<body>
-  <h1>Inscription</h1>
-  <form>
-    <p><label for="nom">Nom</label> <input id="nom" name="nom" required></p>
-    <p><label for="mail">E-mail</label> <input id="mail" name="mail" type="email" required></p>
-    <p><label for="naissance">Date de naissance</label> <input id="naissance" name="naissance" type="date"></p>
-    <p><label for="ville">Ville</label>
-      <select id="ville" name="ville">
-        <option>Cotonou</option>
-        <option>Porto-Novo</option>
-      </select></p>
-    <button>Envoyer</button>
-  </form>
-</body>
-</html>
-```
 ## Quiz
 ? Qu'est-ce qui relie un label à un champ ?
 + for et id identiques
@@ -865,28 +711,6 @@ Réécris cette page sans aucun `<div>` : `header`, `nav`, `main`, `article`, `f
 - entoure le billet avec <article> :: <article[\s>][\s\S]*?</article>
 - termine par un <footer> :: <footer[\s>][\s\S]*?</footer>
 - transforme « J'aime » en vrai <button> :: <button[^>]*>\s*J
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Sémantique</title>
-</head>
-<body>
-  <header><h1>Mon blog</h1></header>
-  <nav><a href="#un">Article</a></nav>
-  <main>
-    <article id="un">
-      <h2>Mon premier article</h2>
-      <p>J'apprends la sémantique.</p>
-      <button type="button">J'aime</button>
-    </article>
-  </main>
-  <footer>Fait à Cotonou</footer>
-</body>
-</html>
-```
 ## Quiz
 ? Quelle balise contient le contenu principal, une seule fois ?
 - <section>
@@ -945,35 +769,6 @@ Sans copier, crée ta page « Mon profil » : en-tête, contenu principal avec i
 - ajoute une image décrite :: <img[^>]*alt="[^"]{5,}"
 - ajoute une liste de trois éléments :: <li[\s>] :: 3
 - ajoute un formulaire avec un label :: <form[\s\S]*?<label[\s\S]*?</form>
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Mon profil</title>
-</head>
-<body>
-  <header><h1>Awa, apprentie développeuse</h1></header>
-  <main>
-    <img src="modele-carte.png" alt="Ma future carte de développeur" width="260">
-    <h2>Mes objectifs</h2>
-    <ul>
-      <li>Maîtriser HTML</li>
-      <li>Découvrir CSS</li>
-      <li>Créer une application</li>
-    </ul>
-    <h2>Me contacter</h2>
-    <form>
-      <label for="msg">Message</label>
-      <textarea id="msg" name="msg"></textarea>
-      <button>Envoyer</button>
-    </form>
-  </main>
-  <footer>Cotonou</footer>
-</body>
-</html>
-```
 ## Quiz
 ? Dans quel ordre construire une page ?
 + Le squelette, les zones, puis le contenu

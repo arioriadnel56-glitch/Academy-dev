@@ -11,7 +11,7 @@ Un fichier par module (`01-….md`). Chaque cours commence par `# Jour N`, puis 
 | `## Exercice` | la consigne |
 | `## Départ` | le code donné à l'élève, dans un bloc de code |
 | `## Contrôles` | `- consigne :: expression régulière :: nombre minimum` |
-| `## Corrigé` | montré seulement après validation |
+| `## Corrigé` | secret : sert à la comparaison, jamais envoyé à l’élève |
 | `## Quiz` | `? question`, `+ bonne réponse`, `- mauvaise réponse` |
 
 Après une modification : `npm test` vérifie que le code de départ ne valide pas l'exercice et que le corrigé le valide.

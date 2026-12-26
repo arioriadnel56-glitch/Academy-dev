@@ -300,7 +300,6 @@ async function cours(n, id) {
           <button>Valider le jour ${d.day}</button>
         </form>
       </section>
-      ${d.solution ? `<details class="bloc"><summary><b>Voir un corrigé possible</b></summary><pre class="ex"><code>${esc(d.solution)}</code></pre></details>` : ''}
       <p class="rangee">${d.day > 1 ? `<a class="btn sec" href="#cours/${d.day - 1}">Jour précédent</a>` : ''}${S.days[d.day]?.open ? `<a class="btn sec" href="#cours/${d.day + 1}">Jour suivant</a>` : ''}</p>
     </div>
     <div class="etabli" id="etabli"></div>
@@ -492,7 +491,7 @@ function erreurs(language = 'HTML') {
   <h1>Lire les erreurs</h1>
   <div class="bloc">${md('Une erreur n’est pas un échec, c’est une indication. Quatre gestes, toujours dans cet ordre :\n\n1. Lis le message en entier, à commencer par son type (`SyntaxError`, `TypeError`…).\n2. Va à la ligne indiquée, puis regarde aussi la ligne juste avant.\n3. Corrige **la première** erreur seulement, puis relance : les suivantes disparaissent souvent avec elle.\n4. Si tu es bloqué, affiche tes valeurs avec `console.log` juste avant la ligne qui casse.')}</div>
   <p class="rangee">${[...new Set(GUIDE.map(g => g[0]))].map(l => `<button class="${l === language ? '' : 'sec'}" data-lang="${l}">${l}</button>`).join('')}</p>
-  <div class="grille">${GUIDE.filter(g => g[0] === language).map(([, sign, cause, fix]) => `<div class="erreur" style="background:#fff"><b>${esc(sign)}</b><div><p>${esc(cause)}</p><strong>Pour corriger :</strong> ${esc(fix)}</div></div>`).join('')}</div>`;
+  <div class="grille">${GUIDE.filter(g => g[0] === language).map(([, sign, cause, fix]) => `<div class="erreur"><b>${esc(sign)}</b><div><p>${esc(cause)}</p><strong>Pour corriger :</strong> ${esc(fix)}</div></div>`).join('')}</div>`;
   $$('[data-lang]').forEach(b => { b.onclick = () => erreurs(b.dataset.lang); });
 }
 

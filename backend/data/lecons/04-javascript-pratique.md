@@ -56,25 +56,6 @@ Affiche la table de 7 (de 1 à 10) avec un `for`, puis calcule la somme des nomb
 - affiche la table de 7 :: 7\s*\*\s*i|i\s*\*\s*7
 - va jusqu'à 100 :: <=\s*100|<\s*101
 - accumule dans une variable avec += :: \+=
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Boucles</title></head>
-<body>
-  <script>
-    for (let i = 1; i <= 10; i++) {
-      console.log(`7 x ${i} = ${7 * i}`);
-    }
-    let somme = 0;
-    for (let n = 1; n <= 100; n++) {
-      somme += n;
-    }
-    console.log(somme);
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? Combien de tours fait for (let i = 0; i < 3; i++) ?
 + 3
@@ -143,26 +124,6 @@ La variable a été créée à l'intérieur de la fonction.
 - déclare afficherProfil :: (function\s+afficherProfil\s*\(|afficherProfil\s*=)
 - appelle afficherProfil :: (^|[;{}\n])\s*afficherProfil\s*\(\s*\)
 - appelle afficherSeparateur deux fois :: (^|[;{}\n])\s*afficherSeparateur\s*\(\s*\)\s*; :: 2
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Fonctions</title></head>
-<body>
-  <script>
-    function afficherSeparateur() {
-      console.log("----------");
-    }
-    function afficherProfil() {
-      console.log("Awa, apprentie développeuse");
-    }
-    afficherSeparateur();
-    afficherProfil();
-    afficherSeparateur();
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? Quand le code d'une fonction s'exécute-t-il ?
 - Dès sa déclaration
@@ -233,22 +194,6 @@ Un argument manque à l'appel : le paramètre vaut `undefined`.
 - donne 1 comme quantité par défaut :: quantite\s*=\s*1
 - retourne le résultat avec return :: \breturn\b[^;\n]*\*
 - affiche le résultat d'un appel :: console\.log\s*\([^;]*calculerTotal
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Return</title></head>
-<body>
-  <script>
-    function calculerTotal(prix, quantite = 1) {
-      return prix * quantite;
-    }
-    console.log(calculerTotal(250, 4));
-    console.log(calculerTotal(500));
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? Que fait return ?
 - Il affiche à l'écran
@@ -318,25 +263,6 @@ Crée un tableau de notes, ajoute une note, parcours-le et calcule la moyenne.
 - parcours le tableau (for…of ou forEach) :: for\s*\(\s*(const|let)\s+\w+\s+of\s+notes|notes\.forEach
 - additionne les notes (+= ou reduce) :: \+=|\.reduce\s*\(
 - divise par notes.length :: /\s*notes\.length
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Notes</title></head>
-<body>
-  <script>
-    const notes = [12, 15, 9];
-    notes.push(16);
-    let somme = 0;
-    for (const note of notes) {
-      console.log(note);
-      somme += note;
-    }
-    console.log(`Moyenne : ${somme / notes.length}`);
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? Quel est l'index du premier élément ?
 + 0
@@ -410,24 +336,6 @@ Crée un tableau de trois produits (`nom`, `prix`), trouve l'un d'eux avec `find
 - cherche un produit avec find :: \.find\s*\(
 - additionne les prix (reduce ou +=) :: \.reduce\s*\(|\+=
 - affiche un résultat :: console\.log\s*\(
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Objets</title></head>
-<body>
-  <script>
-    const produits = [
-      { nom: "Cahier", prix: 500 },
-      { nom: "Stylo", prix: 150 },
-      { nom: "Clé USB", prix: 3500 }
-    ];
-    console.log(produits.find(p => p.nom === "Stylo"));
-    console.log(produits.reduce((s, p) => s + p.prix, 0));
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? Comment lire la propriété ville de l'objet eleve ?
 + eleve.ville
@@ -502,32 +410,6 @@ Remplis la liste `#courses` à partir du tableau avec `createElement`, et change
 - place-les avec append ou appendChild :: \.append(Child)?\s*\(
 - parcours le tableau :: for\s*\(\s*(const|let)\s+\w+\s+of\s+articles|articles\.forEach
 - change le titre avec textContent :: \.textContent\s*=
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>DOM</title>
-  <style>.premier { font-weight: bold; }</style>
-</head>
-<body>
-  <h1>Liste</h1>
-  <ul id="courses"></ul>
-  <script>
-    const articles = ["riz", "tomates", "huile"];
-    const liste = document.getElementById("courses");
-    for (const article of articles) {
-      const li = document.createElement("li");
-      li.textContent = article;
-      liste.append(li);
-    }
-    liste.firstElementChild.classList.add("premier");
-    document.querySelector("h1").textContent = "Mes courses";
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? Que renvoie querySelectorAll("li") ?
 + Tous les éléments li
@@ -605,40 +487,6 @@ Termine la liste de tâches : ajout par le formulaire, refus du vide, champ vid�
 - nettoie la saisie avec trim() :: \.trim\s*\(
 - ajoute un élément à la liste :: createElement[\s\S]*\.append
 - vide le champ :: \.value\s*=\s*["']["']|\.reset\s*\(
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Tâches</title></head>
-<body>
-  <form id="ajout">
-    <label for="tache">Tâche</label>
-    <input id="tache">
-    <button>Ajouter</button>
-  </form>
-  <p id="message" role="status"></p>
-  <ul id="liste"></ul>
-  <script>
-    const champ = document.getElementById("tache");
-    const message = document.getElementById("message");
-    document.getElementById("ajout").addEventListener("submit", event => {
-      event.preventDefault();
-      const texte = champ.value.trim();
-      if (!texte) {
-        message.textContent = "Écris une tâche avant d'ajouter.";
-        return;
-      }
-      const li = document.createElement("li");
-      li.textContent = texte;
-      document.getElementById("liste").append(li);
-      message.textContent = "";
-      champ.value = "";
-      champ.focus();
-    });
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? À quoi sert event.preventDefault() ?
 + À empêcher le comportement normal, ici le rechargement
@@ -712,44 +560,6 @@ Termine la calculatrice avec les quatre opérations et les messages d'erreur.
 - convertis les saisies avec Number :: Number\s*\( :: 2
 - traite la division par zéro :: ===\s*0
 - affiche le résultat avec textContent :: \.textContent\s*=
-## Corrigé
-```html
-<!doctype html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Calculatrice</title></head>
-<body>
-  <form id="calc">
-    <input id="a" aria-label="Premier nombre" inputmode="decimal">
-    <select id="op" aria-label="Opération">
-      <option>+</option><option>-</option><option>×</option><option>÷</option>
-    </select>
-    <input id="b" aria-label="Deuxième nombre" inputmode="decimal">
-    <button>Calculer</button>
-  </form>
-  <p id="resultat" role="status"></p>
-  <script>
-    function calculer(a, op, b) {
-      if (op === "+") return a + b;
-      if (op === "-") return a - b;
-      if (op === "×") return a * b;
-      if (b === 0) return "Division par zéro impossible.";
-      return a / b;
-    }
-    const champ = id => document.getElementById(id);
-    champ("calc").addEventListener("submit", event => {
-      event.preventDefault();
-      const a = champ("a").value.trim();
-      const b = champ("b").value.trim();
-      if (!a || !b || Number.isNaN(Number(a)) || Number.isNaN(Number(b))) {
-        champ("resultat").textContent = "Écris deux nombres.";
-        return;
-      }
-      champ("resultat").textContent = calculer(Number(a), champ("op").value, Number(b));
-    });
-  </script>
-</body>
-</html>
-```
 ## Quiz
 ? Que vaut Number("") ?
 + 0

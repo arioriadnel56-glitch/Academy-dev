@@ -138,3 +138,34 @@ addEventListener('hashchange', () => basculer(false));
 const afficher = () => { burger.hidden = !menuEl.children.length; };
 new MutationObserver(afficher).observe(menuEl, { childList: true });
 afficher();
+
+// Chrono de 2 h, résumé à garder et fichiers du dossier.
+let fichiers = [], minuteur;
+const apiBase = api;
+api = (u, b) => apiBase(u, b && u.startsWith('days/') ? { ...b, fichiers } : b);
+function resume(titre) {
+  const t = [titre, '', ...[...document.querySelectorAll('.cours > section')].filter(s => s.querySelector('h2') && !s.querySelector('form'))
+    .map(s => '■ ' + s.querySelector('h2').textContent + '\n' + [...s.querySelectorAll(':scope p, :scope li')].slice(0, 4).map(p => '- ' + p.textContent.trim()).join('\n') + '\n')].join('\n');
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([t], { type: 'text/plain' })), download: 'resume.txt' });
+  a.click();
+}
+new MutationObserver(async () => {
+  const cours = document.querySelector('.cours:not([data-plus])');
+  if (!cours) return;
+  cours.dataset.plus = 1;
+  const titre = document.querySelector('#app h1').textContent, zone = document.createElement('div');
+  zone.innerHTML = '<p class="avis" id="chrono"></p><button type="button" class="sec">Garder le résumé</button>';
+  zone.querySelector('button').onclick = () => resume(titre);
+  if (/^#cours\/3$/.test(location.hash)) {
+    zone.insertAdjacentHTML('beforeend', '<label>Fichiers de ton dossier<input type="file" multiple></label>');
+    zone.querySelector('input').onchange = e => { fichiers = [...e.target.files].map(f => f.name); };
+  }
+  cours.prepend(zone);
+  const { reste } = await apiBase('chrono'), fin = Date.now() + reste * 1000;
+  clearInterval(minuteur);
+  const tic = () => {
+    const s = Math.max(0, Math.round((fin - Date.now()) / 1000));
+    zone.querySelector('#chrono').textContent = s ? `⏱ Temps restant aujourd’hui : ${new Date(s * 1000).toISOString().slice(11, 19)}` : 'Temps écoulé. À demain !';
+  };
+  tic(); minuteur = setInterval(tic, 1000);
+}).observe(document.getElementById('app'), { childList: true, subtree: true });

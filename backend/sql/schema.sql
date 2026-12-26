@@ -20,3 +20,8 @@ CREATE INDEX IF NOT EXISTS login_fails_email ON login_fails(email, at);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS public_profile BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS contact_ok BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS lien TEXT;
+CREATE TABLE IF NOT EXISTS seances(user_id INT REFERENCES users(id) ON DELETE CASCADE, jour DATE, debut TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY(user_id,jour));
+CREATE OR REPLACE FUNCTION jour_relu() RETURNS trigger AS $$ BEGIN
+ IF NEW.status='valide' AND NEW.slug LIKE 'jour-%' THEN INSERT INTO progress(user_id,day,code) VALUES(NEW.user_id,substr(NEW.slug,6)::int,NEW.code) ON CONFLICT DO NOTHING; END IF; RETURN NEW; END $$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS jour_relu ON projects;
+CREATE TRIGGER jour_relu AFTER UPDATE ON projects FOR EACH ROW EXECUTE FUNCTION jour_relu();
