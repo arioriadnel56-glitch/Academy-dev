@@ -170,20 +170,20 @@ dialog::backdrop{background:#14213d99}
 .badges span{background:var(--encre);border-color:var(--or)}
 
 /* ---------- thème terminal : noir et vert ---------- */
-:root{color-scheme:dark;--encre:#d6f5d9;--papier:#050805;--blanc:#0c120c;--ligne:#1f3a23;--doux:#86a98b;--indigo:#39e75f;--indigo-clair:#102415;--vert:#39e75f;--vert-clair:#102a16;--rouge:#ff6b6b;--rouge-clair:#2a1010;--or:#39e75f;--nuit:#000;
+:root{color-scheme:dark;--encre:#e6edf3;--papier:#0d1117;--blanc:#161b22;--ligne:#30363d;--doux:#8b949e;--indigo:#3fb950;--indigo-clair:#102415;--vert:#3fb950;--vert-clair:#102a16;--rouge:#ff6b6b;--rouge-clair:#2a1010;--or:#3fb950;--nuit:#0d1117;
 --titre:"IBM Plex Mono",ui-monospace,monospace}
-#top{background:#000;border-color:var(--vert)}.brand,#menu a[aria-current],#menu a:hover,#menu button:hover{color:var(--vert)}
+#top{background:#0d1117;border-color:var(--vert)}.brand,#menu a[aria-current],#menu a:hover,#menu button:hover{color:var(--vert)}
 button,.btn,.reprendre .btn,.jours a.fait,.controles li.ok::before,details.etape.ok summary i,.onglets button.actif,#toast{color:#031006}
 button.sec,.btn.sec{background:transparent;border-color:var(--ligne);color:var(--encre)}
 input,textarea.champ,.jours a,details.etape,.diplome,table{background:var(--blanc);color:var(--encre)}
 .reprendre{background:var(--blanc);border:1px solid var(--vert);color:var(--encre)}.reprendre .doux{color:var(--doux)}.reprendre .btn{background:var(--vert)}
 .journal li{background:var(--blanc)}.journal li.err,.avis.ko{background:var(--rouge-clair);color:var(--rouge)}#toast{background:var(--vert)}#toast.ko{background:var(--rouge)}
-.onglet,.onglets,.badges span{background:#000;color:var(--encre);border-color:var(--vert)}.onglet{border:1px solid var(--ligne);border-bottom:2px solid var(--vert)}
+.onglet,.onglets,.badges span{background:#0d1117;color:var(--encre);border-color:var(--vert)}.onglet{border:1px solid var(--ligne);border-bottom:2px solid var(--vert)}
 .onglet i,.onglet i+i,.onglet i+i+i{background:var(--ligne)}.onglet i+i+i{background:var(--vert)}
 .onglets button{color:var(--doux)}.onglets button.actif{background:var(--vert);color:#031006}
-.editeur,.cours pre,.cours pre code,pre.ex{background:#000;color:var(--encre)}.editeur pre.hl{color:var(--encre)}.editeur textarea{caret-color:var(--vert)}.editeur textarea::selection{background:#39e75f55}
-.t-tag,.t-mot{color:#39e75f}.t-att,.t-pro{color:#9be9a8}.t-str{color:#d9f99d}.t-com{color:#5c7a61}.t-num{color:#5eead4}
-.telephone{background:#000;border:1px solid var(--vert);box-shadow:0 0 30px #39e75f22}.telephone::before{background:var(--ligne)}
+.editeur,.cours pre,.cours pre code,pre.ex{background:#0d1117;color:var(--encre)}.editeur pre.hl{color:var(--encre)}.editeur textarea{caret-color:var(--vert)}.editeur textarea::selection{background:#3fb95055}
+.t-tag,.t-mot{color:#3fb950}.t-att,.t-pro{color:#9be9a8}.t-str{color:#d9f99d}.t-com{color:#5c7a61}.t-num{color:#5eead4}
+.telephone{background:#0d1117;border:1px solid var(--vert);box-shadow:0 0 30px #3fb95022}.telephone::before{background:var(--ligne)}
 .apercu{background:#fff}
 @media print{:root{color-scheme:light;--encre:#000;--papier:#fff;--blanc:#fff;--doux:#333;--indigo:#14532d;--vert:#14532d;--or:#14532d}.diplome{background:#fff;color:#000}}
 .mot{border-bottom:2px dotted var(--vert);cursor:help}
@@ -191,3 +191,27 @@ input,textarea.champ,.jours a,details.etape,.diplome,table{background:var(--blan
 .dico{position:fixed;left:12px;bottom:12px;z-index:40}
 dialog{background:var(--blanc);color:var(--encre);border:1px solid var(--vert);border-radius:12px;width:min(94vw,480px);max-height:80vh}
 dialog dt{font-weight:700;color:var(--vert);margin-top:12px}dialog dd{margin:0}
+
+#top{background:#161b22;border-bottom:1px solid #30363d}
+.entree{max-width:440px;margin:0 auto}.entree label{display:block;margin-bottom:10px}.entree input{display:block;width:100%}.entree a{color:var(--vert)}.entree summary{cursor:pointer;color:var(--vert);text-decoration:underline}
+
+.talents{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));margin-bottom:20px}.talents article{text-align:center;margin:0}.talents img{width:96px;height:96px;border-radius:50%;object-fit:cover;border:2px solid var(--vert)}
+#profil label{display:block;margin-bottom:10px}
+/* cases à cocher à taille normale, dictionnaire dans l'en-tête */
+input[type=checkbox],input[type=radio]{display:inline-block;width:18px;height:18px;min-height:0;margin:0 8px 0 0;padding:0;vertical-align:middle;accent-color:var(--vert)}
+.dico{position:static;margin-left:auto;margin-right:8px;min-height:32px;padding:0 10px;font-size:13px}
+/* atelier carte : l'aperçu à côté de l'éditeur */
+@media(min-width:1100px){
+.etabli>.rangee,.etabli>.grand{grid-column:1/-1}
+.etabli>.grand{display:grid;grid-template-columns:minmax(0,1fr) 290px;grid-template-rows:auto auto auto 1fr;column-gap:18px}
+.grand>*{grid-column:1;min-width:0}
+.grand>.telephone{grid-column:2;grid-row:1/5;width:100%;margin:0;align-self:start}
+.grand>.telephone.large{grid-column:1/-1;grid-row:5;margin-top:12px}
+}
+#burger{display:none}
+@media(max-width:1180px){
+#top #burger:not([hidden]){display:inline-block;min-height:32px;padding:0 10px;font-size:13px}
+#top #menu{display:none;width:100%}
+#top #menu.ouvert{display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:visible}
+#top .dico{margin-left:auto}
+}

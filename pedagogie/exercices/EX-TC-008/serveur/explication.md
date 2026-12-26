@@ -1,0 +1,1 @@
+On écarte d'abord les entrées impossibles : `Number.isFinite` refuse le texte, `NaN` et l'absence de valeur ; `montant < 0` refuse les négatifs. On cherche ensuite le tarif. La ville est vérifiée **avant** la gratuité, sinon un gros achat vers une ville non desservie serait accepté. `>=` inclut la limite de 20000.

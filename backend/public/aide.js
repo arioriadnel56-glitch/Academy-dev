@@ -47,7 +47,8 @@ const ouvrir = (mot = '') => { champ.value = mot; montrer(); boite.showModal(); 
 const bouton = document.createElement('button');
 bouton.type = 'button'; bouton.className = 'dico'; bouton.textContent = 'Dictionnaire';
 bouton.onclick = () => ouvrir();
-document.body.append(boite, bouton);
+document.body.append(boite);
+document.getElementById('menu').before(bouton);
 
 const voix = window.speechSynthesis;
 let lecture;
@@ -64,7 +65,7 @@ function ecouter(section, b) {
   copie.querySelectorAll('button, pre, input').forEach(e => e.remove());
   copie.querySelectorAll('h2, p, li').forEach(e => e.append('. '));
   lecture = b; b.textContent = '■ Arrêter';
-  const phrases = copie.textContent.match(/[^.!?]+[.!?]*/g).filter(p => /\p{L}/u.test(p));
+  const phrases = (copie.textContent.match(/[^.!?]+[.!?]*/g) || []).filter(p => /\p{L}/u.test(p));
   phrases.forEach((p, i) => {
     const u = new SpeechSynthesisUtterance(p);
     u.lang = 'fr-FR'; u.rate = 0.9;
@@ -106,3 +107,34 @@ new MutationObserver(() => {
     s.prepend(b);
   }
 }).observe(document.getElementById('app'), { childList: true, subtree: true });
+
+// Pas de bouton dictionnaire sur la page de connexion.
+function cacher() { bouton.hidden = !!document.querySelector('#app .entree'); }
+new MutationObserver(cacher).observe(document.getElementById('app'), { childList: true, subtree: true });
+cacher();
+
+// Les étapes cochées sont gardées sur l'appareil.
+const cle = () => `pas-${S?.user?.id}-${document.querySelector('#app h1')?.textContent}`;
+const cases = () => [...document.querySelectorAll('.pas input')];
+document.getElementById('app').addEventListener('change', e => {
+  if (e.target.closest('.pas')) try { localStorage.setItem(cle(), JSON.stringify(cases().map(c => c.checked))); } catch {}
+});
+new MutationObserver(() => {
+  const liste = document.querySelector('.pas:not([data-lu])');
+  if (!liste) return;
+  liste.dataset.lu = 1;
+  try { const vu = JSON.parse(localStorage.getItem(cle()) || '[]'); cases().forEach((c, i) => { c.checked = !!vu[i]; }); } catch {}
+}).observe(document.getElementById('app'), { childList: true, subtree: true });
+
+// Petit écran : un bouton « Menu » montre toutes les pages.
+const menuEl = document.getElementById('menu');
+const burger = document.createElement('button');
+burger.type = 'button'; burger.id = 'burger'; burger.textContent = '☰ Menu';
+const basculer = ouvert => { menuEl.classList.toggle('ouvert', ouvert); burger.setAttribute('aria-expanded', ouvert); };
+burger.onclick = () => basculer(!menuEl.classList.contains('ouvert'));
+menuEl.before(burger);
+menuEl.addEventListener('click', () => basculer(false));
+addEventListener('hashchange', () => basculer(false));
+const afficher = () => { burger.hidden = !menuEl.children.length; };
+new MutationObserver(afficher).observe(menuEl, { childList: true });
+afficher();

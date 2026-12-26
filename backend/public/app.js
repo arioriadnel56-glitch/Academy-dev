@@ -176,34 +176,24 @@ function accueil(mode = 'register') {
   menu.innerHTML = '';
   const signup = mode === 'register';
   app.innerHTML = `
-  <div class="accueil">
-    <section>
-      <h1>Code ta carte de développeur, ligne par ligne.</h1>
-      <p class="doux">Un parcours de 90 jours pour apprendre à programmer. Tu écris le code, tu lis les erreurs, tu corriges. Le premier niveau est gratuit.</p>
-      <div class="bloc">
-        <div class="onglets" role="tablist">
-          <button role="tab" aria-selected="${signup}" data-mode="register">Créer mon compte</button>
-          <button role="tab" aria-selected="${!signup}" data-mode="login">Se connecter</button>
-        </div>
-        <form>
-          ${signup ? '<label>Nom complet<input name="name" autocomplete="name" required></label>' : ''}
-          <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
-          <label>Mot de passe ${signup ? '(8 caractères minimum)' : ''}<input name="password" type="password" minlength="${signup ? 8 : 1}" autocomplete="${signup ? 'new-password' : 'current-password'}" required></label>
-          <p class="avis ko" hidden></p>
-          <button>${signup ? 'Commencer le jour 1' : 'Se connecter'}</button>
-        </form>
-      </div>
-    </section>
-    <section>
-      <img class="modele" src="modele-carte.png" alt="La carte de développeur, recto et verso, que chaque élève code lui-même">
-      <ul class="atouts">
-        <li><b>Des cours qui vont au fond</b><br>Explications, pratique guidée, exercice vérifié automatiquement.</li>
-        <li><b>Les erreurs expliquées en français</b><br>L’éditeur indique la ligne et ce qu’il faut regarder.</li>
-        <li><b>Une carte que l’on peut vérifier</b><br>Une fois validée, son QR code confirme que tu es membre.</li>
-      </ul>
-    </section>
+  <div class="entree">
+    <p class="doux">$ cma start --jours 90</p>
+    <h1>${signup ? 'Créez votre compte' : 'Reconnectez-vous'}</h1>
+    <div class="bloc">
+      <form id="acces">
+        ${signup ? '<label>Nom complet<input name="name" autocomplete="name" required></label>' : ''}
+        <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+        <label>Mot de passe ${signup ? '(8 caractères minimum)' : ''}<input name="password" type="password" minlength="${signup ? 8 : 1}" autocomplete="${signup ? 'new-password' : 'current-password'}" required></label>
+        <p class="avis ko" hidden></p>
+        <button>${signup ? 'Créer mon compte' : 'Se connecter'}</button>
+      </form>
+      <p><a href="#" data-mode="${signup ? 'login' : 'register'}">${signup ? 'J’ai déjà un compte' : 'Créer un nouveau compte'}</a></p>
+      <details><summary>Vérifier une carte</summary>
+        <form method="get" action="/"><label>Code de vérification<input name="verifier" required></label><button class="sec">Vérifier</button></form>
+      </details>
+    </div>
   </div>`;
-  $$('[data-mode]').forEach(b => { b.onclick = () => accueil(b.dataset.mode); });
+  $$('[data-mode]').forEach(b => { b.onclick = e => { e.preventDefault(); accueil(b.dataset.mode); }; });
   $('form').onsubmit = async e => {
     e.preventDefault();
     const button = $('form button'), error = $('form .avis');
@@ -580,6 +570,32 @@ async function verification(id) {
 /* ---------- navigation ---------- */
 const TABS = { tableau: 'Tableau de bord', cours: 'Leçon', atelier: 'Atelier carte', projets: 'Projets', erreurs: 'Erreurs', certificats: 'Certificats' };
 
+/* ---------- les meilleurs de l'académie ---------- */
+const lienSur = l => l ? `<a href="${esc(l).replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer">Voir son réseau</a>` : '';
+async function meilleurs() {
+  const { me, leaders } = await api('leaders');
+  const talents = S.user.is_admin ? await api('admin/talents') : null;
+  app.innerHTML = `<h1>Les meilleurs de l’académie</h1>
+  <p class="doux">Les élèves qui ont validé les 90 jours.</p>
+  <div class="talents">${leaders.map(l => `<article class="bloc">${l.photo ? `<img src="${l.photo}" alt="">` : ''}<h3>${esc(l.name)}</h3>${lienSur(l.lien)}</article>`).join('') || '<p>Personne pour le moment. Sois le premier.</p>'}</div>
+  ${me.diplome ? `<form class="bloc" id="profil"><h2>Mon profil de diplômé</h2>
+    <label>Ma photo<input type="file" accept="image/*" id="photo"></label>
+    <label>Lien vers mon réseau (LinkedIn, GitHub…)<input name="lien" type="url" value="${esc(me.lien || '').replace(/"/g, '&quot;')}"></label>
+    <label><input type="checkbox" name="public_profile" ${me.public_profile ? 'checked' : ''}> J’accepte que mon nom, ma photo et mon lien soient affichés ici</label>
+    <label><input type="checkbox" name="contact_ok" ${me.contact_ok ? 'checked' : ''}> J’accepte d’être contacté par e-mail pour une collaboration</label>
+    <button>Enregistrer</button></form>` : `<div class="bloc"><p>Encore ${90 - S.done.length} jours pour entrer dans ce classement.</p></div>`}
+  ${talents ? `<section class="bloc"><h2>À contacter (admin)</h2>${talents.map(t => `<p><b>${esc(t.name)}</b> · <a href="mailto:${esc(t.email)}?subject=Collaboration">${esc(t.email)}</a> ${lienSur(t.lien)}</p>`).join('') || '<p>Aucun diplômé disponible.</p>'}</section>` : ''}`;
+  if (!me.diplome) return;
+  $('#photo').onchange = async e => {
+    try { await api('photo', { photo: await resizePhoto(e.target.files[0]) }); S = await api('me'); toast('Photo enregistrée.'); } catch (err) { fail(err); }
+  };
+  $('#profil').onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target.elements;
+    try { await api('leaders', { lien: f.lien.value, public_profile: f.public_profile.checked, contact_ok: f.contact_ok.checked }); toast('Profil enregistré.'); meilleurs(); } catch (err) { fail(err); }
+  };
+}
+
 async function render() {
   const id = ++renderId;
   listeners.clear();
@@ -603,10 +619,10 @@ async function render() {
   if (id !== renderId) return;
   const [view = 'tableau', arg] = location.hash.slice(1).split('/');
   const nextDay = S.days.find(d => d.open && !S.done.includes(d.day))?.day || 1;
-  const tabs = S.user.is_admin ? { ...TABS, relecture: 'Relecture' } : TABS;
+  const tabs = { ...TABS, meilleurs: 'Meilleurs', ...(S.user.is_admin && { relecture: 'Relecture' }) };
   menu.innerHTML = Object.entries(tabs).map(([k, t]) => `<a href="#${k === 'cours' ? 'cours/' + nextDay : k}" ${k === (view || 'tableau') ? 'aria-current="page"' : ''}>${t}</a>`).join('') + '<button id="logout">Se déconnecter</button>';
   $('#logout').onclick = () => { store.del('t'); token = null; S = null; history.replaceState(null, '', location.pathname); accueil('login'); };
-  const views = { tableau, atelier, projets, erreurs, certificats, cours: () => cours(Number(arg) || nextDay, id), relecture };
+  const views = { tableau, atelier, projets, erreurs, certificats, meilleurs, cours: () => cours(Number(arg) || nextDay, id), relecture };
   scrollTo(0, 0);
   try { await (views[view] || tableau)(); } catch (e) { fail(e); }
 }
