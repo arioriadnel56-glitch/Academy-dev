@@ -1,0 +1,336 @@
+﻿id_lecon;jour;periode;parcours;code_competence;competence;notion;id_exercice;exercice;evaluation;sources;statut
+L-TC-001;1;Tronc commun;TC;TC-C1;Utiliser son poste et raisonner en algorithme;Ordinateur, fichiers et internet;EX-TC-001;Ranger un projet;grille;"CS50X;MDN";à produire
+L-TC-002;2;Tronc commun;TC;TC-C1;Utiliser son poste et raisonner en algorithme;Éditeur de code et lecture d’une erreur;EX-TC-002;Réparer une page cassée;grille;"CS50X;MDN";à produire
+L-TC-003;3;Tronc commun;TC;TC-C1;Utiliser son poste et raisonner en algorithme;Algorithmes et instructions;EX-TC-003;Décrire un trajet pas à pas;grille;"CS50X;MDN";à produire
+L-TC-004;4;Tronc commun;TC;TC-C2;Programmer les bases en JavaScript;Variables et types;EX-TC-004;Fiche d’un article;auto;"MDN;NODE";à produire
+L-TC-005;5;Tronc commun;TC;TC-C2;Programmer les bases en JavaScript;Opérateurs et expressions;EX-TC-005;Total d’une facture;auto;"MDN;NODE";à produire
+L-TC-006;6;Tronc commun;TC;TC-C2;Programmer les bases en JavaScript;Conditions;EX-TC-006;Attribuer une mention;auto;"MDN;NODE";à produire
+L-TC-007;7;Tronc commun;TC;TC-C2;Programmer les bases en JavaScript;Boucles;EX-TC-007;Table de multiplication;auto;"MDN;NODE";à produire
+L-TC-008;8;Tronc commun;TC;TC-C2;Programmer les bases en JavaScript;Fonctions;EX-TC-008;Frais de livraison;auto;"MDN;NODE";à produire
+L-TC-009;9;Tronc commun;TC;TC-C2;Programmer les bases en JavaScript;Tableaux;EX-TC-009;Moyenne de notes;auto;"MDN;NODE";à produire
+L-TC-010;10;Tronc commun;TC;TC-C2;Programmer les bases en JavaScript;Objets;EX-TC-010;Carnet de contacts;auto;"MDN;NODE";à produire
+L-TC-011;11;Tronc commun;TC;TC-C2;Programmer les bases en JavaScript;Déboguer avec méthode;EX-TC-011;Corriger trois bogues;auto;"MDN;NODE";à produire
+L-TC-012;12;Tronc commun;TC;TC-C2;Programmer les bases en JavaScript;Mini-projet 1 : facture;EX-TC-012;Calculer une facture complète;auto;"MDN;NODE";à produire
+L-TC-013;13;Tronc commun;TC;TC-C3;Construire une page web interactive;Web, client, serveur et HTTP;EX-TC-013;Lire une requête;auto;"MDN;W3C-WAI";à produire
+L-TC-014;14;Tronc commun;TC;TC-C3;Construire une page web interactive;HTML sémantique;EX-TC-014;Structurer un article;auto;"MDN;W3C-WAI";à produire
+L-TC-015;15;Tronc commun;TC;TC-C3;Construire une page web interactive;Formulaires et accessibilité;EX-TC-015;Formulaire étiqueté;auto;"MDN;W3C-WAI";à produire
+L-TC-016;16;Tronc commun;TC;TC-C3;Construire une page web interactive;CSS et modèle de boîte;EX-TC-016;Carte de profil;auto;"MDN;W3C-WAI";à produire
+L-TC-017;17;Tronc commun;TC;TC-C3;Construire une page web interactive;Flexbox et responsive;EX-TC-017;Page sur 320 px;auto;"MDN;W3C-WAI";à produire
+L-TC-018;18;Tronc commun;TC;TC-C3;Construire une page web interactive;DOM et événements;EX-TC-018;Compteur cliquable;auto;"MDN;W3C-WAI";à produire
+L-TC-019;19;Tronc commun;TC;TC-C4;Versionner, échanger des données, protéger;Terminal et chemins;EX-TC-019;Naviguer en ligne de commande;auto;"PROGIT;GHDOCS;PG;MDN";à produire
+L-TC-020;20;Tronc commun;TC;TC-C4;Versionner, échanger des données, protéger;Git : enregistrer des versions;EX-TC-020;Trois validations propres;auto;"PROGIT;GHDOCS;PG;MDN";à produire
+L-TC-021;21;Tronc commun;TC;TC-C4;Versionner, échanger des données, protéger;GitHub : branches et revue;EX-TC-021;Ouvrir une demande de fusion;auto;"PROGIT;GHDOCS;PG;MDN";à produire
+L-TC-022;22;Tronc commun;TC;TC-C4;Versionner, échanger des données, protéger;JSON et appel d’une API;EX-TC-022;Afficher des données;auto;"PROGIT;GHDOCS;PG;MDN";à produire
+L-TC-023;23;Tronc commun;TC;TC-C4;Versionner, échanger des données, protéger;Tables et requêtes SQL;EX-TC-023;Interroger une boutique;auto;"PROGIT;GHDOCS;PG;MDN";à produire
+L-TC-024;24;Tronc commun;TC;TC-C4;Versionner, échanger des données, protéger;Sécurité et données personnelles;EX-TC-024;Repérer les risques;auto;"PROGIT;GHDOCS;PG;MDN";à produire
+L-TC-025;25;Tronc commun;TC;TC-C4;Versionner, échanger des données, protéger;Évaluation du tronc commun et orientation;EX-TC-025;Épreuve pratique;auto;"PROGIT;GHDOCS;PG;MDN";à produire
+L-FE-026;26;Spécialisation;FE;FE-C1;Construire des interfaces accessibles;Sémantique avancée;EX-FE-026;Restructurer une page;auto;"MDN;W3C-WAI";à produire
+L-FE-027;27;Spécialisation;FE;FE-C1;Construire des interfaces accessibles;Formulaires et validation;EX-FE-027;Inscription validée;auto;"MDN;W3C-WAI";à produire
+L-FE-028;28;Spécialisation;FE;FE-C1;Construire des interfaces accessibles;CSS Grid;EX-FE-028;Galerie en grille;auto;"MDN;W3C-WAI";à produire
+L-FE-029;29;Spécialisation;FE;FE-C1;Construire des interfaces accessibles;Variables CSS et thèmes;EX-FE-029;Mode sombre;auto;"MDN;W3C-WAI";à produire
+L-FE-030;30;Spécialisation;FE;FE-C1;Construire des interfaces accessibles;Accessibilité clavier et contrastes;EX-FE-030;Corriger une page;auto;"MDN;W3C-WAI";à produire
+L-FE-031;31;Spécialisation;FE;FE-C2;Programmer une application dans le navigateur;Méthodes de tableaux;EX-FE-031;Filtrer un catalogue;auto;MDN;à produire
+L-FE-032;32;Spécialisation;FE;FE-C2;Programmer une application dans le navigateur;Modules;EX-FE-032;Découper une application;auto;MDN;à produire
+L-FE-033;33;Spécialisation;FE;FE-C2;Programmer une application dans le navigateur;Promesses et asynchrone;EX-FE-033;Enchaîner deux requêtes;auto;MDN;à produire
+L-FE-034;34;Spécialisation;FE;FE-C2;Programmer une application dans le navigateur;fetch et erreurs réseau;EX-FE-034;Gérer les pannes;auto;MDN;à produire
+L-FE-035;35;Spécialisation;FE;FE-C2;Programmer une application dans le navigateur;Stockage local;EX-FE-035;Brouillon persistant;auto;MDN;à produire
+L-FE-036;36;Spécialisation;FE;FE-C2;Programmer une application dans le navigateur;Mini-projet : catalogue;EX-FE-036;Catalogue consultable;auto;MDN;à produire
+L-FE-037;37;Spécialisation;FE;FE-C3;Typer avec TypeScript;Types de base;EX-FE-037;Typer un panier;auto;TS;à produire
+L-FE-038;38;Spécialisation;FE;FE-C3;Typer avec TypeScript;Interfaces et unions;EX-FE-038;Typer une réponse;auto;TS;à produire
+L-FE-039;39;Spécialisation;FE;FE-C3;Typer avec TypeScript;Fonctions et génériques;EX-FE-039;Tri générique;auto;TS;à produire
+L-FE-040;40;Spécialisation;FE;FE-C3;Typer avec TypeScript;Migration vers TypeScript;EX-FE-040;Migrer le catalogue;auto;TS;à produire
+L-FE-041;41;Spécialisation;FE;FE-C4;Développer avec React;Composants et JSX;EX-FE-041;Carte réutilisable;auto;REACT;à produire
+L-FE-042;42;Spécialisation;FE;FE-C4;Développer avec React;Props;EX-FE-042;Liste de cartes;auto;REACT;à produire
+L-FE-043;43;Spécialisation;FE;FE-C4;Développer avec React;État;EX-FE-043;Compteur de panier;auto;REACT;à produire
+L-FE-044;44;Spécialisation;FE;FE-C4;Développer avec React;Événements et formulaires;EX-FE-044;Formulaire contrôlé;auto;REACT;à produire
+L-FE-045;45;Spécialisation;FE;FE-C4;Développer avec React;Listes et clés;EX-FE-045;Liste de tâches;auto;REACT;à produire
+L-FE-046;46;Spécialisation;FE;FE-C4;Développer avec React;Effets et données;EX-FE-046;Charger des données;auto;REACT;à produire
+L-FE-047;47;Spécialisation;FE;FE-C4;Développer avec React;Composition;EX-FE-047;Mise en page réutilisable;auto;REACT;à produire
+L-FE-048;48;Spécialisation;FE;FE-C4;Développer avec React;Routage;EX-FE-048;Trois pages;auto;REACT;à produire
+L-FE-049;49;Spécialisation;FE;FE-C4;Développer avec React;Contexte;EX-FE-049;Préférence partagée;auto;REACT;à produire
+L-FE-050;50;Spécialisation;FE;FE-C4;Développer avec React;Mini-projet React;EX-FE-050;Gestionnaire de tâches;auto;REACT;à produire
+L-FE-051;51;Spécialisation;FE;FE-C5;Vérifier et mettre en ligne;Tests de composants;EX-FE-051;Tester un formulaire;auto;"TESTLIB;PLAYWRIGHT;MDN";à produire
+L-FE-052;52;Spécialisation;FE;FE-C5;Vérifier et mettre en ligne;Tests de bout en bout;EX-FE-052;Scénario d’achat;auto;"TESTLIB;PLAYWRIGHT;MDN";à produire
+L-FE-053;53;Spécialisation;FE;FE-C5;Vérifier et mettre en ligne;Performance web;EX-FE-053;Alléger une page;auto;"TESTLIB;PLAYWRIGHT;MDN";à produire
+L-FE-054;54;Spécialisation;FE;FE-C5;Vérifier et mettre en ligne;Sécurité côté navigateur (XSS);EX-FE-054;Neutraliser une injection;auto;"TESTLIB;PLAYWRIGHT;MDN";à produire
+L-FE-055;55;Spécialisation;FE;FE-C5;Vérifier et mettre en ligne;Déploiement;EX-FE-055;Mettre en ligne;auto;"TESTLIB;PLAYWRIGHT;MDN";à produire
+L-FE-056;56;Spécialisation;FE;FE-C6;Réaliser un projet de spécialité;Cadrage du projet de spécialité;EX-FE-056;Fiche de cadrage;projet;Dossier interne;à produire
+L-FE-057;57;Spécialisation;FE;FE-C6;Réaliser un projet de spécialité;Réalisation, partie 1;EX-FE-057;Première version;projet;Dossier interne;à produire
+L-FE-058;58;Spécialisation;FE;FE-C6;Réaliser un projet de spécialité;Réalisation, partie 2;EX-FE-058;Version complète;projet;Dossier interne;à produire
+L-FE-059;59;Spécialisation;FE;FE-C6;Réaliser un projet de spécialité;Vérification et corrections;EX-FE-059;Liste d’anomalies traitée;projet;Dossier interne;à produire
+L-FE-060;60;Spécialisation;FE;FE-C6;Réaliser un projet de spécialité;Démonstration et évaluation;EX-FE-060;Démonstration évaluée;projet;Dossier interne;à produire
+L-BE-026;26;Spécialisation;BE;BE-C1;Écrire un serveur avec Node.js;Node et npm;EX-BE-026;Script en ligne de commande;auto;"NODE;EXPRESS";à produire
+L-BE-027;27;Spécialisation;BE;BE-C1;Écrire un serveur avec Node.js;Modules;EX-BE-027;Organiser le code;auto;"NODE;EXPRESS";à produire
+L-BE-028;28;Spécialisation;BE;BE-C1;Écrire un serveur avec Node.js;Fichiers et asynchrone;EX-BE-028;Lire un JSON;auto;"NODE;EXPRESS";à produire
+L-BE-029;29;Spécialisation;BE;BE-C1;Écrire un serveur avec Node.js;Serveur HTTP;EX-BE-029;Première route;auto;"NODE;EXPRESS";à produire
+L-BE-030;30;Spécialisation;BE;BE-C1;Écrire un serveur avec Node.js;Routes Express;EX-BE-030;Catalogue en lecture;auto;"NODE;EXPRESS";à produire
+L-BE-031;31;Spécialisation;BE;BE-C1;Écrire un serveur avec Node.js;Middlewares;EX-BE-031;Journal des requêtes;auto;"NODE;EXPRESS";à produire
+L-BE-032;32;Spécialisation;BE;BE-C1;Écrire un serveur avec Node.js;Gestion des erreurs;EX-BE-032;Réponses d’erreur cohérentes;auto;"NODE;EXPRESS";à produire
+L-BE-033;33;Spécialisation;BE;BE-C2;Modéliser et interroger des données;Modélisation;EX-BE-033;Schéma d’une bibliothèque;auto;PG;à produire
+L-BE-034;34;Spécialisation;BE;BE-C2;Modéliser et interroger des données;Contraintes;EX-BE-034;Refuser les données fausses;auto;PG;à produire
+L-BE-035;35;Spécialisation;BE;BE-C2;Modéliser et interroger des données;Jointures;EX-BE-035;Commandes et clients;auto;PG;à produire
+L-BE-036;36;Spécialisation;BE;BE-C2;Modéliser et interroger des données;Agrégats;EX-BE-036;Rapport de ventes;auto;PG;à produire
+L-BE-037;37;Spécialisation;BE;BE-C2;Modéliser et interroger des données;Transactions;EX-BE-037;Transfert sûr;auto;PG;à produire
+L-BE-038;38;Spécialisation;BE;BE-C2;Modéliser et interroger des données;Index et plan d’exécution;EX-BE-038;Accélérer une requête;auto;PG;à produire
+L-BE-039;39;Spécialisation;BE;BE-C2;Modéliser et interroger des données;PostgreSQL depuis Node;EX-BE-039;Lire et écrire;auto;PG;à produire
+L-BE-040;40;Spécialisation;BE;BE-C2;Modéliser et interroger des données;Requêtes paramétrées;EX-BE-040;Bloquer une injection;auto;PG;à produire
+L-BE-041;41;Spécialisation;BE;BE-C2;Modéliser et interroger des données;Migrations;EX-BE-041;Faire évoluer un schéma;auto;PG;à produire
+L-BE-042;42;Spécialisation;BE;BE-C3;Concevoir une API;Conception REST;EX-BE-042;Contrat d’une API;auto;"EXPRESS;MDN";à produire
+L-BE-043;43;Spécialisation;BE;BE-C3;Concevoir une API;CRUD;EX-BE-043;Gérer des produits;auto;"EXPRESS;MDN";à produire
+L-BE-044;44;Spécialisation;BE;BE-C3;Concevoir une API;Validation des entrées;EX-BE-044;Rejeter les entrées invalides;auto;"EXPRESS;MDN";à produire
+L-BE-045;45;Spécialisation;BE;BE-C3;Concevoir une API;Pagination et filtres;EX-BE-045;Liste paginée;auto;"EXPRESS;MDN";à produire
+L-BE-046;46;Spécialisation;BE;BE-C3;Concevoir une API;Documentation d’API;EX-BE-046;Décrire les routes;auto;"EXPRESS;MDN";à produire
+L-BE-047;47;Spécialisation;BE;BE-C3;Concevoir une API;Mini-projet API;EX-BE-047;API de réservation;auto;"EXPRESS;MDN";à produire
+L-BE-048;48;Spécialisation;BE;BE-C4;Sécuriser;Hachage des mots de passe;EX-BE-048;Inscription sûre;auto;"MDN;EXPRESS";à produire
+L-BE-049;49;Spécialisation;BE;BE-C4;Sécuriser;Sessions et jetons;EX-BE-049;Connexion;auto;"MDN;EXPRESS";à produire
+L-BE-050;50;Spécialisation;BE;BE-C4;Sécuriser;Autorisation et rôles;EX-BE-050;Accès administrateur;auto;"MDN;EXPRESS";à produire
+L-BE-051;51;Spécialisation;BE;BE-C4;Sécuriser;Menaces web courantes;EX-BE-051;Audit d’une API;auto;"MDN;EXPRESS";à produire
+L-BE-052;52;Spécialisation;BE;BE-C5;Tester et exploiter;Tests unitaires;EX-BE-052;Tester une règle métier;auto;"JEST;NODE;DOCKER";à produire
+L-BE-053;53;Spécialisation;BE;BE-C5;Tester et exploiter;Tests d’intégration;EX-BE-053;Tester une route;auto;"JEST;NODE;DOCKER";à produire
+L-BE-054;54;Spécialisation;BE;BE-C5;Tester et exploiter;Journaux et configuration;EX-BE-054;Variables d’environnement;auto;"JEST;NODE;DOCKER";à produire
+L-BE-055;55;Spécialisation;BE;BE-C5;Tester et exploiter;Déploiement;EX-BE-055;Mettre l’API en ligne;auto;"JEST;NODE;DOCKER";à produire
+L-BE-056;56;Spécialisation;BE;BE-C6;Réaliser un projet de spécialité;Cadrage du projet de spécialité;EX-BE-056;Fiche de cadrage;projet;Dossier interne;à produire
+L-BE-057;57;Spécialisation;BE;BE-C6;Réaliser un projet de spécialité;Réalisation, partie 1;EX-BE-057;Première version;projet;Dossier interne;à produire
+L-BE-058;58;Spécialisation;BE;BE-C6;Réaliser un projet de spécialité;Réalisation, partie 2;EX-BE-058;Version complète;projet;Dossier interne;à produire
+L-BE-059;59;Spécialisation;BE;BE-C6;Réaliser un projet de spécialité;Vérification et corrections;EX-BE-059;Liste d’anomalies traitée;projet;Dossier interne;à produire
+L-BE-060;60;Spécialisation;BE;BE-C6;Réaliser un projet de spécialité;Démonstration et évaluation;EX-BE-060;Démonstration évaluée;projet;Dossier interne;à produire
+L-FS-026;26;Spécialisation;FS;FS-C1;Construire l’interface;Composants;EX-FS-026;Carte produit;auto;"REACT;TS;MDN";à produire
+L-FS-027;27;Spécialisation;FS;FS-C1;Construire l’interface;Props et état;EX-FS-027;Panier;auto;"REACT;TS;MDN";à produire
+L-FS-028;28;Spécialisation;FS;FS-C1;Construire l’interface;Formulaires;EX-FS-028;Commande;auto;"REACT;TS;MDN";à produire
+L-FS-029;29;Spécialisation;FS;FS-C1;Construire l’interface;Données et effets;EX-FS-029;Catalogue distant;auto;"REACT;TS;MDN";à produire
+L-FS-030;30;Spécialisation;FS;FS-C1;Construire l’interface;Routage;EX-FS-030;Navigation;auto;"REACT;TS;MDN";à produire
+L-FS-031;31;Spécialisation;FS;FS-C1;Construire l’interface;TypeScript essentiel;EX-FS-031;Typer les modèles;auto;"REACT;TS;MDN";à produire
+L-FS-032;32;Spécialisation;FS;FS-C1;Construire l’interface;Styles responsive;EX-FS-032;Adapter au mobile;auto;"REACT;TS;MDN";à produire
+L-FS-033;33;Spécialisation;FS;FS-C1;Construire l’interface;Accessibilité;EX-FS-033;Parcours au clavier;auto;"REACT;TS;MDN";à produire
+L-FS-034;34;Spécialisation;FS;FS-C1;Construire l’interface;Mini-projet interface;EX-FS-034;Boutique statique;auto;"REACT;TS;MDN";à produire
+L-FS-035;35;Spécialisation;FS;FS-C2;Construire l’API;Express;EX-FS-035;Premier serveur;auto;"EXPRESS;NODE";à produire
+L-FS-036;36;Spécialisation;FS;FS-C2;Construire l’API;Routes REST;EX-FS-036;Produits;auto;"EXPRESS;NODE";à produire
+L-FS-037;37;Spécialisation;FS;FS-C2;Construire l’API;Validation;EX-FS-037;Entrées contrôlées;auto;"EXPRESS;NODE";à produire
+L-FS-038;38;Spécialisation;FS;FS-C2;Construire l’API;Erreurs;EX-FS-038;Messages cohérents;auto;"EXPRESS;NODE";à produire
+L-FS-039;39;Spécialisation;FS;FS-C2;Construire l’API;Authentification;EX-FS-039;Comptes;auto;"EXPRESS;NODE";à produire
+L-FS-040;40;Spécialisation;FS;FS-C2;Construire l’API;Autorisation;EX-FS-040;Rôles;auto;"EXPRESS;NODE";à produire
+L-FS-041;41;Spécialisation;FS;FS-C2;Construire l’API;Tests d’API;EX-FS-041;Tester les routes;auto;"EXPRESS;NODE";à produire
+L-FS-042;42;Spécialisation;FS;FS-C2;Construire l’API;Mini-projet API;EX-FS-042;API de boutique;auto;"EXPRESS;NODE";à produire
+L-FS-043;43;Spécialisation;FS;FS-C3;Gérer les données;Modélisation;EX-FS-043;Schéma boutique;auto;PG;à produire
+L-FS-044;44;Spécialisation;FS;FS-C3;Gérer les données;Jointures;EX-FS-044;Commandes détaillées;auto;PG;à produire
+L-FS-045;45;Spécialisation;FS;FS-C3;Gérer les données;Transactions;EX-FS-045;Passer commande;auto;PG;à produire
+L-FS-046;46;Spécialisation;FS;FS-C3;Gérer les données;PostgreSQL depuis Node;EX-FS-046;Persistance;auto;PG;à produire
+L-FS-047;47;Spécialisation;FS;FS-C3;Gérer les données;Requêtes paramétrées;EX-FS-047;Bloquer une injection;auto;PG;à produire
+L-FS-048;48;Spécialisation;FS;FS-C3;Gérer les données;Migrations;EX-FS-048;Ajouter une colonne;auto;PG;à produire
+L-FS-049;49;Spécialisation;FS;FS-C3;Gérer les données;Sauvegarde et restauration;EX-FS-049;Restaurer une base;auto;PG;à produire
+L-FS-050;50;Spécialisation;FS;FS-C4;Intégrer et déployer;Relier interface et API;EX-FS-050;Flux complet;auto;"MDN;PLAYWRIGHT;DOCKER";à produire
+L-FS-051;51;Spécialisation;FS;FS-C4;Intégrer et déployer;Chargement et erreurs;EX-FS-051;États visibles;auto;"MDN;PLAYWRIGHT;DOCKER";à produire
+L-FS-052;52;Spécialisation;FS;FS-C4;Intégrer et déployer;Tests de bout en bout;EX-FS-052;Scénario de commande;auto;"MDN;PLAYWRIGHT;DOCKER";à produire
+L-FS-053;53;Spécialisation;FS;FS-C4;Intégrer et déployer;XSS et CSRF;EX-FS-053;Corriger deux failles;auto;"MDN;PLAYWRIGHT;DOCKER";à produire
+L-FS-054;54;Spécialisation;FS;FS-C4;Intégrer et déployer;Variables d’environnement;EX-FS-054;Retirer les secrets du code;auto;"MDN;PLAYWRIGHT;DOCKER";à produire
+L-FS-055;55;Spécialisation;FS;FS-C4;Intégrer et déployer;Déploiement;EX-FS-055;Application en ligne;auto;"MDN;PLAYWRIGHT;DOCKER";à produire
+L-FS-056;56;Spécialisation;FS;FS-C5;Réaliser un projet de spécialité;Cadrage du projet de spécialité;EX-FS-056;Fiche de cadrage;projet;Dossier interne;à produire
+L-FS-057;57;Spécialisation;FS;FS-C5;Réaliser un projet de spécialité;Réalisation, partie 1;EX-FS-057;Première version;projet;Dossier interne;à produire
+L-FS-058;58;Spécialisation;FS;FS-C5;Réaliser un projet de spécialité;Réalisation, partie 2;EX-FS-058;Version complète;projet;Dossier interne;à produire
+L-FS-059;59;Spécialisation;FS;FS-C5;Réaliser un projet de spécialité;Vérification et corrections;EX-FS-059;Liste d’anomalies traitée;projet;Dossier interne;à produire
+L-FS-060;60;Spécialisation;FS;FS-C5;Réaliser un projet de spécialité;Démonstration et évaluation;EX-FS-060;Démonstration évaluée;projet;Dossier interne;à produire
+L-MO-026;26;Spécialisation;MO;MO-C1;Créer des écrans mobiles;Environnement React Native;EX-MO-026;Premier écran;auto;RN;à produire
+L-MO-027;27;Spécialisation;MO;MO-C1;Créer des écrans mobiles;Composants natifs;EX-MO-027;Profil;auto;RN;à produire
+L-MO-028;28;Spécialisation;MO;MO-C1;Créer des écrans mobiles;Styles et Flexbox;EX-MO-028;Mise en page;auto;RN;à produire
+L-MO-029;29;Spécialisation;MO;MO-C1;Créer des écrans mobiles;Saisie et clavier;EX-MO-029;Connexion;auto;RN;à produire
+L-MO-030;30;Spécialisation;MO;MO-C1;Créer des écrans mobiles;Listes performantes;EX-MO-030;Catalogue;auto;RN;à produire
+L-MO-031;31;Spécialisation;MO;MO-C1;Créer des écrans mobiles;Navigation;EX-MO-031;Trois écrans;auto;RN;à produire
+L-MO-032;32;Spécialisation;MO;MO-C1;Créer des écrans mobiles;État local;EX-MO-032;Panier;auto;RN;à produire
+L-MO-033;33;Spécialisation;MO;MO-C1;Créer des écrans mobiles;Mini-projet mobile;EX-MO-033;Carnet de notes;auto;RN;à produire
+L-MO-034;34;Spécialisation;MO;MO-C2;Typer les données;Types TypeScript;EX-MO-034;Typer un modèle;auto;"TS;RN";à produire
+L-MO-035;35;Spécialisation;MO;MO-C2;Typer les données;Composants typés;EX-MO-035;Props sûres;auto;"TS;RN";à produire
+L-MO-036;36;Spécialisation;MO;MO-C2;Typer les données;Modèles de données;EX-MO-036;Réponses d’API;auto;"TS;RN";à produire
+L-MO-037;37;Spécialisation;MO;MO-C3;Travailler avec un réseau instable;Appels d’API;EX-MO-037;Liste distante;auto;"RN;MDN";à produire
+L-MO-038;38;Spécialisation;MO;MO-C3;Travailler avec un réseau instable;Erreurs réseau;EX-MO-038;Réessayer;auto;"RN;MDN";à produire
+L-MO-039;39;Spécialisation;MO;MO-C3;Travailler avec un réseau instable;Stockage local;EX-MO-039;Préférences;auto;"RN;MDN";à produire
+L-MO-040;40;Spécialisation;MO;MO-C3;Travailler avec un réseau instable;Hors connexion;EX-MO-040;File d’attente;auto;"RN;MDN";à produire
+L-MO-041;41;Spécialisation;MO;MO-C3;Travailler avec un réseau instable;Synchronisation;EX-MO-041;Résoudre un conflit;auto;"RN;MDN";à produire
+L-MO-042;42;Spécialisation;MO;MO-C3;Travailler avec un réseau instable;Authentification;EX-MO-042;Connexion;auto;"RN;MDN";à produire
+L-MO-043;43;Spécialisation;MO;MO-C3;Travailler avec un réseau instable;Stockage sécurisé;EX-MO-043;Protéger un jeton;auto;"RN;MDN";à produire
+L-MO-044;44;Spécialisation;MO;MO-C3;Travailler avec un réseau instable;Mini-projet connecté;EX-MO-044;Application de suivi;auto;"RN;MDN";à produire
+L-MO-045;45;Spécialisation;MO;MO-C4;Utiliser les fonctions de l’appareil;Permissions;EX-MO-045;Demander au bon moment;grille;"RN;ANDROID";à produire
+L-MO-046;46;Spécialisation;MO;MO-C4;Utiliser les fonctions de l’appareil;Appareil photo;EX-MO-046;Photo de profil;grille;"RN;ANDROID";à produire
+L-MO-047;47;Spécialisation;MO;MO-C4;Utiliser les fonctions de l’appareil;Localisation;EX-MO-047;Point de livraison;grille;"RN;ANDROID";à produire
+L-MO-048;48;Spécialisation;MO;MO-C4;Utiliser les fonctions de l’appareil;Notifications;EX-MO-048;Rappel local;grille;"RN;ANDROID";à produire
+L-MO-049;49;Spécialisation;MO;MO-C4;Utiliser les fonctions de l’appareil;Liens profonds;EX-MO-049;Ouvrir un écran;grille;"RN;ANDROID";à produire
+L-MO-050;50;Spécialisation;MO;MO-C4;Utiliser les fonctions de l’appareil;Accessibilité mobile;EX-MO-050;Lecteur d’écran;grille;"RN;ANDROID";à produire
+L-MO-051;51;Spécialisation;MO;MO-C5;Vérifier et préparer la diffusion;Tests unitaires;EX-MO-051;Tester la logique;grille;"RN;JEST;ANDROID";à produire
+L-MO-052;52;Spécialisation;MO;MO-C5;Vérifier et préparer la diffusion;Tests d’interface;EX-MO-052;Tester un écran;grille;"RN;JEST;ANDROID";à produire
+L-MO-053;53;Spécialisation;MO;MO-C5;Vérifier et préparer la diffusion;Appareils modestes;EX-MO-053;Mesurer et alléger;grille;"RN;JEST;ANDROID";à produire
+L-MO-054;54;Spécialisation;MO;MO-C5;Vérifier et préparer la diffusion;Version Android installable;EX-MO-054;Construire un paquet;grille;"RN;JEST;ANDROID";à produire
+L-MO-055;55;Spécialisation;MO;MO-C5;Vérifier et préparer la diffusion;Préparer la publication;EX-MO-055;Fiche et confidentialité;grille;"RN;JEST;ANDROID";à produire
+L-MO-056;56;Spécialisation;MO;MO-C6;Réaliser un projet de spécialité;Cadrage du projet de spécialité;EX-MO-056;Fiche de cadrage;projet;Dossier interne;à produire
+L-MO-057;57;Spécialisation;MO;MO-C6;Réaliser un projet de spécialité;Réalisation, partie 1;EX-MO-057;Première version;projet;Dossier interne;à produire
+L-MO-058;58;Spécialisation;MO;MO-C6;Réaliser un projet de spécialité;Réalisation, partie 2;EX-MO-058;Version complète;projet;Dossier interne;à produire
+L-MO-059;59;Spécialisation;MO;MO-C6;Réaliser un projet de spécialité;Vérification et corrections;EX-MO-059;Liste d’anomalies traitée;projet;Dossier interne;à produire
+L-MO-060;60;Spécialisation;MO;MO-C6;Réaliser un projet de spécialité;Démonstration et évaluation;EX-MO-060;Démonstration évaluée;projet;Dossier interne;à produire
+L-UX-026;26;Spécialisation;UX;UX-C1;Comprendre les utilisateurs;Conception centrée utilisateur;EX-UX-026;Analyser un service;grille;"Rédaction interne;W3C-WAI";à produire
+L-UX-027;27;Spécialisation;UX;UX-C1;Comprendre les utilisateurs;Préparer des entretiens;EX-UX-027;Guide d’entretien;grille;"Rédaction interne;W3C-WAI";à produire
+L-UX-028;28;Spécialisation;UX;UX-C1;Comprendre les utilisateurs;Mener et noter;EX-UX-028;Deux entretiens;grille;"Rédaction interne;W3C-WAI";à produire
+L-UX-029;29;Spécialisation;UX;UX-C1;Comprendre les utilisateurs;Synthétiser;EX-UX-029;Carte d’affinités;grille;"Rédaction interne;W3C-WAI";à produire
+L-UX-030;30;Spécialisation;UX;UX-C1;Comprendre les utilisateurs;Personas et scénarios;EX-UX-030;Deux personas;grille;"Rédaction interne;W3C-WAI";à produire
+L-UX-031;31;Spécialisation;UX;UX-C1;Comprendre les utilisateurs;Parcours utilisateur;EX-UX-031;Carte de parcours;grille;"Rédaction interne;W3C-WAI";à produire
+L-UX-032;32;Spécialisation;UX;UX-C1;Comprendre les utilisateurs;Énoncer le problème;EX-UX-032;Énoncé testable;grille;"Rédaction interne;W3C-WAI";à produire
+L-UX-033;33;Spécialisation;UX;UX-C2;Organiser l’information;Architecture de l’information;EX-UX-033;Plan d’un site;grille;Rédaction interne;à produire
+L-UX-034;34;Spécialisation;UX;UX-C2;Organiser l’information;Tri de cartes;EX-UX-034;Tri avec trois personnes;grille;Rédaction interne;à produire
+L-UX-035;35;Spécialisation;UX;UX-C2;Organiser l’information;Flux d’écrans;EX-UX-035;Flux d’achat;grille;Rédaction interne;à produire
+L-UX-036;36;Spécialisation;UX;UX-C2;Organiser l’information;Croquis;EX-UX-036;Six variantes;grille;Rédaction interne;à produire
+L-UX-037;37;Spécialisation;UX;UX-C2;Organiser l’information;Maquettes filaires;EX-UX-037;Cinq écrans;grille;Rédaction interne;à produire
+L-UX-038;38;Spécialisation;UX;UX-C3;Concevoir l’interface;Prise en main de Figma;EX-UX-038;Reproduire un écran;grille;"Figma (référence);M3 (référence)";à produire
+L-UX-039;39;Spécialisation;UX;UX-C3;Concevoir l’interface;Cadres et auto layout;EX-UX-039;Carte adaptable;grille;"Figma (référence);M3 (référence)";à produire
+L-UX-040;40;Spécialisation;UX;UX-C3;Concevoir l’interface;Typographie;EX-UX-040;Hiérarchie de texte;grille;"Figma (référence);M3 (référence)";à produire
+L-UX-041;41;Spécialisation;UX;UX-C3;Concevoir l’interface;Couleur et contraste;EX-UX-041;Palette contrôlée;grille;"Figma (référence);M3 (référence)";à produire
+L-UX-042;42;Spécialisation;UX;UX-C3;Concevoir l’interface;Grilles et espacement;EX-UX-042;Aligner un écran;grille;"Figma (référence);M3 (référence)";à produire
+L-UX-043;43;Spécialisation;UX;UX-C3;Concevoir l’interface;Composants;EX-UX-043;Boutons et champs;grille;"Figma (référence);M3 (référence)";à produire
+L-UX-044;44;Spécialisation;UX;UX-C3;Concevoir l’interface;Variantes;EX-UX-044;États d’un bouton;grille;"Figma (référence);M3 (référence)";à produire
+L-UX-045;45;Spécialisation;UX;UX-C3;Concevoir l’interface;Icônes et images;EX-UX-045;Jeu cohérent;grille;"Figma (référence);M3 (référence)";à produire
+L-UX-046;46;Spécialisation;UX;UX-C3;Concevoir l’interface;Mini design system;EX-UX-046;Bibliothèque documentée;grille;"Figma (référence);M3 (référence)";à produire
+L-UX-047;47;Spécialisation;UX;UX-C4;Prototyper de façon accessible;Prototype cliquable;EX-UX-047;Parcours complet;grille;W3C-WAI;à produire
+L-UX-048;48;Spécialisation;UX;UX-C4;Prototyper de façon accessible;États et retours;EX-UX-048;Erreur et succès;grille;W3C-WAI;à produire
+L-UX-049;49;Spécialisation;UX;UX-C4;Prototyper de façon accessible;Textes d’interface;EX-UX-049;Réécrire des messages;grille;W3C-WAI;à produire
+L-UX-050;50;Spécialisation;UX;UX-C4;Prototyper de façon accessible;Critères d’accessibilité;EX-UX-050;Audit d’écrans;grille;W3C-WAI;à produire
+L-UX-051;51;Spécialisation;UX;UX-C4;Prototyper de façon accessible;Adaptation aux tailles;EX-UX-051;Mobile et bureau;grille;W3C-WAI;à produire
+L-UX-052;52;Spécialisation;UX;UX-C5;Tester et transmettre;Préparer un test d’utilisabilité;EX-UX-052;Protocole;grille;Rédaction interne;à produire
+L-UX-053;53;Spécialisation;UX;UX-C5;Tester et transmettre;Conduire un test;EX-UX-053;Trois participants;grille;Rédaction interne;à produire
+L-UX-054;54;Spécialisation;UX;UX-C5;Tester et transmettre;Analyser et prioriser;EX-UX-054;Tableau des problèmes;grille;Rédaction interne;à produire
+L-UX-055;55;Spécialisation;UX;UX-C5;Tester et transmettre;Transmettre aux développeurs;EX-UX-055;Spécification;grille;Rédaction interne;à produire
+L-UX-056;56;Spécialisation;UX;UX-C6;Réaliser un projet de spécialité;Cadrage du projet de spécialité;EX-UX-056;Fiche de cadrage;projet;Dossier interne;à produire
+L-UX-057;57;Spécialisation;UX;UX-C6;Réaliser un projet de spécialité;Réalisation, partie 1;EX-UX-057;Première version;projet;Dossier interne;à produire
+L-UX-058;58;Spécialisation;UX;UX-C6;Réaliser un projet de spécialité;Réalisation, partie 2;EX-UX-058;Version complète;projet;Dossier interne;à produire
+L-UX-059;59;Spécialisation;UX;UX-C6;Réaliser un projet de spécialité;Vérification et corrections;EX-UX-059;Liste d’anomalies traitée;projet;Dossier interne;à produire
+L-UX-060;60;Spécialisation;UX;UX-C6;Réaliser un projet de spécialité;Démonstration et évaluation;EX-UX-060;Démonstration évaluée;projet;Dossier interne;à produire
+L-QA-026;26;Spécialisation;QA;QA-C1;Concevoir des tests;Qualité et rôle du test;EX-QA-026;Analyser un défaut;grille;"Rédaction interne;ISTQB (référence)";à produire
+L-QA-027;27;Spécialisation;QA;QA-C1;Concevoir des tests;Niveaux et types de tests;EX-QA-027;Classer des tests;grille;"Rédaction interne;ISTQB (référence)";à produire
+L-QA-028;28;Spécialisation;QA;QA-C1;Concevoir des tests;Concevoir des cas;EX-QA-028;Cas d’un formulaire;grille;"Rédaction interne;ISTQB (référence)";à produire
+L-QA-029;29;Spécialisation;QA;QA-C1;Concevoir des tests;Équivalences et valeurs limites;EX-QA-029;Champ âge;grille;"Rédaction interne;ISTQB (référence)";à produire
+L-QA-030;30;Spécialisation;QA;QA-C1;Concevoir des tests;Tables de décision;EX-QA-030;Règles de remise;grille;"Rédaction interne;ISTQB (référence)";à produire
+L-QA-031;31;Spécialisation;QA;QA-C1;Concevoir des tests;Test exploratoire;EX-QA-031;Session notée;grille;"Rédaction interne;ISTQB (référence)";à produire
+L-QA-032;32;Spécialisation;QA;QA-C1;Concevoir des tests;Rapport d’anomalie;EX-QA-032;Trois rapports;grille;"Rédaction interne;ISTQB (référence)";à produire
+L-QA-033;33;Spécialisation;QA;QA-C1;Concevoir des tests;Plan de test;EX-QA-033;Plan d’une application;grille;"Rédaction interne;ISTQB (référence)";à produire
+L-QA-034;34;Spécialisation;QA;QA-C2;Automatiser les tests unitaires;Premier test Jest;EX-QA-034;Tester une addition;auto;JEST;à produire
+L-QA-035;35;Spécialisation;QA;QA-C2;Automatiser les tests unitaires;Assertions;EX-QA-035;Choisir la bonne;auto;JEST;à produire
+L-QA-036;36;Spécialisation;QA;QA-C2;Automatiser les tests unitaires;Cas limites et erreurs;EX-QA-036;Entrées invalides;auto;JEST;à produire
+L-QA-037;37;Spécialisation;QA;QA-C2;Automatiser les tests unitaires;Doublures de test;EX-QA-037;Simuler un service;auto;JEST;à produire
+L-QA-038;38;Spécialisation;QA;QA-C2;Automatiser les tests unitaires;Tests asynchrones;EX-QA-038;Tester une promesse;auto;JEST;à produire
+L-QA-039;39;Spécialisation;QA;QA-C2;Automatiser les tests unitaires;Couverture et limites;EX-QA-039;Trouver le trou;auto;JEST;à produire
+L-QA-040;40;Spécialisation;QA;QA-C2;Automatiser les tests unitaires;Mini-projet unitaire;EX-QA-040;Suite complète;auto;JEST;à produire
+L-QA-041;41;Spécialisation;QA;QA-C3;Automatiser l’interface et l’API;Testing Library;EX-QA-041;Tester un bouton;auto;"TESTLIB;PLAYWRIGHT";à produire
+L-QA-042;42;Spécialisation;QA;QA-C3;Automatiser l’interface et l’API;Requêtes accessibles;EX-QA-042;Trouver par rôle;auto;"TESTLIB;PLAYWRIGHT";à produire
+L-QA-043;43;Spécialisation;QA;QA-C3;Automatiser l’interface et l’API;Premier scénario Playwright;EX-QA-043;Connexion;auto;"TESTLIB;PLAYWRIGHT";à produire
+L-QA-044;44;Spécialisation;QA;QA-C3;Automatiser l’interface et l’API;Localisateurs;EX-QA-044;Sélecteurs stables;auto;"TESTLIB;PLAYWRIGHT";à produire
+L-QA-045;45;Spécialisation;QA;QA-C3;Automatiser l’interface et l’API;Attentes et instabilité;EX-QA-045;Stabiliser un test;auto;"TESTLIB;PLAYWRIGHT";à produire
+L-QA-046;46;Spécialisation;QA;QA-C3;Automatiser l’interface et l’API;Objets de page;EX-QA-046;Factoriser;auto;"TESTLIB;PLAYWRIGHT";à produire
+L-QA-047;47;Spécialisation;QA;QA-C3;Automatiser l’interface et l’API;Tests d’API;EX-QA-047;Vérifier les statuts;auto;"TESTLIB;PLAYWRIGHT";à produire
+L-QA-048;48;Spécialisation;QA;QA-C3;Automatiser l’interface et l’API;Données de test;EX-QA-048;Jeu isolé;auto;"TESTLIB;PLAYWRIGHT";à produire
+L-QA-049;49;Spécialisation;QA;QA-C3;Automatiser l’interface et l’API;Mini-projet de bout en bout;EX-QA-049;Parcours d’achat;auto;"TESTLIB;PLAYWRIGHT";à produire
+L-QA-050;50;Spécialisation;QA;QA-C4;Évaluer les qualités non fonctionnelles;Accessibilité;EX-QA-050;Audit;grille;"W3C-WAI;MDN";à produire
+L-QA-051;51;Spécialisation;QA;QA-C4;Évaluer les qualités non fonctionnelles;Performance;EX-QA-051;Mesurer;grille;"W3C-WAI;MDN";à produire
+L-QA-052;52;Spécialisation;QA;QA-C4;Évaluer les qualités non fonctionnelles;Bases de sécurité;EX-QA-052;Contrôles simples;grille;"W3C-WAI;MDN";à produire
+L-QA-053;53;Spécialisation;QA;QA-C5;Intégrer les tests en continu;Git et revue;EX-QA-053;Relire une suite;auto;"PROGIT;GHDOCS";à produire
+L-QA-054;54;Spécialisation;QA;QA-C5;Intégrer les tests en continu;GitHub Actions;EX-QA-054;Tests automatiques;auto;"PROGIT;GHDOCS";à produire
+L-QA-055;55;Spécialisation;QA;QA-C5;Intégrer les tests en continu;Rapports et critères de sortie;EX-QA-055;Décider d’une livraison;auto;"PROGIT;GHDOCS";à produire
+L-QA-056;56;Spécialisation;QA;QA-C6;Réaliser un projet de spécialité;Cadrage du projet de spécialité;EX-QA-056;Fiche de cadrage;projet;Dossier interne;à produire
+L-QA-057;57;Spécialisation;QA;QA-C6;Réaliser un projet de spécialité;Réalisation, partie 1;EX-QA-057;Première version;projet;Dossier interne;à produire
+L-QA-058;58;Spécialisation;QA;QA-C6;Réaliser un projet de spécialité;Réalisation, partie 2;EX-QA-058;Version complète;projet;Dossier interne;à produire
+L-QA-059;59;Spécialisation;QA;QA-C6;Réaliser un projet de spécialité;Vérification et corrections;EX-QA-059;Liste d’anomalies traitée;projet;Dossier interne;à produire
+L-QA-060;60;Spécialisation;QA;QA-C6;Réaliser un projet de spécialité;Démonstration et évaluation;EX-QA-060;Démonstration évaluée;projet;Dossier interne;à produire
+L-DO-026;26;Spécialisation;DO;DO-C1;Administrer Linux et le réseau;Terminal Linux;EX-DO-026;Manipuler des fichiers;auto;"Rédaction interne;PROGIT";à produire
+L-DO-027;27;Spécialisation;DO;DO-C1;Administrer Linux et le réseau;Droits et processus;EX-DO-027;Corriger des droits;auto;"Rédaction interne;PROGIT";à produire
+L-DO-028;28;Spécialisation;DO;DO-C1;Administrer Linux et le réseau;Scripts shell;EX-DO-028;Script de sauvegarde;auto;"Rédaction interne;PROGIT";à produire
+L-DO-029;29;Spécialisation;DO;DO-C1;Administrer Linux et le réseau;IP et DNS;EX-DO-029;Diagnostiquer un nom;auto;"Rédaction interne;PROGIT";à produire
+L-DO-030;30;Spécialisation;DO;DO-C1;Administrer Linux et le réseau;HTTP et TLS;EX-DO-030;Inspecter un certificat;auto;"Rédaction interne;PROGIT";à produire
+L-DO-031;31;Spécialisation;DO;DO-C1;Administrer Linux et le réseau;SSH;EX-DO-031;Connexion par clé;auto;"Rédaction interne;PROGIT";à produire
+L-DO-032;32;Spécialisation;DO;DO-C1;Administrer Linux et le réseau;Journaux système;EX-DO-032;Trouver une panne;auto;"Rédaction interne;PROGIT";à produire
+L-DO-033;33;Spécialisation;DO;DO-C2;Gérer le code en équipe;Branches et conflits;EX-DO-033;Résoudre un conflit;auto;"PROGIT;GHDOCS";à produire
+L-DO-034;34;Spécialisation;DO;DO-C2;Gérer le code en équipe;Demandes de fusion;EX-DO-034;Revue croisée;auto;"PROGIT;GHDOCS";à produire
+L-DO-035;35;Spécialisation;DO;DO-C2;Gérer le code en équipe;Versions et étiquettes;EX-DO-035;Publier une version;auto;"PROGIT;GHDOCS";à produire
+L-DO-036;36;Spécialisation;DO;DO-C3;Conteneuriser;Images et conteneurs;EX-DO-036;Lancer un service;auto;DOCKER;à produire
+L-DO-037;37;Spécialisation;DO;DO-C3;Conteneuriser;Dockerfile;EX-DO-037;Empaqueter une application;auto;DOCKER;à produire
+L-DO-038;38;Spécialisation;DO;DO-C3;Conteneuriser;Volumes;EX-DO-038;Conserver les données;auto;DOCKER;à produire
+L-DO-039;39;Spécialisation;DO;DO-C3;Conteneuriser;Réseaux;EX-DO-039;Relier deux services;auto;DOCKER;à produire
+L-DO-040;40;Spécialisation;DO;DO-C3;Conteneuriser;Compose;EX-DO-040;Application et base;auto;DOCKER;à produire
+L-DO-041;41;Spécialisation;DO;DO-C3;Conteneuriser;Images légères;EX-DO-041;Réduire la taille;auto;DOCKER;à produire
+L-DO-042;42;Spécialisation;DO;DO-C3;Conteneuriser;Sécurité des images;EX-DO-042;Utilisateur non root;auto;DOCKER;à produire
+L-DO-043;43;Spécialisation;DO;DO-C3;Conteneuriser;Mini-projet conteneurs;EX-DO-043;Pile complète;auto;DOCKER;à produire
+L-DO-044;44;Spécialisation;DO;DO-C4;Automatiser la livraison;Workflows GitHub Actions;EX-DO-044;Premier workflow;auto;GHDOCS;à produire
+L-DO-045;45;Spécialisation;DO;DO-C4;Automatiser la livraison;Construction et tests;EX-DO-045;Bloquer une erreur;auto;GHDOCS;à produire
+L-DO-046;46;Spécialisation;DO;DO-C4;Automatiser la livraison;Secrets;EX-DO-046;Configurer sans fuite;auto;GHDOCS;à produire
+L-DO-047;47;Spécialisation;DO;DO-C4;Automatiser la livraison;Déploiement continu;EX-DO-047;Livrer sur validation;auto;GHDOCS;à produire
+L-DO-048;48;Spécialisation;DO;DO-C4;Automatiser la livraison;Retour arrière;EX-DO-048;Revenir à la version saine;auto;GHDOCS;à produire
+L-DO-049;49;Spécialisation;DO;DO-C5;Déployer dans le cloud;Modèles de service;EX-DO-049;Comparer des offres;grille;"Rédaction interne;AWS (référence)";à produire
+L-DO-050;50;Spécialisation;DO;DO-C5;Déployer dans le cloud;Déployer une application;EX-DO-050;Service en ligne;grille;"Rédaction interne;AWS (référence)";à produire
+L-DO-051;51;Spécialisation;DO;DO-C5;Déployer dans le cloud;Stockage et base gérée;EX-DO-051;Sauvegardes;grille;"Rédaction interne;AWS (référence)";à produire
+L-DO-052;52;Spécialisation;DO;DO-C5;Déployer dans le cloud;Coûts et alertes;EX-DO-052;Budget surveillé;grille;"Rédaction interne;AWS (référence)";à produire
+L-DO-053;53;Spécialisation;DO;DO-C6;Orchestrer et observer;Concepts Kubernetes;EX-DO-053;Lire un manifeste;grille;K8S;à produire
+L-DO-054;54;Spécialisation;DO;DO-C6;Orchestrer et observer;Cluster local;EX-DO-054;Déployer un service;grille;K8S;à produire
+L-DO-055;55;Spécialisation;DO;DO-C6;Orchestrer et observer;Supervision et incidents;EX-DO-055;Compte rendu d’incident;grille;K8S;à produire
+L-DO-056;56;Spécialisation;DO;DO-C7;Réaliser un projet de spécialité;Cadrage du projet de spécialité;EX-DO-056;Fiche de cadrage;projet;Dossier interne;à produire
+L-DO-057;57;Spécialisation;DO;DO-C7;Réaliser un projet de spécialité;Réalisation, partie 1;EX-DO-057;Première version;projet;Dossier interne;à produire
+L-DO-058;58;Spécialisation;DO;DO-C7;Réaliser un projet de spécialité;Réalisation, partie 2;EX-DO-058;Version complète;projet;Dossier interne;à produire
+L-DO-059;59;Spécialisation;DO;DO-C7;Réaliser un projet de spécialité;Vérification et corrections;EX-DO-059;Liste d’anomalies traitée;projet;Dossier interne;à produire
+L-DO-060;60;Spécialisation;DO;DO-C7;Réaliser un projet de spécialité;Démonstration et évaluation;EX-DO-060;Démonstration évaluée;projet;Dossier interne;à produire
+L-AI-026;26;Spécialisation;AI;AI-C1;Programmer en Python;Syntaxe Python;EX-AI-026;Premier script;auto;PYTHON;à produire
+L-AI-027;27;Spécialisation;AI;AI-C1;Programmer en Python;Conditions et boucles;EX-AI-027;Trier des notes;auto;PYTHON;à produire
+L-AI-028;28;Spécialisation;AI;AI-C1;Programmer en Python;Fonctions;EX-AI-028;Convertisseur;auto;PYTHON;à produire
+L-AI-029;29;Spécialisation;AI;AI-C1;Programmer en Python;Listes et dictionnaires;EX-AI-029;Inventaire;auto;PYTHON;à produire
+L-AI-030;30;Spécialisation;AI;AI-C1;Programmer en Python;CSV et JSON;EX-AI-030;Lire des ventes;auto;PYTHON;à produire
+L-AI-031;31;Spécialisation;AI;AI-C1;Programmer en Python;Exceptions;EX-AI-031;Fichier absent;auto;PYTHON;à produire
+L-AI-032;32;Spécialisation;AI;AI-C1;Programmer en Python;Environnements virtuels;EX-AI-032;Projet reproductible;auto;PYTHON;à produire
+L-AI-033;33;Spécialisation;AI;AI-C1;Programmer en Python;Mini-projet Python;EX-AI-033;Analyse en console;auto;PYTHON;à produire
+L-AI-034;34;Spécialisation;AI;AI-C2;Préparer et analyser des données;Tableaux NumPy;EX-AI-034;Statistiques simples;auto;"NUMPY;PANDAS;PG";à produire
+L-AI-035;35;Spécialisation;AI;AI-C2;Préparer et analyser des données;Charger avec pandas;EX-AI-035;Explorer un fichier;auto;"NUMPY;PANDAS;PG";à produire
+L-AI-036;36;Spécialisation;AI;AI-C2;Préparer et analyser des données;Filtrer et trier;EX-AI-036;Répondre à cinq questions;auto;"NUMPY;PANDAS;PG";à produire
+L-AI-037;37;Spécialisation;AI;AI-C2;Préparer et analyser des données;Nettoyer;EX-AI-037;Valeurs manquantes;auto;"NUMPY;PANDAS;PG";à produire
+L-AI-038;38;Spécialisation;AI;AI-C2;Préparer et analyser des données;Grouper et joindre;EX-AI-038;Ventes par ville;auto;"NUMPY;PANDAS;PG";à produire
+L-AI-039;39;Spécialisation;AI;AI-C2;Préparer et analyser des données;Visualiser;EX-AI-039;Deux graphiques;auto;"NUMPY;PANDAS;PG";à produire
+L-AI-040;40;Spécialisation;AI;AI-C2;Préparer et analyser des données;Statistiques descriptives;EX-AI-040;Interpréter;auto;"NUMPY;PANDAS;PG";à produire
+L-AI-041;41;Spécialisation;AI;AI-C2;Préparer et analyser des données;SQL d’analyse;EX-AI-041;Agréger;auto;"NUMPY;PANDAS;PG";à produire
+L-AI-042;42;Spécialisation;AI;AI-C2;Préparer et analyser des données;Pipeline de données;EX-AI-042;Traitement rejouable;auto;"NUMPY;PANDAS;PG";à produire
+L-AI-043;43;Spécialisation;AI;AI-C3;Entraîner et évaluer un modèle;Principes de l’apprentissage automatique;EX-AI-043;Formuler un problème;auto;"SKLEARN;MLCC";à produire
+L-AI-044;44;Spécialisation;AI;AI-C3;Entraîner et évaluer un modèle;Préparer les données;EX-AI-044;Séparer les jeux;auto;"SKLEARN;MLCC";à produire
+L-AI-045;45;Spécialisation;AI;AI-C3;Entraîner et évaluer un modèle;Régression;EX-AI-045;Estimer une valeur;auto;"SKLEARN;MLCC";à produire
+L-AI-046;46;Spécialisation;AI;AI-C3;Entraîner et évaluer un modèle;Classification;EX-AI-046;Trier des messages;auto;"SKLEARN;MLCC";à produire
+L-AI-047;47;Spécialisation;AI;AI-C3;Entraîner et évaluer un modèle;Évaluation;EX-AI-047;Choisir une mesure;auto;"SKLEARN;MLCC";à produire
+L-AI-048;48;Spécialisation;AI;AI-C3;Entraîner et évaluer un modèle;Surapprentissage;EX-AI-048;Diagnostiquer;auto;"SKLEARN;MLCC";à produire
+L-AI-049;49;Spécialisation;AI;AI-C3;Entraîner et évaluer un modèle;Pipelines scikit-learn;EX-AI-049;Chaîne complète;auto;"SKLEARN;MLCC";à produire
+L-AI-050;50;Spécialisation;AI;AI-C3;Entraîner et évaluer un modèle;Mini-projet ML;EX-AI-050;Modèle documenté;auto;"SKLEARN;MLCC";à produire
+L-AI-051;51;Spécialisation;AI;AI-C4;Utiliser l’IA de façon responsable;Usage des modèles de langage;EX-AI-051;Cas d’usage;grille;"HF;MLCC";à produire
+L-AI-052;52;Spécialisation;AI;AI-C4;Utiliser l’IA de façon responsable;Évaluer les réponses;EX-AI-052;Grille d’erreurs;grille;"HF;MLCC";à produire
+L-AI-053;53;Spécialisation;AI;AI-C4;Utiliser l’IA de façon responsable;Biais et éthique;EX-AI-053;Analyser un cas;grille;"HF;MLCC";à produire
+L-AI-054;54;Spécialisation;AI;AI-C4;Utiliser l’IA de façon responsable;Données personnelles;EX-AI-054;Anonymiser;grille;"HF;MLCC";à produire
+L-AI-055;55;Spécialisation;AI;AI-C4;Utiliser l’IA de façon responsable;Exposer un modèle par une API;EX-AI-055;Route de prédiction;grille;"HF;MLCC";à produire
+L-AI-056;56;Spécialisation;AI;AI-C5;Réaliser un projet de spécialité;Cadrage du projet de spécialité;EX-AI-056;Fiche de cadrage;projet;Dossier interne;à produire
+L-AI-057;57;Spécialisation;AI;AI-C5;Réaliser un projet de spécialité;Réalisation, partie 1;EX-AI-057;Première version;projet;Dossier interne;à produire
+L-AI-058;58;Spécialisation;AI;AI-C5;Réaliser un projet de spécialité;Réalisation, partie 2;EX-AI-058;Version complète;projet;Dossier interne;à produire
+L-AI-059;59;Spécialisation;AI;AI-C5;Réaliser un projet de spécialité;Vérification et corrections;EX-AI-059;Liste d’anomalies traitée;projet;Dossier interne;à produire
+L-AI-060;60;Spécialisation;AI;AI-C5;Réaliser un projet de spécialité;Démonstration et évaluation;EX-AI-060;Démonstration évaluée;projet;Dossier interne;à produire
+L-COM-061;61;Professionnalisation;COM;PRO-C1;Travailler comme un professionnel;Lire un code existant;EX-COM-061;Cartographier un projet;grille;"PROGIT;GHDOCS;Rédaction interne";à produire
+L-COM-062;62;Professionnalisation;COM;PRO-C1;Travailler comme un professionnel;Travailler en équipe avec Git;EX-COM-062;Flux partagé;grille;"PROGIT;GHDOCS;Rédaction interne";à produire
+L-COM-063;63;Professionnalisation;COM;PRO-C1;Travailler comme un professionnel;Revue de code;EX-COM-063;Relire un pair;grille;"PROGIT;GHDOCS;Rédaction interne";à produire
+L-COM-064;64;Professionnalisation;COM;PRO-C1;Travailler comme un professionnel;Estimer et planifier;EX-COM-064;Découper une tâche;grille;"PROGIT;GHDOCS;Rédaction interne";à produire
+L-COM-065;65;Professionnalisation;COM;PRO-C1;Travailler comme un professionnel;Documentation technique;EX-COM-065;Rédiger un README;grille;"PROGIT;GHDOCS;Rédaction interne";à produire
+L-COM-066;66;Professionnalisation;COM;PRO-C1;Travailler comme un professionnel;Communiquer avec un client;EX-COM-066;Reformuler un besoin;grille;"PROGIT;GHDOCS;Rédaction interne";à produire
+L-COM-067;67;Professionnalisation;COM;PRO-C1;Travailler comme un professionnel;Portfolio;EX-COM-067;Présenter deux projets;grille;"PROGIT;GHDOCS;Rédaction interne";à produire
+L-COM-068;68;Professionnalisation;COM;PRO-C1;Travailler comme un professionnel;CV et profil en ligne;EX-COM-068;Profil relu;grille;"PROGIT;GHDOCS;Rédaction interne";à produire
+L-COM-069;69;Professionnalisation;COM;PRO-C1;Travailler comme un professionnel;Entretien technique;EX-COM-069;Simulation;grille;"PROGIT;GHDOCS;Rédaction interne";à produire
+L-COM-070;70;Professionnalisation;COM;PRO-C1;Travailler comme un professionnel;Droit, éthique et données;EX-COM-070;Étude de cas;grille;"PROGIT;GHDOCS;Rédaction interne";à produire
+L-COM-071;71;Projet final;COM;PF-C1;Mener un projet de bout en bout;Cadrer le sujet;EX-COM-071;Fiche sujet;projet;Dossier interne;à produire
+L-COM-072;72;Projet final;COM;PF-C1;Mener un projet de bout en bout;Cahier des charges;EX-COM-072;Périmètre signé;projet;Dossier interne;à produire
+L-COM-073;73;Projet final;COM;PF-C1;Mener un projet de bout en bout;Critères d’acceptation;EX-COM-073;Liste vérifiable;projet;Dossier interne;à produire
+L-COM-074;74;Projet final;COM;PF-C1;Mener un projet de bout en bout;Architecture et maquettes;EX-COM-074;Dossier de conception;projet;Dossier interne;à produire
+L-COM-075;75;Projet final;COM;PF-C1;Mener un projet de bout en bout;Mise en place du dépôt;EX-COM-075;Dépôt initial;projet;Dossier interne;à produire
+L-COM-076;76;Projet final;COM;PF-C1;Mener un projet de bout en bout;Itération 1, séance 1;EX-COM-076;Incrément démontré;projet;Dossier interne;à produire
+L-COM-077;77;Projet final;COM;PF-C1;Mener un projet de bout en bout;Itération 1, séance 2;EX-COM-077;Incrément démontré;projet;Dossier interne;à produire
+L-COM-078;78;Projet final;COM;PF-C1;Mener un projet de bout en bout;Itération 1, séance 3;EX-COM-078;Incrément démontré;projet;Dossier interne;à produire
+L-COM-079;79;Projet final;COM;PF-C1;Mener un projet de bout en bout;Revue à mi-parcours;EX-COM-079;Retour appliqué;projet;Dossier interne;à produire
+L-COM-080;80;Projet final;COM;PF-C1;Mener un projet de bout en bout;Itération 2, séance 1;EX-COM-080;Incrément démontré;projet;Dossier interne;à produire
+L-COM-081;81;Projet final;COM;PF-C1;Mener un projet de bout en bout;Itération 2, séance 2;EX-COM-081;Incrément démontré;projet;Dossier interne;à produire
+L-COM-082;82;Projet final;COM;PF-C1;Mener un projet de bout en bout;Itération 2, séance 3;EX-COM-082;Incrément démontré;projet;Dossier interne;à produire
+L-COM-083;83;Projet final;COM;PF-C1;Mener un projet de bout en bout;Tests;EX-COM-083;Rapport de tests;projet;Dossier interne;à produire
+L-COM-084;84;Projet final;COM;PF-C1;Mener un projet de bout en bout;Corrections;EX-COM-084;Anomalies fermées;projet;Dossier interne;à produire
+L-COM-085;85;Projet final;COM;PF-C1;Mener un projet de bout en bout;Documentation et mise à disposition;EX-COM-085;Livrable;projet;Dossier interne;à produire
+L-COM-086;86;Projet final;COM;PF-C1;Mener un projet de bout en bout;Soutenance à blanc;EX-COM-086;Présentation;projet;Dossier interne;à produire
+L-COM-087;87;Certification;COM;CERT-C1;Démontrer ses compétences;Évaluation théorique;EX-COM-087;Questionnaire surveillé;évaluation;Banque interne;à produire
+L-COM-088;88;Certification;COM;CERT-C1;Démontrer ses compétences;Évaluation pratique;EX-COM-088;Épreuve chronométrée;évaluation;Banque interne;à produire
+L-COM-089;89;Certification;COM;CERT-C1;Démontrer ses compétences;Soutenance du projet final;EX-COM-089;Jury;évaluation;Banque interne;à produire
+L-COM-090;90;Certification;COM;CERT-C1;Démontrer ses compétences;Délibération et rattrapage;EX-COM-090;Décision motivée;évaluation;Banque interne;à produire
