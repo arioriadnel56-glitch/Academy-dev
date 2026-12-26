@@ -5,7 +5,7 @@ async function reste(uid) {
   const aujourdhui = "(now() AT TIME ZONE 'Africa/Porto-Novo')::date";
   await q(`INSERT INTO seances(user_id,jour) VALUES($1,${aujourdhui}) ON CONFLICT DO NOTHING`, [uid]);
   const [r] = await q(`SELECT GREATEST(0,7200-EXTRACT(EPOCH FROM now()-debut))::int AS n FROM seances WHERE user_id=$1 AND jour=${aujourdhui}`, [uid]);
-  return r.n;
+  return r ? r.n : 0;
 }
 const { corriger, sansCommentaires } = require('./correction');
 const express = require('express');
@@ -27,10 +27,24 @@ const db = new Pool({ connectionString: DATABASE_URL, max: 3 });
 const q = async (sql, params) => (await db.query(sql, params)).rows;
 
 // Un jour = le programme des 90 jours + son cours détaillé quand il existe.
-const days = require('../data/curriculum_90_days.json').days.map(d => {
-  const lesson = lessons[d.day];
-  if (lesson) return { ...d, ...lesson, detailed: true };
-  return { ...d, questions: [[d.quiz, d.answers, d.correct]], code: d.code.replace(/\\n/g, '\n') };
+const rawDays = require('../data/curriculum_90_days.json').days || [];
+const days = rawDays.map(d => {
+  const lesson = lessons && lessons[d.day];
+  if (lesson) {
+    const lessonQuestions = Array.isArray(lesson.questions)
+      ? lesson.questions
+      : Array.isArray(d.questions)
+        ? d.questions
+        : [];
+    return { ...d, ...lesson, questions: lessonQuestions, detailed: true };
+  }
+  const fallbackQuestions = Array.isArray(d.questions)
+    ? d.questions
+    : (d.quiz || Array.isArray(d.answers))
+      ? [[d.quiz, Array.isArray(d.answers) ? d.answers : [], d.correct]]
+      : [];
+  const normalizedCode = typeof d.code === 'string' ? d.code.replace(/\\n/g, '\n') : '';
+  return { ...d, questions: fallbackQuestions, code: normalizedCode };
 });
 const phases = [...new Set(days.map(d => d.phase))];
 const PROJECTS = {
@@ -182,11 +196,12 @@ app.get('/api/days/:day', auth(async (req, res) => {
   const done = st.done.includes(d.day);
   const [saved] = await q('SELECT code FROM progress WHERE user_id=$1 AND day=$2', [req.user.id, d.day]);
   const { correct, solution, quiz, answers, questions, ...pub } = d;
+  const safeQuestions = Array.isArray(questions) ? questions : [];
   res.json({
     ...pub,
     done,
     saved: saved?.code,
-    questions: questions.map(([question, choices]) => [question, choices]),
+    questions: safeQuestions.map(([question, choices]) => [question, choices]),
   });
 }));
 
@@ -196,8 +211,9 @@ app.post('/api/days/:day', auth(async (req, res) => {
   if (!canOpen(d, await state(req.user.id))) return bad(res, 'Ce jour est encore verrouillé.');
   const code = String(req.body.code || '').slice(0, 60000);
   const answers = Array.isArray(req.body.answers) ? req.body.answers : [];
+  const safeQuestions = Array.isArray(d.questions) ? d.questions : [];
 
-  const wrong = d.questions.findIndex(([, , good], i) => answers[i] !== good);
+  const wrong = safeQuestions.findIndex(([, , good], i) => answers[i] !== good);
   if (wrong >= 0) return bad(res, `Question ${wrong + 1} : ce n’est pas la bonne réponse. Relis le cours.`);
 
   // Sans correction, rien ne peut être vérifié : le jour n'est pas validable.
@@ -217,7 +233,7 @@ app.post('/api/days/:day', auth(async (req, res) => {
   if (d.checks) {
     const missing = d.checks.find(c => !passes(c, sansCommentaires(code)));
     if (missing) return bad(res, 'Exercice incomplet : ' + missing[0]);
-  } else if (!code.trim() || code.replace(/\r/g, '').trim() === d.code.trim()) {
+  } else if (!code.trim() || code.replace(/\r/g, '').trim() === String(d.code || '').trim()) {
     return bad(res, 'Modifie le code pour faire l’exercice.');
   }
 
