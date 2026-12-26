@@ -19,8 +19,23 @@ const q = async (sql, params) => (await db.query(sql, params)).rows;
 // Un jour = le programme des 90 jours + son cours détaillé quand il existe.
 const days = require('../data/curriculum_90_days.json').days.map(d => {
   const lesson = lessons[d.day];
-  if (lesson) return { ...d, ...lesson, detailed: true };
-  return { ...d, questions: [[d.quiz, d.answers, d.correct]], code: d.code.replace(/\\n/g, '\n') };
+  if (lesson) {
+    return {
+      ...d,
+      ...lesson,
+      questions: Array.isArray(lesson.questions) ? lesson.questions : [],
+      detailed: true,
+    };
+  }
+  const fallbackQuestions =
+    d.quiz && Array.isArray(d.answers) && d.correct !== undefined
+      ? [[d.quiz, d.answers, d.correct]]
+      : [];
+  return {
+    ...d,
+    questions: fallbackQuestions,
+    code: typeof d.code === 'string' ? d.code.replace(/\\n/g, '\n') : '',
+  };
 });
 const phases = [...new Set(days.map(d => d.phase))];
 const PROJECTS = {
@@ -172,11 +187,12 @@ app.get('/api/days/:day', auth(async (req, res) => {
   const done = st.done.includes(d.day);
   const [saved] = await q('SELECT code FROM progress WHERE user_id=$1 AND day=$2', [req.user.id, d.day]);
   const { correct, solution, quiz, answers, questions, ...pub } = d;
+  const safeQuestions = Array.isArray(questions) ? questions : [];
   res.json({
     ...pub,
     done,
     saved: saved?.code,
-    questions: questions.map(([question, choices]) => [question, choices]),
+    questions: safeQuestions.map(([question, choices]) => [question, choices]),
     solution: done ? solution : undefined, // corrigé visible seulement après validation
   });
 }));
@@ -187,8 +203,9 @@ app.post('/api/days/:day', auth(async (req, res) => {
   if (!canOpen(d, await state(req.user.id))) return bad(res, 'Ce jour est encore verrouillé.');
   const code = String(req.body.code || '').slice(0, 60000);
   const answers = Array.isArray(req.body.answers) ? req.body.answers : [];
+  const safeQuestions = Array.isArray(d.questions) ? d.questions : [];
 
-  const wrong = d.questions.findIndex(([, , good], i) => answers[i] !== good);
+  const wrong = safeQuestions.findIndex(([, , good], i) => answers[i] !== good);
   if (wrong >= 0) return bad(res, `Question ${wrong + 1} : ce n’est pas la bonne réponse. Relis le cours.`);
 
   if (d.checks) {
