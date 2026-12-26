@@ -8,4 +8,12 @@ CREATE TABLE IF NOT EXISTS certificates(id UUID PRIMARY KEY DEFAULT gen_random_u
   title TEXT NOT NULL, issued_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE(user_id,title));
 CREATE TABLE IF NOT EXISTS payments(tx_id TEXT PRIMARY KEY, user_id INT REFERENCES users ON DELETE CASCADE,
   level INT NOT NULL, amount INT NOT NULL, paid BOOLEAN NOT NULL DEFAULT false);
+
+-- Mises à jour (sans danger à réexécuter sur une base existante)
 ALTER TABLE payments ALTER COLUMN tx_id TYPE TEXT;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'PENDING';
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE users ADD COLUMN IF NOT EXISTS photo TEXT;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS note TEXT;
+CREATE TABLE IF NOT EXISTS login_fails(email TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS login_fails_email ON login_fails(email, at);

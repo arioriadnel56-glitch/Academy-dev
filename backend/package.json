@@ -1,17 +1,16 @@
 {
- "name": "cma-backend",
- "private": true,
- "scripts": {
-  "start": "node -r dotenv/config src/server.js",
-  "db": "psql \"$DATABASE_URL\" -f sql/schema.sql"
- },
- "dependencies": {
-  "bcryptjs": "^2.4.3",
-  "dotenv": "^16.4.7",
-  "express": "^4.21.2",
-  "jsonwebtoken": "^9.0.2",
-  "pg": "^8.13.1",
-  "pdfkit": "^0.15.2",
-  "qrcode": "^1.5.4"
- }
+  "name": "cma-backend",
+  "private": true,
+  "scripts": {
+    "start": "node -r dotenv/config src/server.js",
+    "db": "psql \"$DATABASE_URL\" -f sql/schema.sql",
+    "test": "node test/verifier-cours.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1"
+  }
 }

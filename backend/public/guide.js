@@ -1,0 +1,22 @@
+// Guide « Lire les erreurs » : [langage, message ou symptôme, ce que ça veut dire, comment corriger]
+const GUIDE = [
+  ['HTML', 'Tout le texte devient un titre', 'Une balise </h1> manque ou est mal écrite.', 'Trouve la première ligne où l’affichage devient bizarre et ferme la balise.'],
+  ['HTML', 'Une image cassée apparaît', 'Le navigateur ne trouve pas le fichier indiqué dans src.', 'Vérifie le nom exact, l’extension, les majuscules et le dossier.'],
+  ['HTML', 'Un lien ne mène nulle part', 'href est vide, mal écrit, ou il manque https://.', 'Écris l’adresse complète pour un site externe.'],
+  ['CSS', 'Une règle ne s’applique pas', 'Sélecteur faux, accolade manquante, ou une autre règle plus précise l’emporte.', 'Ajoute temporairement outline: 3px solid red; pour voir si l’élément est bien visé.'],
+  ['CSS', 'Toutes les règles après une ligne sont ignorées', 'Accolade } oubliée.', 'Compte les { et les } : il en faut autant.'],
+  ['CSS', 'Une propriété est ignorée', 'Point-virgule oublié sur la ligne précédente, ou faute de frappe (colr au lieu de color).', 'Dans les outils du navigateur (F12), la propriété invalide est barrée.'],
+  ['JavaScript', 'ReferenceError: total is not defined', 'Le nom n’existe pas à cet endroit.', 'Vérifie l’orthographe, la portée ({ }) et l’ordre des lignes.'],
+  ['JavaScript', 'TypeError: Cannot read properties of null', 'querySelector ou getElementById n’a rien trouvé.', 'Vérifie l’id et place le script à la fin de <body>.'],
+  ['JavaScript', 'TypeError: Assignment to constant variable', 'Tu modifies une const.', 'Utilise let pour une valeur qui change.'],
+  ['JavaScript', 'SyntaxError: Unexpected end of input', 'Une accolade ou une parenthèse n’est pas fermée.', 'Indente ton code : le bloc ouvert se voit tout de suite.'],
+  ['JavaScript', 'La page ne répond plus', 'Boucle infinie : la condition reste toujours vraie.', 'Vérifie que la variable testée change à chaque tour.'],
+  ['JavaScript', '"5" + 3 affiche 53', 'Une valeur lue dans un champ est un texte, pas un nombre.', 'Convertis avec Number(valeur).'],
+  ['Python', "NameError: name 'total' is not defined", 'Variable ou fonction inconnue.', 'Vérifie l’orthographe et qu’elle est créée avant.'],
+  ['Python', 'IndentationError: expected an indented block', 'Les lignes sous un if, for ou def ne sont pas décalées.', 'Décale de 4 espaces, sans mélanger espaces et tabulations.'],
+  ['Python', "TypeError: can only concatenate str (not \"int\") to str", 'Tu colles un texte et un nombre.', 'Utilise une f-string : f"Total : {total}".'],
+  ['Python', "ValueError: invalid literal for int() with base 10", 'int() a reçu un texte qui n’est pas un nombre.', 'Vérifie la saisie avec try / except ValueError.'],
+  ['SQL', 'syntax error at or near "FROM"', 'Virgule en trop ou mot-clé mal placé juste avant.', 'Relis la ligne précédant le mot cité.'],
+  ['SQL', 'column "nom" does not exist', 'Colonne mal orthographiée, ou texte écrit avec des guillemets doubles.', 'En SQL un texte s’écrit entre apostrophes : \'Awa\'.'],
+  ['Git', 'fatal: not a git repository', 'Tu n’es pas dans un dossier suivi par Git.', 'Va dans le bon dossier, ou lance git init.'],
+];
