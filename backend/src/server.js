@@ -31,12 +31,32 @@ const db = new Pool({ connectionString: DATABASE_URL, max: 3 });
 const q = async (sql, params) => (await db.query(sql, params)).rows;
 
 // Un jour = le programme des 90 jours + son cours détaillé quand il existe.
-const days = require('../data/curriculum_90_days.json').days.map(d => {
-  const lesson = lessons[d.day];
-  if (lesson) return { ...d, ...lesson, detailed: true };
-  return { ...d, questions: [[d.quiz, d.answers, d.correct]], code: d.code.replace(/\\n/g, '\n') };
+const rawDays = Array.isArray(require('../data/curriculum_90_days.json')?.days)
+  ? require('../data/curriculum_90_days.json').days
+  : [];
+
+const days = rawDays.map(d => {
+  const lesson = lessons?.[d.day];
+  if (lesson) {
+    return {
+      ...d,
+      ...lesson,
+      questions: Array.isArray(lesson.questions) ? lesson.questions : [],
+      code: typeof (lesson.code ?? d.code) === 'string'
+        ? String(lesson.code ?? d.code).replace(/\\n/g, '\n')
+        : '',
+      detailed: true,
+    };
+  }
+  const hasQuiz = d && (d.quiz !== undefined || Array.isArray(d.answers) || d.correct !== undefined);
+  return {
+    ...d,
+    questions: hasQuiz ? [[d.quiz, Array.isArray(d.answers) ? d.answers : [], d.correct]] : [],
+    code: typeof d.code === 'string' ? d.code.replace(/\\n/g, '\n') : '',
+  };
 });
-const phases = [...new Set(days.map(d => d.phase))];
+
+const phases = [...new Set(days.map(d => d.phase).filter(Boolean))];
 const PROJECTS = {
   'carte-membre': 'Ma carte de développeur',
   portfolio: 'Mon portfolio',
@@ -45,7 +65,10 @@ const PROJECTS = {
 
 /* ---------- outils ---------- */
 const h = f => (req, res) => f(req, res).catch(e => {
-  if (['42P01', '42703'].includes(e.code)) { console.error(e.message); return bad(res, 'La base de données n’est pas à jour : exécutez sql/schema.sql dans Neon.', 500); }
+  if (['42P01', '42703'].includes(e.code)) {
+    console.error(e.message);
+    return bad(res, 'La base de données n’est pas à jour : exécutez sql/schema.sql dans Neon.', 500);
+  }
   console.error(e);
   res.status(500).json({ error: 'Le serveur a rencontré une erreur. Réessaie dans un instant.' });
 });
@@ -55,8 +78,11 @@ const memberNumber = u => 'CMA-' + new Date(u.created_at).getFullYear() + '-' + 
 
 const auth = f => h(async (req, res) => {
   let id;
-  try { id = jwt.verify((req.headers.authorization || '').slice(7), JWT_SECRET).id; }
-  catch { return bad(res, 'Connecte-toi pour continuer.', 401); }
+  try {
+    id = jwt.verify((req.headers.authorization || '').slice(7), JWT_SECRET).id;
+  } catch {
+    return bad(res, 'Connecte-toi pour continuer.', 401);
+  }
   const [u] = await q('SELECT id,name,email,is_admin,photo,created_at FROM users WHERE id=$1', [id]);
   if (!u) return bad(res, 'Compte introuvable.', 401);
   req.user = u;
@@ -79,7 +105,8 @@ async function state(uid) {
 
 function canOpen(d, st) {
   if (st.done.includes(d.day)) return true;
-  if (!st.levels[phases.indexOf(d.phase)].open) return false;
+  const phaseIdx = phases.indexOf(d.phase);
+  if (phaseIdx >= 0 && st.levels[phaseIdx] && !st.levels[phaseIdx].open) return false;
   const prev = days.find(x => x.day === d.day - 1);
   return !prev || prev.phase !== d.phase || st.done.includes(prev.day);
 }
@@ -193,12 +220,18 @@ app.get('/api/days/:day', auth(async (req, res) => {
   if (!canOpen(d, st)) return bad(res, 'Ce jour est encore verrouillé. Valide le précédent.', 403);
   const done = st.done.includes(d.day);
   const [saved] = await q('SELECT code FROM progress WHERE user_id=$1 AND day=$2', [req.user.id, d.day]);
-  const { correct, solution, quiz, answers, questions, ...pub } = d;
+  const { correct, solution, quiz, answers, questions = [], ...pub } = d;
+  const safeQuestions = Array.isArray(questions)
+    ? questions
+        .filter(item => Array.isArray(item))
+        .map(([question, choices]) => [question ?? '', Array.isArray(choices) ? choices : []])
+    : [];
+
   res.json({
     ...pub,
     done,
     saved: saved?.code,
-    questions: questions.map(([question, choices]) => [question, choices]),
+    questions: safeQuestions,
   });
 }));
 
@@ -209,16 +242,19 @@ app.post('/api/days/:day', auth(async (req, res) => {
   const code = String(req.body.code || '').slice(0, 60000);
   const answers = Array.isArray(req.body.answers) ? req.body.answers : [];
 
-  const wrong = d.questions.findIndex(([, , good], i) => answers[i] !== good);
+  const qList = Array.isArray(d.questions) ? d.questions.filter(Array.isArray) : [];
+  const wrong = qList.findIndex(([, , good], i) => good !== undefined && answers[i] !== good);
   if (wrong >= 0) return bad(res, `Question ${wrong + 1} : ce n’est pas la bonne réponse. Relis le cours.`);
 
   // Sans correction, rien ne peut être vérifié : le jour n'est pas validable.
-  const modele = require('../data/lecons')[d.day]?.solution;
+  const modele = lessons?.[d.day]?.solution;
   const temps = await chrono(req.user.id);
   if (temps.reste <= 0) return bad(res, 'Les 2 heures d’aujourd’hui sont écoulées. À demain !');
   if (temps.pause) return bad(res, 'Le chrono est en pause : appuie sur Reprendre pour valider.');
   const fichiers = DOSSIERS[d.day];
-  if (fichiers && !fichiers.every(f => [].concat(req.body.fichiers || []).includes(f))) return bad(res, 'Ajoute les fichiers de ton dossier : ' + fichiers.join(', '));
+  if (fichiers && !fichiers.every(f => [].concat(req.body.fichiers || []).includes(f))) {
+    return bad(res, 'Ajoute les fichiers de ton dossier : ' + fichiers.join(', '));
+  }
   if (!modele) {
     if (String(code).trim().length < 80) return bad(res, 'Travail trop court pour être relu.');
     await q("INSERT INTO projects(user_id,slug,code) VALUES($1,$2,$3) ON CONFLICT(user_id,slug) DO UPDATE SET code=$3,status='soumis'", [req.user.id, 'jour-' + d.day, code]);
@@ -231,7 +267,7 @@ app.post('/api/days/:day', auth(async (req, res) => {
   if (d.checks) {
     const missing = d.checks.find(c => !passes(c, sansCommentaires(code)));
     if (missing) return bad(res, 'Exercice incomplet : ' + missing[0]);
-  } else if (!code.trim() || code.replace(/\r/g, '').trim() === d.code.trim()) {
+  } else if (!code.trim() || code.replace(/\r/g, '').trim() === String(d.code || '').trim()) {
     return bad(res, 'Modifie le code pour faire l’exercice.');
   }
 
