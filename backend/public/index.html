@@ -2,29 +2,40 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Code Master Academy</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bricolage-grotesque@5/700.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/400.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/600.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5/400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5/500.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5/600.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5/700.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
   <link rel="stylesheet" href="styles.css" id="css-app">
-  <meta name="theme-color" content="#0d1117">
+  <meta name="theme-color" content="#0b0f0d">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
-  <header id="top">
-    <a class="brand" href="#tableau"><span class="mark">&lt;/&gt;</span> Code Master Academy</a>
-    <nav id="menu" aria-label="Navigation principale"></nav>
-  </header>
-  <main id="app"></main>
+  <div id="coque">
+    <aside id="cote">
+      <a class="brand" href="#tableau"><span class="mark">&lt;/&gt;</span><span>Code Master<small>Academy</small></span></a>
+      <nav id="menu" aria-label="Navigation principale"></nav>
+      <div id="membre"></div>
+    </aside>
+    <div id="centre">
+      <div id="outils"><a class="brand" href="#tableau"><span class="mark">&lt;/&gt;</span><span>Code Master</span></a></div>
+      <main id="app"></main>
+    </div>
+  </div>
+  <div id="plus" hidden></div>
+  <nav id="bas" aria-label="Navigation"></nav>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="verifications.js"></script>
   <script src="diagnostic.js"></script>
   <script src="guide.js"></script>
   <script src="github.js"></script>
   <script src="compte.js"></script>
+  <script src="studio.js"></script>
+  <script src="lecon.js"></script>
   <script src="app.js"></script>
   <script src="aide.js"></script>
   <script src="pwa.js"></script>

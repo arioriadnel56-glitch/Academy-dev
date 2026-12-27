@@ -60,3 +60,6 @@ function explainJs(message) {
   const hit = JS_MESSAGES.find(([re]) => re.test(message));
   return hit ? hit[1](message.match(hit[0])) : 'Lis le type d’erreur, puis regarde la ligne indiquée et celle juste avant.';
 }
+
+// Utilisé aussi par le serveur (vérification automatique).
+if (typeof module !== 'undefined') module.exports = { diagnose, explainJs };

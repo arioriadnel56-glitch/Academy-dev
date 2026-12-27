@@ -76,94 +76,7 @@ function colorize(code){
   return out+esc(code.slice(last))+'\n ';
 }
 
-/* ---------- éditeur ---------- */
-function studio(root, { code, draftKey, transform = c => c, noPaste = false, preview = true, onChange = () => {} }) {
-  const key = draftKey && `draft:${S.user.id}:${draftKey}`;
-  root.innerHTML = `
-    <div class="onglet"><i></i><i></i><i></i><span>index.html</span></div>
-    <div class="editeur"><pre aria-hidden="true"></pre><div class="zone"><pre class="hl" aria-hidden="true"></pre><textarea wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Ton code"></textarea></div></div>
-    <div class="barre">
-      <span class="petit doux">${preview ? 'Ctrl + Entrée pour exécuter' : 'Exécute ce code sur ton ordinateur.'}</span>
-      <span class="rangee">${preview ? '<button type="button" class="sec" data-tel>Voir en grand</button><button type="button" data-run>Exécuter</button>' : ''}</span>
-    </div>
-    <ul class="journal" aria-live="polite"></ul>
-    ${preview ? '<div class="telephone"><iframe class="apercu" sandbox="allow-scripts allow-modals" title="Aperçu de ton code"></iframe></div>' : ''}`;
-  const area = $('textarea', root), gutter = $('pre', root), frame = $('iframe', root), journal = $('.journal', root), hl = $('.hl', root);
-  area.value = (key && store.get(key)) || code;
-
-  const log = (text, kind = '', help = '') => {
-    if (journal.children.length > 40) return;
-    const li = document.createElement('li');
-    li.className = kind;
-    li.textContent = text;
-    if (help) li.insertAdjacentHTML('beforeend', `<small>${esc(help)}</small>`);
-    journal.append(li);
-  };
-  const numbers = () => {
-    gutter.textContent = area.value.split('\n').map((_, i) => i + 1).join('\n');
-    gutter.scrollTop = area.scrollTop;
-    hl.innerHTML = colorize(area.value);
-    scroll();
-  };
-  function scroll() { gutter.scrollTop = hl.scrollTop = area.scrollTop; hl.scrollLeft = area.scrollLeft; }
-  function run() {
-    journal.innerHTML = '';
-    if (!preview) return;
-    for (const [line, message] of diagnose(area.value)) log(`Ligne ${line} : ${message}`, 'err');
-    frame.srcdoc = withSpy(transform(area.value));
-    listeners.set(frame.contentWindow, m => {
-      if (m.cma === 'err') log(`Ligne ${m.l} : ${m.t}`, 'err', explainJs(m.t));
-      else log('console : ' + m.t, m.cma === 'error' ? 'err' : '');
-    });
-  }
-  let timer;
-  function changed() {
-    numbers();
-    if (key) store.set(key, area.value);
-    onChange(area.value);
-    clearTimeout(timer);
-    // Pas d'exécution automatique avec une boucle ou une boîte de dialogue : on attend le bouton.
-    if (!/\b(for|while)\s*\(|\bdo\s*\{|\b(alert|prompt|confirm)\s*\(/.test(area.value)) timer = setTimeout(run, 600);
-  }
-  area.addEventListener('input', changed);
-  area.addEventListener('scroll', scroll);
-  let escaped = false;
-  area.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { escaped = true; return; }
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); return; }
-    if (e.key === 'Tab' && !e.shiftKey && !escaped) { e.preventDefault(); document.execCommand('insertText', false, '  '); }
-    if (e.key === 'Enter' && !e.ctrlKey) {
-      e.preventDefault();
-      const before = area.value.slice(0, area.selectionStart).split('\n').pop();
-      document.execCommand('insertText', false, '\n' + before.match(/^\s*/)[0]);
-    }
-    escaped = false;
-  });
-  if (noPaste) {
-    // L'élève écrit à la main. Il peut toujours déplacer ses propres lignes (copier/couper dans l'éditeur).
-    let own = '';
-    const remember = () => { own = area.value.slice(area.selectionStart, area.selectionEnd).replace(/\r/g, ''); };
-    area.addEventListener('copy', remember);
-    area.addEventListener('cut', remember);
-    const refuse = e => {
-      const text = (e.clipboardData || e.dataTransfer).getData('text').replace(/\r/g, '');
-      if (text !== own) { e.preventDefault(); toast('Ici, tu écris le code à la main. C’est comme ça qu’il rentre.'); }
-    };
-    area.addEventListener('paste', refuse);
-    area.addEventListener('drop', refuse);
-  }
-  $('[data-run]', root)?.addEventListener('click', run);
-  $('[data-tel]', root)?.addEventListener('click', e => {
-    const large = frame.parentElement.classList.toggle('large');
-    e.target.textContent = large ? 'Voir en téléphone' : 'Voir en grand';
-    run();
-  });
-  numbers();
-  onChange(area.value);
-  run();
-  return { get value() { return area.value; }, run, frame, log, forget: () => key && store.del(key) };
-}
-
+/* ---------- listes de contrôle ---------- */
 const checkList = checks => `<ul class="controles">${checks.map(c => `<li>${esc(c[0])}</li>`).join('')}</ul>`;
 const tickList = (ul, checks, code) => checks.map((c, i) => {
   const ok = passes(c, code);
@@ -215,44 +128,120 @@ function accueil(mode = 'register') {
   };
 }
 
-/* ---------- tableau de bord ---------- */
+/* ---------- vue d'ensemble ---------- */
+const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const cleJour = date => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+
+// Activité réelle : les dates auxquelles des jours ont été validés.
+function activite(semaines = 12) {
+  const parJour = new Map(), parSemaine = Array(7).fill(0);
+  for (const d of S.activite) {
+    const date = new Date(d);
+    parJour.set(cleJour(date), (parJour.get(cleJour(date)) || 0) + 1);
+    parSemaine[(date.getDay() + 6) % 7]++;
+  }
+  const debut = new Date();
+  debut.setHours(12, 0, 0, 0);
+  debut.setDate(debut.getDate() - ((debut.getDay() + 6) % 7) - 7 * (semaines - 1));
+  const totaux = Array(semaines).fill(0);
+  const cases = [];
+  for (let j = 0; j < 7; j++) for (let w = 0; w < semaines; w++) {
+    const date = new Date(debut);
+    date.setDate(debut.getDate() + w * 7 + j);
+    const n = parJour.get(cleJour(date)) || 0;
+    totaux[w] += n;
+    cases.push(`<i class="${date > new Date() ? 'futur' : n > 2 ? 'n3' : n ? 'n' + n : ''}" title="${date.toLocaleDateString('fr')} : ${n} validation${n > 1 ? 's' : ''}"></i>`);
+  }
+  const max = Math.max(...parSemaine);
+  return { cases: cases.join(''), totaux, favori: max ? JOURS[parSemaine.indexOf(max)] : null };
+}
+
+function courbe(valeurs) {
+  let somme = 0;
+  const cumul = valeurs.map(v => (somme += v));
+  const avant = S.done.length - somme;
+  const max = Math.max(1, avant + somme);
+  const points = cumul.map((v, i) => `${(i * 300 / (cumul.length - 1)).toFixed(1)},${(90 - 80 * (avant + v) / max).toFixed(1)}`);
+  return `<svg class="courbe" viewBox="0 0 300 96" preserveAspectRatio="none" role="img" aria-label="Jours validés sur les ${valeurs.length} dernières semaines">
+    <polygon points="0,96 ${points.join(' ')} 300,96"/><polyline points="${points.join(' ')}"/></svg>`;
+}
+
 function tableau() {
-  const next = S.days.find(d => d.open && !S.done.includes(d.day));
+  const suite = S.suite;
   const card = S.projects.find(p => p.slug === 'carte-membre');
   const [label, kind] = card ? STATUS[card.status] : ['Pas encore envoyée', ''];
+  const niveaux = S.levels.map((level, i) => {
+    const jours = S.days.filter(d => d.phase === level.name);
+    return { ...level, i, jours, faits: jours.filter(d => S.done.includes(d.day)).length };
+  });
+  const courant = niveaux.find(n => suite && n.name === suite.phase) || niveaux.at(-1);
+  const pct = Math.round(100 * S.done.length / 90);
+  const act = activite();
+  const etats = suite ? [suite.quiz, suite.pratique, false] : [true, true, true];
+  const actif = etats.indexOf(false);
+  const details = suite ? [suite.quiz ? 'Terminé' : `${suite.lu} partie${suite.lu > 1 ? 's' : ''} sur ${suite.parties + 1}`, suite.pratique ? 'Terminée' : suite.quiz ? 'À faire' : 'Après le cours', suite.pratique ? 'À lancer' : 'Après la pratique'] : ['', '', ''];
+  const prochains = S.days.slice(Math.max(0, (suite?.day || 90) - 2), Math.max(0, (suite?.day || 90) - 2) + 7);
+
   app.innerHTML = `
-  <h1>Bonjour ${esc(S.user.name.split(' ')[0])}</h1>
-  <div class="deux">
-    <div>
-      <div class="reprendre">
-        ${next ? `<p class="doux">Jour ${next.day} sur 90, ${esc(next.phase)}</p><h2>${esc(next.title)}</h2><a class="btn" href="#cours/${next.day}">${S.done.length ? 'Continuer la leçon' : 'Commencer la première leçon'}</a>`
-          : '<h2>Toutes les leçons ouvertes sont terminées.</h2><p class="doux">Débloque le niveau suivant ou travaille sur tes projets.</p>'}
+  <header class="tete">
+    <div><h1>Bonjour ${esc(S.user.name.split(' ')[0])}</h1><p class="doux">${suite ? `Jour ${suite.day} sur 90 · ${esc(suite.phase)}` : 'Toutes les leçons ouvertes sont terminées'}</p></div>
+    ${suite ? `<a class="btn" href="#cours/${suite.day}">${S.done.length || suite.lu ? 'Continuer la leçon' : 'Commencer'} →</a>` : ''}
+  </header>
+
+  <section class="bloc flux">
+    <h2>${suite ? esc(suite.title) : 'Bravo, tu es à jour'}</h2>
+    <div class="flux-grille">
+      <ol class="noeuds">
+        ${['Cours', 'Pratique', 'Vérification'].map((nom, i) => `<li class="${etats[i] ? 'fait' : i === actif ? 'actif' : 'verrou'}"><i>${etats[i] ? '✓' : i === actif ? i + 1 : '🔒'}</i><span><b>${nom}</b><small>${details[i]}</small></span></li>`).join('')}
+      </ol>
+      <div class="anneau grand" role="img" aria-label="${S.done.length} jours validés sur 90">
+        <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52" pathLength="100" style="stroke-dasharray:${pct} 100"/></svg>
+        <b>${S.done.length}<small>sur 90 jours</small></b>
       </div>
-      ${S.levels.map((level, i) => `
-        <section class="bloc">
-          <h2>Niveau ${i + 1} : ${esc(level.name)}</h2>
+      <div class="tuiles">
+        <div class="tuile violet"><span>Badges</span><b>${S.badges}</b></div>
+        <div class="tuile vert"><span>${esc(courant.name)}</span><b>${courant.faits}<small> / ${courant.jours.length}</small></b><div class="jauge"><span style="width:${100 * courant.faits / courant.jours.length}%"></span></div></div>
+        <div class="tuile nuit"><span>Certificats</span><b>${S.certificates.length}</b></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="trio">
+    <section class="bloc"><p class="doux petit">Jours validés</p><p class="chiffre">${S.done.length}</p>${courbe(act.totaux)}<p class="doux petit">12 dernières semaines</p></section>
+    <section class="bloc"><p class="doux petit">Quand tu valides</p><p class="chiffre texte">${act.favori ? 'Surtout le ' + act.favori : 'Pas encore d’activité'}</p><div class="chaleur">${act.cases}</div></section>
+    <section class="bloc"><p class="doux petit">Niveaux</p>
+      ${niveaux.map(n => `<div class="niveau"><span>${n.open ? '' : '🔒 '}${esc(n.name)}</span><b>${n.faits}/${n.jours.length}</b><div class="jauge violet"><span style="width:${100 * n.faits / n.jours.length}%"></span></div></div>`).join('')}
+    </section>
+  </div>
+
+  <section class="bloc"><h2>La suite</h2>
+    <div class="suite-jours">${prochains.map(d => {
+      const fait = S.done.includes(d.day), ici = d.day === suite?.day;
+      const contenu = `<small>${fait ? '✓ Validé' : ici ? 'Maintenant' : d.open ? 'Ouvert' : '🔒 Verrouillé'}</small><b>Jour ${d.day}</b><span>${esc(d.title)}</span>`;
+      return d.open ? `<a href="#cours/${d.day}" class="${fait ? 'fait' : ici ? 'ici' : ''}">${contenu}</a>` : `<div class="verrou">${contenu}</div>`;
+    }).join('')}</div>
+  </section>
+
+  <div class="deux">
+    <div>${niveaux.map(level => `
+        <details class="bloc parcours-niveau" ${level.i === courant.i ? 'open' : ''}>
+          <summary><h2>Niveau ${level.i + 1} : ${esc(level.name)}</h2><span class="etat ${level.open ? 'ok' : ''}">${level.open ? `${level.faits} sur ${level.jours.length}` : 'Verrouillé'}</span></summary>
           ${level.open ? '' : `<p class="doux petit">Il faut ${level.need} badges pour l’ouvrir. Tu en as ${S.badges}.</p>
             <progress max="${level.need}" value="${S.badges}" aria-label="Badges vers ce niveau"></progress>
-            <p style="margin-top:10px"><button class="sec" data-pay="${i}">Débloquer pour ${S.price.toLocaleString('fr')} FCFA</button></p>`}
-          <div class="jours">${S.days.filter(d => d.phase === level.name).map(d => d.open
-            ? `<a href="#cours/${d.day}" class="${S.done.includes(d.day) ? 'fait' : d.day === next?.day ? 'suite' : ''}" title="${esc(d.title)}">${d.day}</a>`
-            : `<span title="${esc(d.title)}">${d.day}</span>`).join('')}</div>
-        </section>`).join('')}
+            <p style="margin-top:10px"><button class="sec" data-pay="${level.i}">Débloquer pour ${S.price.toLocaleString('fr')} FCFA</button></p>`}
+          <div class="jours">${level.jours.map(d => d.open
+            ? `<a href="#cours/${d.day}" class="${S.done.includes(d.day) ? 'fait' : d.day === suite?.day ? 'suite' : ''}" title="${esc(d.title)}">${d.day}</a>`
+            : `<span title="${esc(d.title)} (verrouillé)">${d.day}</span>`).join('')}</div>
+        </details>`).join('')}
     </div>
     <aside>
-      <div class="bloc">
-        <h3>Ta progression</h3>
-        <p><b>${S.badges} badges</b>, ${S.done.length} jours validés sur 90</p>
-        <div class="badges">${S.done.map(n => `<span title="Badge du jour ${n}">J${n}</span>`).join('') || '<small>Valide ton premier jour pour gagner un badge.</small>'}</div>
-        <progress max="90" value="${S.done.length}" aria-label="Jours validés"></progress>
-        <p class="petit doux">Chaque leçon validée et chaque projet validé donnent un badge.</p>
-      </div>
       <div class="bloc">
         <h3>Ta carte de développeur</h3>
         <p><span class="etat ${kind}">${label}</span></p>
         <img class="cartes-img" src="modele-carte.png" alt="Modèle de la carte">
-        <p style="margin-top:14px"><a class="btn sec" href="#atelier">Ouvrir l’atelier</a></p>
+        <p style="margin-top:14px"><a class="btn sec" href="#atelier">${ferme('carte-membre') ? '🔒 ' : ''}Ouvrir l’atelier</a></p>
       </div>
+      ${S.done.length ? `<div class="bloc"><h3>Tes badges</h3><div class="badges">${S.done.map(n => `<span title="Badge du jour ${n}">J${n}</span>`).join('')}</div></div>` : ''}
     </aside>
   </div>`;
   $$('[data-pay]').forEach(b => { b.onclick = () => payDialog(Number(b.dataset.pay)); });
@@ -272,77 +261,6 @@ function payDialog(level) {
     try { location.href = (await api('pay/' + level, {})).url; } catch (err) { d.close(); fail(err); }
   };
   d.showModal();
-}
-
-/* ---------- leçon ---------- */
-async function cours(n, id) {
-  app.innerHTML = '<p class="doux">Chargement de la leçon…</p>';
-  let d;
-  try { d = await api('days/' + n); } catch (e) {
-    app.innerHTML = `<div class="bloc"><h2>Leçon indisponible</h2><p>${esc(e.message)}</p><a class="btn" href="#tableau">Retour au tableau de bord</a></div>`;
-    return;
-  }
-  if (id !== renderId) return;
-  const preview = !/Python|SQL/.test(d.phase);
-  const list = (title, html) => html ? `<section class="bloc"><h2>${title}</h2>${html}</section>` : '';
-  app.innerHTML = `
-  <p class="doux">Jour ${d.day} sur 90, ${esc(d.phase)} ${d.done ? '<span class="etat ok">Validé</span>' : ''}</p>
-  <h1>${esc(d.title)}</h1>
-  <div class="studio">
-    <div class="cours">
-      <div class="avis"><b>À la fin de cette leçon :</b> ${esc(d.goal)}</div>
-      <button type="button" class="sec au-code">Aller à l’éditeur</button>
-      ${d.detailed ? d.sections.map(([t, x]) => `<section class="bloc"><h2>${esc(t)}</h2>${md(x)}</section>`).join('')
-        : `<section class="bloc"><h2>L’essentiel</h2>${md(d.explain)}<p class="doux petit">Le cours détaillé de ce jour n’est pas encore publié.</p></section>`}
-      ${list('Pratique guidée', d.steps && `<p class="petit doux">Fais une étape, regarde le téléphone, puis coche-la.</p><ol class="pas">${d.steps.map(s => `<li>${md(s)}<label><input type="checkbox"> J’ai réussi cette étape</label></li>`).join('')}</ol>`)}
-      ${list('Lire les erreurs', d.errors && d.errors.map(([sign, cause, fix]) => `<div class="erreur"><b>${esc(sign)}</b><div>${md(cause)}<p><b>Pour corriger :</b></p>${md(fix)}</div></div>`).join(''))}
-      <section class="bloc"><h2>Ton exercice</h2>${md(d.exercise)}${d.checks ? checkList(d.checks) : ''}</section>
-      <section class="bloc"><h2>Vérifie que tu as compris</h2>
-        <form id="quiz">
-          ${d.questions.map(([question, choices], i) => `<fieldset class="question"><legend>${i + 1}. ${esc(question)}</legend>${choices.map((c, j) => `<label><input type="radio" name="q${i}" value="${j}">${esc(c)}</label>`).join('')}</fieldset>`).join('')}
-          <p class="avis ko" hidden></p>
-          <button>Valider le jour ${d.day}</button>
-        </form>
-      </section>
-      <p class="rangee">${d.day > 1 ? `<a class="btn sec" href="#cours/${d.day - 1}">Jour précédent</a>` : ''}${S.days[d.day]?.open ? `<a class="btn sec" href="#cours/${d.day + 1}">Jour suivant</a>` : ''}</p>
-    </div>
-    <div class="etabli" id="etabli"></div>
-  </div>`;
-  // La leçon est rangée en trois onglets.
-  const column = $('.cours'), blocks = [...column.querySelectorAll(':scope > section, :scope > details')];
-  const tabOf = b => { const t = b.querySelector('h2, summary').textContent; return /Pratique|erreurs/.test(t) ? 1 : /exercice|compris|corrigé/.test(t) ? 2 : 0; };
-  const tabs = document.createElement('div');
-  tabs.className = 'onglets';
-  const open = i => { blocks.forEach(b => { b.hidden = tabOf(b) !== i; }); [...tabs.children].forEach((t, j) => t.classList.toggle('actif', i === j)); };
-  ['1. Comprendre', '2. Pratiquer', '3. Valider'].forEach((name, i) => {
-    const t = document.createElement('button');
-    t.type = 'button'; t.textContent = name; t.onclick = () => open(i);
-    tabs.append(t);
-  });
-  blocks[0]?.before(tabs);
-  open(0);
-  const controls = $('.cours .controles');
-  const editor = studio($('#etabli'), {
-    code: d.saved || d.code, draftKey: 'jour' + d.day, preview,
-    onChange: code => d.checks && tickList(controls, d.checks, code),
-  });
-  $('#quiz').onsubmit = async e => {
-    e.preventDefault();
-    const answers = d.questions.map((_, i) => { const r = $(`[name=q${i}]:checked`); return r ? Number(r.value) : -1; });
-    const error = $('#quiz .avis'), button = $('#quiz button');
-    button.disabled = true;
-    try {
-      await api(`days/${d.day}`, { answers, code: editor.value });
-      editor.forget();
-      S = await api('me');
-      toast(`Badge du jour ${d.day} obtenu ! Tu as ${S.badges} badges.`);
-      location.hash = S.days[d.day]?.open ? `#cours/${d.day + 1}` : '#tableau';
-    } catch (err) {
-      error.textContent = err.message;
-      error.hidden = false;
-      button.disabled = false;
-    }
-  };
 }
 
 /* ---------- atelier carte ---------- */
@@ -370,20 +288,38 @@ function phoneWidth(html) {
   });
 }
 
+// Un projet reste fermé tant que les jours demandés ne sont pas validés.
+const ferme = slug => S.done.length < S.prerequis[slug] && !S.projects.some(p => p.slug === slug);
+const ecranFerme = (titre, slug) => `<h1>${titre}</h1><div class="bloc ferme"><div class="bouclier" aria-hidden="true">🔒</div>
+  <h2>Encore ${S.prerequis[slug] - S.done.length} jours avant d’ouvrir ce projet</h2>
+  <p class="doux">Il s’ouvre après ${S.prerequis[slug]} jours validés. Tu en as ${S.done.length}.</p>
+  <progress max="${S.prerequis[slug]}" value="${S.done.length}" aria-label="Progression vers ce projet"></progress>
+  <p><a class="btn" href="#tableau">Continuer les leçons</a></p></div>`;
+
+async function envoyerProjet(slug, code) {
+  try {
+    const rapport = await api('projects/' + slug, { code });
+    S = await api('me');
+    await rapportEnFenetre(rapport);
+    return rapport.ok;
+  } catch (err) { fail(err); }
+}
+
 function atelier() {
+  if (ferme('carte-membre')) { app.innerHTML = ecranFerme('Atelier : ta carte de développeur', 'carte-membre'); return; }
   const { steps, starter } = S.atelier;
   const sent = S.projects.find(p => p.slug === 'carte-membre');
   const banner = !sent ? '' : {
-    soumis: '<div class="avis">Ta carte est en relecture. Tu peux encore la modifier et la renvoyer.</div>',
+    soumis: '<div class="avis">Ta carte attend une relecture. Tu peux la vérifier maintenant avec le bouton en bas.</div>',
     valide: '<div class="avis ok">Ta carte est validée. Retrouve-la dans <a href="#certificats">Certificats</a>.</div>',
     a_revoir: `<div class="avis ko"><b>À corriger :</b> ${esc(sent.note || 'Relis les étapes.')}</div>`,
   }[sent.status];
   app.innerHTML = `
-  <h1>Atelier : ta carte de développeur</h1>
-  <p class="doux">Huit étapes, et tu écris chaque ligne toi-même. Le collage est désactivé dans cet éditeur.</p>
+  <header class="tete"><div><h1>Atelier : ta carte de développeur</h1>
+    <p class="doux">Huit étapes, dans l’ordre. Chaque étape ouvre la suivante, et tu écris chaque ligne toi-même.</p></div></header>
   ${banner}
-  <div class="studio">
-    <div class="cours">
+  <div class="pratique">
+    <aside class="consigne">
       <details class="bloc"><summary><b>Voir la carte à obtenir</b></summary><img class="cartes-img" src="modele-carte.png" alt="Modèle : recto avec photo et informations, verso avec QR code"></details>
       ${steps.map((s, i) => `
         <details class="etape" name="etape">
@@ -395,29 +331,43 @@ function atelier() {
             <pre class="ex"><code>${esc(s.sample)}</code></pre>
             <div class="erreur"><b>Piège fréquent</b><div>${esc(s.pitfall)}</div></div>
             ${checkList(s.checks)}
-            <p><button type="button" class="sec au-code">Aller à l’éditeur</button></p>
           </div>
         </details>`).join('')}
-      <button id="send">Envoyer ma carte pour relecture</button>
-    </div>
+    </aside>
     <div class="etabli">
-      <div class="rangee" style="margin-bottom:10px">
-        <label class="btn sec" style="margin:0">${S.user.photo ? 'Changer ma photo' : 'Ajouter ma photo'}<input type="file" id="photo" accept="image/jpeg,image/png" hidden></label>
-        <button class="sec" id="print">Imprimer ma carte</button>
+      <div class="rangee outils-carte">
+        <label class="btn sec">${S.user.photo ? 'Changer ma photo' : 'Ajouter ma photo'}<input type="file" id="photo" accept="image/jpeg,image/png" hidden></label>
+        <button type="button" class="sec" id="print">Imprimer ma carte</button>
         <span id="phone" class="etat"></span>
       </div>
-      <div id="editeur" class="grand"></div>
+      <div id="editeur"></div>
+      <p class="fin"><button type="button" id="send">Vérifier et valider ma carte</button></p>
     </div>
   </div>`;
-  const blocks = $$('.etape');
-  let timer, latest = 0;
+  const blocks = $$('.etape'), send = $('#send');
+  blocks.forEach(b => $('summary', b).addEventListener('click', e => {
+    if (b.classList.contains('verrou')) { e.preventDefault(); toast('Termine d’abord l’étape précédente.', true); }
+  }));
+  let timer, latest = 0, avant = null;
   const editor = studio($('#editeur'), {
     code: sent?.code || starter,
     draftKey: 'carte',
-    noPaste: true,
     transform: code => fillCard(code, S.user, cardLink()),
     onChange: code => {
-      steps.forEach((s, i) => blocks[i].classList.toggle('ok', tickList($('.controles', blocks[i]), s.checks, code)));
+      const faits = steps.map((s, i) => tickList($('.controles', blocks[i]), s.checks, code));
+      const premier = faits.indexOf(false);
+      blocks.forEach((b, i) => {
+        const verrou = premier >= 0 && i > premier;
+        b.classList.toggle('ok', faits[i] && !verrou);
+        b.classList.toggle('verrou', verrou);
+        if (verrou) b.open = false;
+      });
+      if (avant !== null && premier !== avant && (premier < 0 || premier > avant)) {
+        toast(premier < 0 ? 'Toutes les étapes sont réussies !' : `Étape ${premier} réussie. L’étape ${premier + 1} est ouverte.`);
+        if (premier >= 0) blocks[premier].open = true;
+      }
+      avant = premier;
+      send.disabled = premier >= 0 || sent?.status === 'valide';
       clearTimeout(timer);
       timer = setTimeout(async () => {
         const badge = $('#phone');
@@ -431,7 +381,7 @@ function atelier() {
       }, 900);
     },
   });
-  (blocks.find(b => !b.classList.contains('ok')) || blocks[0]).open = true;
+  (blocks[avant > 0 ? avant : 0]).open = true;
   $('#photo').onchange = async e => {
     const file = e.target.files[0];
     if (!file) return;
@@ -443,13 +393,12 @@ function atelier() {
     } catch (err) { fail(err); }
   };
   $('#print').onclick = () => editor.frame.contentWindow.postMessage('cma-print', '*');
-  $('#send').onclick = async () => {
-    try {
-      await api('projects/carte-membre', { code: editor.value });
-      S = await api('me');
-      toast('Carte envoyée. Tu seras fixé après la relecture.');
-      atelier();
-    } catch (err) { fail(err); }
+  send.onclick = async () => {
+    send.disabled = true;
+    const width = await phoneWidth(fillCard(editor.value, S.user, cardLink()));
+    if (width > 320) rapportEnFenetre({ ok: false, criteres: [{ titre: `Sur téléphone, la carte dépasse de ${width - 320} px`, ok: false, conseil: 'Vérifie width: 100%, max-width et box-sizing: border-box.' }] });
+    else if (await envoyerProjet('carte-membre', editor.value) && location.hash === '#atelier') return atelier();
+    send.disabled = false;
   };
 }
 
@@ -467,26 +416,33 @@ function projets(slug = 'portfolio') {
   const others = Object.entries(S.projectsList).filter(([k]) => k !== 'carte-membre');
   const sent = S.projects.find(p => p.slug === slug);
   const [label, kind] = sent ? STATUS[sent.status] : ['Pas encore envoyé', ''];
-  app.innerHTML = `
-  <h1>Projets</h1>
-  <p class="rangee">${others.map(([k, t]) => `<button class="${k === slug ? '' : 'sec'}" data-slug="${k}">${esc(t)}</button>`).join('')}<a class="btn sec" href="#atelier">Ma carte de développeur</a></p>
-  <p><span class="etat ${kind}">${label}</span></p>
-  ${sent?.note ? `<div class="avis ko"><b>À corriger :</b> ${esc(sent.note)}</div>` : ''}
-  <div id="editeur"></div>
-  <p><button id="send">Envoyer pour relecture</button></p>`;
-  const editor = studio($('#editeur'), {
-    code: sent?.code || '<!doctype html>\n<html lang="fr">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>Mon projet</title>\n</head>\n<body>\n  <h1>Mon projet</h1>\n</body>\n</html>',
-    draftKey: 'projet-' + slug,
-  });
+  const onglets = `<p class="rangee">${others.map(([k, t]) => `<button type="button" class="${k === slug ? '' : 'sec'}" data-slug="${k}">${ferme(k) ? '🔒 ' : ''}${esc(t)}</button>`).join('')}<a class="btn sec" href="#atelier">${ferme('carte-membre') ? '🔒 ' : ''}Ma carte de développeur</a></p>`;
+  if (ferme(slug)) {
+    app.innerHTML = ecranFerme('Projets', slug).replace('</h1>', '</h1>' + onglets);
+  } else {
+    app.innerHTML = `
+    <header class="tete"><div><h1>Projets</h1><p><span class="etat ${kind}">${label}</span></p></div></header>
+    ${onglets}
+    ${sent?.note ? `<div class="avis ko"><b>À corriger :</b> ${esc(sent.note)}</div>` : ''}
+    <div class="pratique">
+      <aside class="consigne"><section class="bloc"><h3>Pour valider ce projet</h3><ul class="controles">${S.criteres[slug].map(c => `<li>${esc(c[0])}</li>`).join('')}</ul></section></aside>
+      <div class="etabli"><div id="editeur"></div><p class="fin"><button type="button" id="send">Vérifier et valider mon projet</button></p></div>
+    </div>`;
+    const list = $('.consigne .controles');
+    const send = $('#send');
+    const editor = studio($('#editeur'), {
+      code: sent?.code || '<!doctype html>\n<html lang="fr">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>Mon projet</title>\n</head>\n<body>\n  <h1>Mon projet</h1>\n</body>\n</html>',
+      draftKey: 'projet-' + slug,
+      onChange: code => tickList(list, S.criteres[slug], code),
+    });
+    send.disabled = sent?.status === 'valide';
+    send.onclick = async () => {
+      send.disabled = true;
+      await envoyerProjet(slug, editor.value);
+      if (location.hash.startsWith('#projets')) projets(slug);
+    };
+  }
   $$('[data-slug]').forEach(b => { b.onclick = () => projets(b.dataset.slug); });
-  $('#send').onclick = async () => {
-    try {
-      await api('projects/' + slug, { code: editor.value });
-      S = await api('me');
-      toast('Projet envoyé pour relecture.');
-      projets(slug);
-    } catch (err) { fail(err); }
-  };
 }
 
 /* ---------- guide des erreurs ---------- */
@@ -571,7 +527,48 @@ async function verification(id) {
 }
 
 /* ---------- navigation ---------- */
-const TABS = { tableau: 'Tableau de bord', cours: 'Leçon', atelier: 'Atelier carte', projets: 'Projets', erreurs: 'Erreurs', certificats: 'Certificats' };
+const TABS = { tableau: 'Vue d’ensemble', cours: 'Leçon', atelier: 'Atelier carte', projets: 'Projets', erreurs: 'Erreurs', certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', relecture: 'Relecture' };
+const ICONES = {
+  tableau: '<path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/>',
+  cours: '<path d="M12 6c-2-2-6-2-9-1v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zv14"/>',
+  atelier: '<path d="M3 5h18v14H3zM7 10h4M7 14h8"/>',
+  projets: '<path d="M3 7h7l2 2h9v10H3z"/>',
+  erreurs: '<path d="M12 4l9 16H3zM12 10v4M12 17v.5"/>',
+  certificats: '<path d="M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM9 14l-2 7 5-3 5 3-2-7"/>',
+  github: '<path d="M6 4v12M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8c0 5-6 5-12 8"/>',
+  meilleurs: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 20h8"/>',
+  relecture: '<path d="M4 12l5 5L20 6"/>',
+  sortir: '<path d="M10 4H4v16h6M15 8l4 4-4 4M19 12H9"/>',
+  plus: '<path d="M5 12h.5M12 12h.5M19 12h.5"/>',
+};
+const icone = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONES[k]}</svg>`;
+
+function deconnexion() {
+  store.del('t'); token = null; S = null;
+  $('#plus').hidden = true;
+  history.replaceState(null, '', location.pathname);
+  accueil('login');
+}
+
+// Barre de gauche sur ordinateur, barre du bas sur téléphone.
+function coque(view) {
+  const jour = S.suite?.day || 90;
+  const cles = Object.keys(TABS).filter(k => k !== 'relecture' || S.user.is_admin);
+  const verrou = k => (k === 'atelier' && ferme('carte-membre')) || (k === 'projets' && ferme('portfolio'));
+  const lien = (k, nom = TABS[k]) => `<a href="#${k === 'cours' ? 'cours/' + jour : k}" ${k === view ? 'aria-current="page"' : ''}>${icone(k)}<span>${nom}</span>${verrou(k) ? '<em aria-label="verrouillé">🔒</em>' : ''}</a>`;
+  const sortir = `<button type="button" data-sortir>${icone('sortir')}<span>Se déconnecter</span></button>`;
+  menu.innerHTML = cles.map(k => lien(k)).join('') + sortir;
+  $('#membre').innerHTML = `<div class="carte-membre"><span>Membre</span><b>${S.done.length}<small> / 90 jours</small></b><p>${esc(S.user.numero)}</p></div>
+    <div class="moi">${S.user.photo ? `<img src="${esc(S.user.photo)}" alt="">` : `<i>${esc(S.user.name[0].toUpperCase())}</i>`}<span><b>${esc(S.user.name)}</b><small>${S.badges} badge${S.badges > 1 ? 's' : ''}</small></span></div>`;
+  const bas = ['tableau', 'cours', 'atelier', 'projets'];
+  const courts = { tableau: 'Accueil', atelier: 'Atelier' };
+  $('#bas').innerHTML = bas.map(k => lien(k, courts[k])).join('') + `<button type="button" id="voir-plus" aria-expanded="false" ${bas.includes(view) ? '' : 'class="actif"'}>${icone('plus')}<span>Plus</span></button>`;
+  const plus = $('#plus');
+  plus.hidden = true;
+  plus.innerHTML = cles.filter(k => !bas.includes(k)).map(k => lien(k)).join('') + sortir;
+  $('#voir-plus').onclick = e => { plus.hidden = !plus.hidden; e.currentTarget.setAttribute('aria-expanded', !plus.hidden); };
+  $$('[data-sortir]').forEach(b => { b.onclick = deconnexion; });
+}
 
 /* ---------- les meilleurs de l'académie ---------- */
 const lienSur = l => l ? `<a href="${esc(l).replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer">Voir son réseau</a>` : '';
@@ -622,14 +619,11 @@ async function render() {
   }
   if (id !== renderId) return;
   const [view = 'tableau', arg] = location.hash.slice(1).split('/');
-  const nextDay = S.days.find(d => d.open && !S.done.includes(d.day))?.day || 1;
-  const tabs = { ...TABS, github: 'Atelier GitHub', meilleurs: 'Meilleurs', ...(S.user.is_admin && { relecture: 'Relecture' }) };
-  menu.innerHTML = Object.entries(tabs).map(([k, t]) => `<a href="#${k === 'cours' ? 'cours/' + nextDay : k}" ${k === (view || 'tableau') ? 'aria-current="page"' : ''}>${t}</a>`).join('') + '<button id="logout">Se déconnecter</button>';
-  $('#logout').onclick = () => { store.del('t'); token = null; S = null; history.replaceState(null, '', location.pathname); accueil('login'); };
-  const views = { tableau, atelier, projets, erreurs, certificats, meilleurs, github: atelierGitHub, cours: () => cours(Number(arg) || nextDay, id), relecture };
+  const vue = TABS[view] ? view : 'tableau';
+  coque(vue);
+  const views = { tableau, atelier, projets: () => projets(), erreurs: () => erreurs(), certificats, meilleurs, github: atelierGitHub, cours: () => cours(Number(arg) || S.suite?.day || 1, id), relecture };
   scrollTo(0, 0);
-  try { await (views[view] || tableau)(); } catch (e) { fail(e); }
+  try { await views[vue](); } catch (e) { fail(e); }
 }
-addEventListener('click', e => e.target.closest('.au-code') && $('.etabli')?.scrollIntoView());
 addEventListener('hashchange', render);
 render();

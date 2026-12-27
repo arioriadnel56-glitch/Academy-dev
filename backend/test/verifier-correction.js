@@ -1,5 +1,5 @@
 const assert = require('assert/strict');
-const lessons = require('../data/lecons');
+const lessons = require('../data/lecons/index.js');
 const { days } = require('../data/curriculum_90_days.json');
 const { corriger } = require('../src/correction');
 let n = 0;

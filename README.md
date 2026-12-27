@@ -14,8 +14,10 @@ Parcours de 90 jours : cours, éditeur avec lecture des erreurs, atelier « cart
 | `SASPAY_SECRET_KEY` | `sk_test_…` pour les essais, `sk_live_…` pour encaisser |
 | `SASPAY_WEBHOOK_SECRET` | secret du webhook SasPay |
 | `LEVEL_PRICE_XOF` | prix d'un niveau (1000 par défaut) |
+| `CORRECTIONS_KEY` | clé des corrigés secrets (`data/corrections.enc`), facultative |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | envoi des e-mails, facultatif |
 
-3. **Administrateur** : créer ton compte sur le site, puis `UPDATE users SET is_admin=true WHERE email='toi@exemple.com';`. Le menu « Relecture » apparaît.
+3. **Administrateur** : créer ton compte sur le site, puis `UPDATE users SET is_admin=true WHERE email='toi@exemple.com';`. Le menu « Relecture » apparaît. Il ne sert plus qu'aux anciennes soumissions : la validation est automatique.
 
 ## Paiement SasPay
 - Les clés `sk_test_` partent vers `sandbox-api.saspay.me`, les clés `sk_live_` vers `api.saspay.me`.
@@ -27,9 +29,14 @@ Parcours de 90 jours : cours, éditeur avec lecture des erreurs, atelier « cart
 Dans `backend/` : copier `.env.example` en `.env`, `npm install`, `npm start`, puis ouvrir http://localhost:4310.
 
 ## Règles
+- Une leçon se fait dans l'ordre, sur trois écrans : **Cours** (puis quiz), **Pratique**, **Vérification**. Le serveur refuse de sauter une étape ou un jour.
+- La vérification est automatique : le rapport dit ce qui passe, ce qui manque et propose les corrections.
+- Le décompte de 2 h démarre au premier clic dans l'éditeur. « Annuler » le remet à zéro (le code est conservé). À la fin des 2 h, l'éditeur est verrouillé. Le collage est bloqué dans le navigateur.
+- L'atelier carte et le portfolio s'ouvrent après 15 jours validés, le projet application après 30 (`PREREQUIS` dans `backend/src/server.js`).
 - Chaque leçon et chaque projet validés donnent un badge. Un niveau s'ouvre à 80 % des badges des leçons précédentes, ou par paiement.
-- Les cours détaillés couvrent les jours 1 à 30 (`backend/data/lecons/`, format dans `FORMAT.md`). Les jours 31 à 90 ont encore la version courte.
-- `npm test` vérifie les cours après chaque modification.
+- Les cours détaillés couvrent les jours 1 à 30 (`backend/data/lecons/`, format dans `FORMAT.md`). Les jours 31 à 90 ont encore la version courte ; leurs exercices et critères sont dans `backend/data/exercices.js` (à relire).
+- Les jours 1 à 30 et les projets sont vérifiés par `backend/src/verifier.js`. Le code Python et SQL est exécuté dans le navigateur de l'élève ; le serveur contrôle sa structure.
+- `npm test` vérifie les cours après chaque modification. Lance-le aussi avec la clé (`CORRECTIONS_KEY=… npm test`) pour tester les corrigés secrets.
 - L'atelier carte est décrit dans `backend/data/atelier.js`. La solution de référence est dans `backend/test/` : elle n'est jamais envoyée aux élèves.
 
 ## Autres dossiers
