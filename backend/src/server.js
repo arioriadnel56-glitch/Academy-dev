@@ -1,11 +1,15 @@
+const compte = require('./compte');
 const { comparerExecution } = require('./executer');
 const DOSSIERS = { 3: ['index.html', 'style.css', 'script.js'] };
-// 2 heures par jour (heure du Bénin), comptées dès la première leçon ouverte.
-async function reste(uid) {
-  const aujourdhui = "(now() AT TIME ZONE 'Africa/Porto-Novo')::date";
-  await q(`INSERT INTO seances(user_id,jour) VALUES($1,${aujourdhui}) ON CONFLICT DO NOTHING`, [uid]);
-  const [r] = await q(`SELECT GREATEST(0,7200-EXTRACT(EPOCH FROM now()-debut))::int AS n FROM seances WHERE user_id=$1 AND jour=${aujourdhui}`, [uid]);
-  return r ? r.n : 0;
+// 2 heures par jour (heure du Bénin), avec pause.
+async function chrono(uid, action) {
+  const ligne = "user_id=$1 AND jour=(now() AT TIME ZONE 'Africa/Porto-Novo')::date";
+  await q("INSERT INTO seances(user_id,jour) VALUES($1,(now() AT TIME ZONE 'Africa/Porto-Novo')::date) ON CONFLICT DO NOTHING", [uid]);
+  const reste = 'GREATEST(0, restant - COALESCE(EXTRACT(EPOCH FROM now()-reprise),0))::int';
+  if (action === 'pause') await q(`UPDATE seances SET restant=${reste}, reprise=NULL WHERE ${ligne} AND reprise IS NOT NULL`, [uid]);
+  if (action === 'reprendre') await q(`UPDATE seances SET reprise=now() WHERE ${ligne} AND reprise IS NULL`, [uid]);
+  const [c] = await q(`SELECT ${reste} AS reste, reprise IS NULL AS pause FROM seances WHERE ${ligne}`, [uid]);
+  return c;
 }
 const { corriger, sansCommentaires } = require('./correction');
 const express = require('express');
@@ -27,24 +31,10 @@ const db = new Pool({ connectionString: DATABASE_URL, max: 3 });
 const q = async (sql, params) => (await db.query(sql, params)).rows;
 
 // Un jour = le programme des 90 jours + son cours détaillé quand il existe.
-const rawDays = require('../data/curriculum_90_days.json').days || [];
-const days = rawDays.map(d => {
-  const lesson = lessons && lessons[d.day];
-  if (lesson) {
-    const lessonQuestions = Array.isArray(lesson.questions)
-      ? lesson.questions
-      : Array.isArray(d.questions)
-        ? d.questions
-        : [];
-    return { ...d, ...lesson, questions: lessonQuestions, detailed: true };
-  }
-  const fallbackQuestions = Array.isArray(d.questions)
-    ? d.questions
-    : (d.quiz || Array.isArray(d.answers))
-      ? [[d.quiz, Array.isArray(d.answers) ? d.answers : [], d.correct]]
-      : [];
-  const normalizedCode = typeof d.code === 'string' ? d.code.replace(/\\n/g, '\n') : '';
-  return { ...d, questions: fallbackQuestions, code: normalizedCode };
+const days = require('../data/curriculum_90_days.json').days.map(d => {
+  const lesson = lessons[d.day];
+  if (lesson) return { ...d, ...lesson, detailed: true };
+  return { ...d, questions: [[d.quiz, d.answers, d.correct]], code: d.code.replace(/\\n/g, '\n') };
 });
 const phases = [...new Set(days.map(d => d.phase))];
 const PROJECTS = {
@@ -55,6 +45,7 @@ const PROJECTS = {
 
 /* ---------- outils ---------- */
 const h = f => (req, res) => f(req, res).catch(e => {
+  if (['42P01', '42703'].includes(e.code)) { console.error(e.message); return bad(res, 'La base de données n’est pas à jour : exécutez sql/schema.sql dans Neon.', 500); }
   console.error(e);
   res.status(500).json({ error: 'Le serveur a rencontré une erreur. Réessaie dans un instant.' });
 });
@@ -144,9 +135,12 @@ app.post('/api/register', h(async (req, res) => {
   if (name.length < 2) return bad(res, 'Écris ton nom complet.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad(res, 'Cette adresse e-mail n’est pas valide.');
   if (password.length < 8) return bad(res, 'Le mot de passe doit avoir au moins 8 caractères.');
-  const [u] = await q('INSERT INTO users(name,email,password_hash) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id',
-    [name, email, await bcrypt.hash(password, 12)]);
-  u ? res.json(token(u.id)) : bad(res, 'Un compte existe déjà avec cet e-mail. Connecte-toi.');
+  const [u] = await q('INSERT INTO users(name,email,password_hash,email_ok) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id,email',
+    [name, email, await bcrypt.hash(password, 12), !compte.actif]);
+  if (!u) return bad(res, 'Un compte existe déjà avec cet e-mail. Connecte-toi.');
+  if (!compte.actif) return res.json(token(u.id));
+  const parti = await compte.envoyerLien(q, u, 'confirmer');
+  res.json({ message: parti ? 'Compte créé. Ouvre le lien reçu par e-mail pour l’activer (regarde aussi les spams).' : 'Compte créé, mais l’e-mail n’est pas parti. Réessaie de te connecter dans quelques minutes.' });
 }));
 
 app.post('/api/login', h(async (req, res) => {
@@ -154,9 +148,13 @@ app.post('/api/login', h(async (req, res) => {
   // 8 essais ratés en 15 minutes : on bloque.
   const [{ n }] = await q("SELECT count(*)::int n FROM login_fails WHERE email=$1 AND at > now() - interval '15 minutes'", [email]);
   if (n >= 8) return bad(res, 'Trop d’essais. Réessaie dans 15 minutes.', 429);
-  const [u] = await q('SELECT id,password_hash FROM users WHERE email=$1', [email]);
+  const [u] = await q('SELECT id,email,email_ok,password_hash FROM users WHERE email=$1', [email]);
   if (u && await bcrypt.compare(String(req.body.password || ''), u.password_hash)) {
     await q('DELETE FROM login_fails WHERE email=$1', [email]);
+    if (!u.email_ok && compte.actif) {
+      await compte.envoyerLien(q, u, 'confirmer');
+      return bad(res, 'Confirme d’abord ton adresse : ouvre le lien reçu par e-mail (regarde aussi les spams).', 403);
+    }
     return res.json(token(u.id));
   }
   await q('INSERT INTO login_fails(email) VALUES($1)', [email]);
@@ -196,12 +194,11 @@ app.get('/api/days/:day', auth(async (req, res) => {
   const done = st.done.includes(d.day);
   const [saved] = await q('SELECT code FROM progress WHERE user_id=$1 AND day=$2', [req.user.id, d.day]);
   const { correct, solution, quiz, answers, questions, ...pub } = d;
-  const safeQuestions = Array.isArray(questions) ? questions : [];
   res.json({
     ...pub,
     done,
     saved: saved?.code,
-    questions: safeQuestions.map(([question, choices]) => [question, choices]),
+    questions: questions.map(([question, choices]) => [question, choices]),
   });
 }));
 
@@ -211,14 +208,15 @@ app.post('/api/days/:day', auth(async (req, res) => {
   if (!canOpen(d, await state(req.user.id))) return bad(res, 'Ce jour est encore verrouillé.');
   const code = String(req.body.code || '').slice(0, 60000);
   const answers = Array.isArray(req.body.answers) ? req.body.answers : [];
-  const safeQuestions = Array.isArray(d.questions) ? d.questions : [];
 
-  const wrong = safeQuestions.findIndex(([, , good], i) => answers[i] !== good);
+  const wrong = d.questions.findIndex(([, , good], i) => answers[i] !== good);
   if (wrong >= 0) return bad(res, `Question ${wrong + 1} : ce n’est pas la bonne réponse. Relis le cours.`);
 
   // Sans correction, rien ne peut être vérifié : le jour n'est pas validable.
   const modele = require('../data/lecons')[d.day]?.solution;
-  if (await reste(req.user.id) <= 0) return bad(res, 'Les 2 heures d’aujourd’hui sont écoulées. À demain !');
+  const temps = await chrono(req.user.id);
+  if (temps.reste <= 0) return bad(res, 'Les 2 heures d’aujourd’hui sont écoulées. À demain !');
+  if (temps.pause) return bad(res, 'Le chrono est en pause : appuie sur Reprendre pour valider.');
   const fichiers = DOSSIERS[d.day];
   if (fichiers && !fichiers.every(f => [].concat(req.body.fichiers || []).includes(f))) return bad(res, 'Ajoute les fichiers de ton dossier : ' + fichiers.join(', '));
   if (!modele) {
@@ -233,7 +231,7 @@ app.post('/api/days/:day', auth(async (req, res) => {
   if (d.checks) {
     const missing = d.checks.find(c => !passes(c, sansCommentaires(code)));
     if (missing) return bad(res, 'Exercice incomplet : ' + missing[0]);
-  } else if (!code.trim() || code.replace(/\r/g, '').trim() === String(d.code || '').trim()) {
+  } else if (!code.trim() || code.replace(/\r/g, '').trim() === d.code.trim()) {
     return bad(res, 'Modifie le code pour faire l’exercice.');
   }
 
@@ -327,7 +325,9 @@ app.get('/api/verify/:id', h(async (req, res) => {
   res.json({ name: c.name, title: c.title, issued_at: c.issued_at, numero: memberNumber(c) });
 }));
 
-app.get('/api/chrono', auth(async (req, res) => res.json({ reste: await reste(req.user.id) })));
+compte.routes(app, { q, h, bad, bcrypt });
+app.get('/api/chrono', auth(async (req, res) => res.json(await chrono(req.user.id))));
+app.post('/api/chrono', auth(async (req, res) => res.json(await chrono(req.user.id, req.body.action))));
 app.use('/api', (req, res) => bad(res, 'Route inconnue.', 404));
 app.use((err, req, res, next) => {
   if (!err.status || err.status >= 500) console.error(err);

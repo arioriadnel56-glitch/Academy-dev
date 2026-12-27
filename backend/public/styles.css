@@ -229,3 +229,4 @@ input[type=checkbox],input[type=radio]{display:inline-block;width:18px;height:18
 #editeur:not(.grand)>.telephone{grid-column:2;grid-row:1/5;width:100%;margin:0;align-self:start}
 #editeur:not(.grand)>.telephone.large{grid-column:1/-1;grid-row:5;margin-top:12px}
 }
+#gen textarea{display:block;width:100%;background:#0d1117;color:var(--encre);border:1px solid var(--ligne);border-radius:8px;padding:10px;margin-bottom:10px;font:13px/1.6 var(--mono)}#gen input:not([type=checkbox]),#verif input{display:block;width:100%}

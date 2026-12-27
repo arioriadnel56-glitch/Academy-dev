@@ -161,11 +161,18 @@ new MutationObserver(async () => {
     zone.querySelector('input').onchange = e => { fichiers = [...e.target.files].map(f => f.name); };
   }
   cours.prepend(zone);
-  const { reste } = await apiBase('chrono'), fin = Date.now() + reste * 1000;
-  clearInterval(minuteur);
+  const bouton = document.createElement('button');
+  bouton.type = 'button'; bouton.id = 'pause';
+  zone.querySelector('#chrono').after(bouton);
+  let etat, fin;
   const tic = () => {
-    const s = Math.max(0, Math.round((fin - Date.now()) / 1000));
-    zone.querySelector('#chrono').textContent = s ? `⏱ Temps restant aujourd’hui : ${new Date(s * 1000).toISOString().slice(11, 19)}` : 'Temps écoulé. À demain !';
+    const sec = etat.pause ? etat.reste : Math.max(0, Math.round((fin - Date.now()) / 1000));
+    zone.querySelector('#chrono').textContent = sec ? `⏱ ${etat.pause ? 'En pause' : 'Temps restant'} : ${new Date(sec * 1000).toISOString().slice(11, 19)}` : 'Temps écoulé. À demain !';
+    bouton.textContent = etat.pause ? '▶ Reprendre' : '⏸ Pause';
+    bouton.hidden = !sec;
   };
-  tic(); minuteur = setInterval(tic, 1000);
+  const maj = async action => { etat = await apiBase('chrono', action && { action }); fin = Date.now() + etat.reste * 1000; tic(); };
+  bouton.onclick = () => maj(etat.pause ? 'reprendre' : 'pause');
+  await maj();
+  minuteur = setInterval(tic, 1000);
 }).observe(document.getElementById('app'), { childList: true, subtree: true });

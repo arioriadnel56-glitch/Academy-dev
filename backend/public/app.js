@@ -188,18 +188,22 @@ function accueil(mode = 'register') {
         <button>${signup ? 'Créer mon compte' : 'Se connecter'}</button>
       </form>
       <p><a href="#" data-mode="${signup ? 'login' : 'register'}">${signup ? 'J’ai déjà un compte' : 'Créer un nouveau compte'}</a></p>
+      ${signup ? '' : '<p><a href="#" id="oubli">Mot de passe oublié ?</a></p>'}
       <details><summary>Vérifier une carte</summary>
         <form method="get" action="/"><label>Code de vérification<input name="verifier" required></label><button class="sec">Vérifier</button></form>
       </details>
     </div>
   </div>`;
   $$('[data-mode]').forEach(b => { b.onclick = e => { e.preventDefault(); accueil(b.dataset.mode); }; });
+  if ($('#oubli')) $('#oubli').onclick = e => { e.preventDefault(); motDePasseOublie(); };
   $('form').onsubmit = async e => {
     e.preventDefault();
     const button = $('form button'), error = $('form .avis');
     button.disabled = true;
     try {
-      token = (await api(mode, Object.fromEntries(new FormData(e.target)))).token;
+      const r = await api(mode, Object.fromEntries(new FormData(e.target)));
+      if (!r.token) { error.textContent = r.message; error.hidden = false; return; }
+      token = r.token;
       store.set('t', token);
       S = null;
       location.hash === '#tableau' ? render() : (location.hash = '#tableau');
@@ -599,6 +603,7 @@ async function render() {
   const id = ++renderId;
   listeners.clear();
   const query = new URLSearchParams(location.search);
+  if (query.get('reinit') || query.get('confirmer')) return lienEmail(query);
   if (query.get('verifier')) return verification(query.get('verifier'));
   if (!token) return accueil();
   try {
@@ -618,10 +623,10 @@ async function render() {
   if (id !== renderId) return;
   const [view = 'tableau', arg] = location.hash.slice(1).split('/');
   const nextDay = S.days.find(d => d.open && !S.done.includes(d.day))?.day || 1;
-  const tabs = { ...TABS, meilleurs: 'Meilleurs', ...(S.user.is_admin && { relecture: 'Relecture' }) };
+  const tabs = { ...TABS, github: 'Atelier GitHub', meilleurs: 'Meilleurs', ...(S.user.is_admin && { relecture: 'Relecture' }) };
   menu.innerHTML = Object.entries(tabs).map(([k, t]) => `<a href="#${k === 'cours' ? 'cours/' + nextDay : k}" ${k === (view || 'tableau') ? 'aria-current="page"' : ''}>${t}</a>`).join('') + '<button id="logout">Se déconnecter</button>';
   $('#logout').onclick = () => { store.del('t'); token = null; S = null; history.replaceState(null, '', location.pathname); accueil('login'); };
-  const views = { tableau, atelier, projets, erreurs, certificats, meilleurs, cours: () => cours(Number(arg) || nextDay, id), relecture };
+  const views = { tableau, atelier, projets, erreurs, certificats, meilleurs, github: atelierGitHub, cours: () => cours(Number(arg) || nextDay, id), relecture };
   scrollTo(0, 0);
   try { await (views[view] || tableau)(); } catch (e) { fail(e); }
 }
