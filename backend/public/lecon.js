@@ -235,7 +235,7 @@ async function cours(n, id) {
             rapport.sortie = execution.out ? execution.out.split('\n') : [];
           }
         }
-        if (!bouton.isConnected) return;
+        if (!bouton.isConnected) { if (rapport.ok) actualiser(); return; }
         await montrerRapport(zone, rapport, { corriger });
         if (!bouton.isConnected) return;
         if (rapport.ok) {

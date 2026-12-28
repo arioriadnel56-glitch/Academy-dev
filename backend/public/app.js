@@ -84,76 +84,35 @@ const tickList = (ul, checks, code) => checks.map((c, i) => {
   return ok;
 }).every(Boolean);
 
-/* ---------- accueil ---------- */
-function accueil(mode = 'register') {
-  menu.innerHTML = '';
-  const signup = mode === 'register';
-  app.innerHTML = `
-  <div class="entree">
-    <p class="doux">$ cma start --jours 90</p>
-    <h1>${signup ? 'Créez votre compte' : 'Reconnectez-vous'}</h1>
-    <div class="bloc">
-      <form id="acces">
-        ${signup ? '<label>Nom complet<input name="name" autocomplete="name" required></label>' : ''}
-        <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
-        <label>Mot de passe ${signup ? '(8 caractères minimum)' : ''}<input name="password" type="password" minlength="${signup ? 8 : 1}" autocomplete="${signup ? 'new-password' : 'current-password'}" required></label>
-        <p class="avis ko" hidden></p>
-        <button>${signup ? 'Créer mon compte' : 'Se connecter'}</button>
-      </form>
-      <p><a href="#" data-mode="${signup ? 'login' : 'register'}">${signup ? 'J’ai déjà un compte' : 'Créer un nouveau compte'}</a></p>
-      ${signup ? '' : '<p><a href="#" id="oubli">Mot de passe oublié ?</a></p>'}
-      <details><summary>Vérifier une carte</summary>
-        <form method="get" action="/"><label>Code de vérification<input name="verifier" required></label><button class="sec">Vérifier</button></form>
-      </details>
-    </div>
-  </div>`;
-  $$('[data-mode]').forEach(b => { b.onclick = e => { e.preventDefault(); accueil(b.dataset.mode); }; });
-  if ($('#oubli')) $('#oubli').onclick = e => { e.preventDefault(); motDePasseOublie(); };
-  $('form').onsubmit = async e => {
-    e.preventDefault();
-    const button = $('form button'), error = $('form .avis');
-    button.disabled = true;
-    try {
-      const r = await api(mode, Object.fromEntries(new FormData(e.target)));
-      if (!r.token) { error.textContent = r.message; error.hidden = false; return; }
-      token = r.token;
-      store.set('t', token);
-      S = null;
-      location.hash === '#tableau' ? render() : (location.hash = '#tableau');
-    } catch (err) {
-      error.textContent = err.message;
-      error.hidden = false;
-      button.disabled = false;
-    }
-  };
-}
-
 /* ---------- vue d'ensemble ---------- */
-const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+// Heure du téléphone ou de l'ordinateur : « Bonjour » de 5 h à 17 h 59, « Bonsoir » ensuite.
+const salut = (heure = new Date().getHours()) => heure >= 5 && heure < 18 ? 'Bonjour' : 'Bonsoir';
+const INITIALES = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const cleJour = date => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 
 // Activité réelle : les dates auxquelles des jours ont été validés.
 function activite(semaines = 12) {
-  const parJour = new Map(), parSemaine = Array(7).fill(0);
+  const parJour = new Map();
   for (const d of S.activite) {
     const date = new Date(d);
     parJour.set(cleJour(date), (parJour.get(cleJour(date)) || 0) + 1);
-    parSemaine[(date.getDay() + 6) % 7]++;
   }
   const debut = new Date();
   debut.setHours(12, 0, 0, 0);
   debut.setDate(debut.getDate() - ((debut.getDay() + 6) % 7) - 7 * (semaines - 1));
   const totaux = Array(semaines).fill(0);
   const cases = [];
+  const finDuJour = new Date();
+  finDuJour.setHours(23, 59, 59, 999); // aujourd'hui n'est pas « futur », même avant midi
   for (let j = 0; j < 7; j++) for (let w = 0; w < semaines; w++) {
+    if (w === 0) cases.push(`<b aria-hidden="true">${INITIALES[j]}</b>`); // début de ligne : le jour
     const date = new Date(debut);
     date.setDate(debut.getDate() + w * 7 + j);
     const n = parJour.get(cleJour(date)) || 0;
     totaux[w] += n;
-    cases.push(`<i class="${date > new Date() ? 'futur' : n > 2 ? 'n3' : n ? 'n' + n : ''}" title="${date.toLocaleDateString('fr')} : ${n} validation${n > 1 ? 's' : ''}"></i>`);
+    cases.push(`<i class="${date > finDuJour ? 'futur' : n > 2 ? 'n3' : n ? 'n' + n : ''}" title="${date.toLocaleDateString('fr')} : ${n} validation${n > 1 ? 's' : ''}"></i>`);
   }
-  const max = Math.max(...parSemaine);
-  return { cases: cases.join(''), totaux, favori: max ? JOURS[parSemaine.indexOf(max)] : null };
+  return { cases: cases.join(''), totaux };
 }
 
 function courbe(valeurs) {
@@ -177,6 +136,7 @@ function tableau() {
   const courant = niveaux.find(n => suite && n.name === suite.phase) || niveaux.at(-1);
   const pct = Math.round(100 * S.done.length / 90);
   const act = activite();
+  const semaine = act.totaux.at(-1); // jours validés depuis lundi
   const etats = suite ? [suite.quiz, suite.pratique, false] : [true, true, true];
   const actif = etats.indexOf(false);
   const details = suite ? [suite.quiz ? 'Terminé' : `${suite.lu} partie${suite.lu > 1 ? 's' : ''} sur ${suite.parties + 1}`, suite.pratique ? 'Terminée' : suite.quiz ? 'À faire' : 'Après le cours', suite.pratique ? 'À lancer' : 'Après la pratique'] : ['', '', ''];
@@ -184,7 +144,7 @@ function tableau() {
 
   app.innerHTML = `
   <header class="tete">
-    <div><h1>Bonjour ${esc(S.user.name.split(' ')[0])}</h1><p class="doux">${suite ? `Jour ${suite.day} sur 90 · ${esc(suite.phase)}` : 'Toutes les leçons ouvertes sont terminées'}</p></div>
+    <div><h1>${salut()} ${esc(S.user.name.split(' ')[0])}</h1><p class="doux">${suite ? `Jour ${suite.day} sur 90 · ${esc(suite.phase)}` : 'Toutes les leçons ouvertes sont terminées'}</p></div>
     ${suite ? `<a class="btn" href="#cours/${suite.day}">${S.done.length || suite.lu ? 'Continuer la leçon' : 'Commencer'} →</a>` : ''}
   </header>
 
@@ -208,7 +168,7 @@ function tableau() {
 
   <div class="trio">
     <section class="bloc"><p class="doux petit">Jours validés</p><p class="chiffre">${S.done.length}</p>${courbe(act.totaux)}<p class="doux petit">12 dernières semaines</p></section>
-    <section class="bloc"><p class="doux petit">Quand tu valides</p><p class="chiffre texte">${act.favori ? 'Surtout le ' + act.favori : 'Pas encore d’activité'}</p><div class="chaleur">${act.cases}</div></section>
+    <section class="bloc"><p class="doux petit">Ton activité</p><p class="chiffre texte">${semaine ? `${semaine} jour${semaine > 1 ? 's' : ''} validé${semaine > 1 ? 's' : ''} cette semaine` : 'Rien encore cette semaine'}</p><div class="chaleur">${act.cases}</div><p class="doux petit legende">12 dernières semaines. Chaque case est une date, verte si tu as validé ce jour-là.</p></section>
     <section class="bloc"><p class="doux petit">Niveaux</p>
       ${niveaux.map(n => `<div class="niveau"><span>${n.open ? '' : '🔒 '}${esc(n.name)}</span><b>${n.faits}/${n.jours.length}</b><div class="jauge violet"><span style="width:${100 * n.faits / n.jours.length}%"></span></div></div>`).join('')}
     </section>
@@ -615,6 +575,9 @@ async function render() {
       if (check?.paid) toast('Paiement confirmé : ton niveau est ouvert.');
       else if (back) toast('Paiement pas encore confirmé. Recharge la page dans un instant.');
       if (back) history.replaceState(null, '', location.pathname + location.hash);
+    } else {
+      // Relu à chaque écran, pour afficher les derniers résultats. Sans réseau, on garde les précédents.
+      S = await api('me').catch(e => { if (e.status === 401) throw e; return S; });
     }
   } catch (e) {
     if (e.status === 401) { token = null; store.del('t'); return accueil('login'); }
@@ -629,5 +592,19 @@ async function render() {
   scrollTo(0, 0);
   try { await views[vue](); } catch (e) { fail(e); }
 }
+// Met à jour le tableau de bord déjà affiché, sans recharger la page.
+async function actualiser() {
+  const surTableau = () => token && S && $('.noeuds');
+  if (!surTableau()) return;
+  const neuf = await api('me').catch(() => null);
+  if (!neuf || !surTableau()) return;
+  if (JSON.stringify(neuf) === JSON.stringify(S) && $('.tete h1').textContent.startsWith(salut())) return;
+  S = neuf;
+  coque('tableau');
+  tableau();
+}
+// Retour sur l'onglet ou dans l'application (avancée faite ailleurs, sur le téléphone par exemple).
+document.addEventListener('visibilitychange', () => { if (!document.hidden) actualiser(); });
+addEventListener('pageshow', e => { if (e.persisted) actualiser(); });
 addEventListener('hashchange', render);
 render();
