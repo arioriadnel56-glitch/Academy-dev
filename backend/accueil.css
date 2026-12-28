@@ -1,0 +1,99 @@
+/* Page d'inscription et de connexion : noir profond et vert terminal. Tout est limité à .vitrine. */
+.entree.vitrine{
+  --fond:#050705;--vert:#20e84a;--vert-fond:#0b2a13;--encre:#031006;--texte:#eef6f0;--doux:#a9bcb0;
+  --carte:#0b110d;--carte2:#101813;--ligne:#ffffff1c;--mono:"JetBrains Mono",ui-monospace,monospace;
+  --marge:max(20px,calc((100% - 1180px)/2));
+  max-width:none;margin:0;color:var(--texte);background:var(--fond)}
+body:has(.vitrine){background:var(--fond,#050705)}
+body:has(.vitrine) #coque{width:100%;max-width:none;margin:0;border:0;border-radius:0;min-height:100vh}
+body:has(.vitrine) #centre{padding:0}
+body:has(.vitrine) #outils{display:none}
+
+/* ---------- haut de page ---------- */
+.v-hero{display:flex;flex-direction:column;min-height:100vh;min-height:100svh;
+  background:
+    linear-gradient(0deg,var(--fond) 0,#05070500 20%),
+    linear-gradient(90deg,#050705 0,#050705f2 40%,#050705b8 53%,#0507051f 68%,#0507054d),
+    url(img/fond-poste.webp) center/cover no-repeat}
+.v-barre{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:22px var(--marge)}
+.v-grille{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);grid-template-areas:"texte carte" "chiffres carte";
+  column-gap:clamp(28px,6vw,90px);row-gap:30px;align-content:center;padding:12px var(--marge) 56px}
+.v-texte{grid-area:texte;align-self:end}
+.v-invite{font:600 14px var(--mono);color:var(--vert);margin:0 0 14px}
+.vitrine h1{font-size:clamp(34px,4.6vw,62px);line-height:1.08;font-weight:700;letter-spacing:-.03em;margin-bottom:20px;text-wrap:balance;text-shadow:0 2px 30px #000}
+.vitrine h1 em{font-style:normal;color:var(--vert)}
+.v-texte>p:not(.v-invite){font-size:clamp(16px,1.4vw,19px);color:#d3e0d7;max-width:54ch;margin-bottom:22px;text-shadow:0 1px 12px #000}
+.v-chiffres{grid-area:chiffres;align-self:start;display:flex;flex-wrap:wrap;list-style:none;margin:0;padding:18px 0 0;border-top:1px solid var(--ligne);gap:14px clamp(22px,4vw,48px)}
+.v-chiffres li{font-size:14px;color:var(--doux)}
+.v-chiffres b{display:block;font:600 30px/1.2 var(--mono);color:var(--texte)}
+
+/* ---------- formulaire ---------- */
+.v-carte{grid-area:carte;align-self:center;background:#070c09d9;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid #20e84a47;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px #000d,0 0 60px #20e84a14}
+.v-fenetre{display:flex;align-items:center;gap:7px;padding:11px 16px;border-bottom:1px solid var(--ligne);background:#0d1510}
+.v-fenetre i{width:10px;height:10px;border-radius:50%;background:#ffffff26}.v-fenetre i:last-of-type{background:var(--vert)}
+.v-fenetre span{margin-left:8px;font:400 12px var(--mono);color:var(--doux)}
+.v-corps{padding:24px 26px 22px}
+.v-corps h2{font-size:24px;margin-bottom:4px}
+.v-corps>p.doux{margin-bottom:18px}
+.v-corps form{margin-top:14px}
+.vitrine input{background:#030604;border-color:#ffffff24;border-radius:10px}
+.vitrine input:focus{border-color:var(--vert);outline:none;box-shadow:0 0 0 3px #20e84a33}
+.vitrine button,.vitrine button.sec{border-radius:10px}
+.vitrine button.sec{background:#0b110dcc}
+.v-corps p:last-of-type{margin-bottom:10px}
+
+/* ---------- sections ---------- */
+.v-section{padding:clamp(56px,6vw,80px) var(--marge)}
+.vitrine .v-section h2{font-size:clamp(26px,3.2vw,40px);letter-spacing:-.025em;margin-bottom:12px;text-wrap:balance}
+.v-chapeau{color:var(--doux);max-width:60ch;font-size:17px}
+.v-methode,.v-appel{background-size:cover;background-position:center}
+.v-methode{background-image:linear-gradient(180deg,var(--fond) 0,#0507059e 30%,#0507059e 70%,var(--fond)),url(img/fond-clavier.webp)}
+.v-trio,.v-quatre{display:grid;gap:16px;margin-top:30px}
+.v-trio{grid-template-columns:repeat(3,minmax(0,1fr))}
+.v-quatre{grid-template-columns:repeat(4,minmax(0,1fr))}
+.v-bloc{background:#08100bd9;border:1px solid var(--ligne);border-radius:16px;padding:22px}
+.v-bloc>span{display:inline-block;font:600 13px var(--mono);color:var(--vert);border:1px solid #20e84a55;border-radius:6px;padding:1px 9px;margin-bottom:16px}
+.vitrine .v-bloc h3{font-size:19px}
+.v-bloc p{margin:0;color:var(--doux);font-size:15px}
+.v-regles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:34px}
+.v-regles p{margin:0;border-left:2px solid var(--vert);padding-left:16px;font-size:15px;color:#d3e0d7}
+.v-regles b{display:block;font:600 17px var(--mono);color:var(--texte);margin-bottom:4px}
+.v-niveaux{list-style:none;margin:30px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--ligne);border:1px solid var(--ligne);border-radius:16px;overflow:hidden}
+.v-niveaux li{background:#080d0a;padding:24px}
+.v-niveaux span{display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 13px var(--mono);color:var(--vert);margin-bottom:12px}
+.v-niveaux em{font-style:normal;background:var(--vert);color:var(--encre);border-radius:6px;padding:1px 8px}
+.v-niveaux p{margin:0;color:var(--doux);font-size:14px}
+.v-appel{text-align:center;background-image:linear-gradient(180deg,var(--fond) 0,#05070566 35%,#05070566 65%,var(--fond)),url(img/fond-serveurs.webp);padding-block:clamp(90px,13vw,180px)}
+.v-appel p{color:#d3e0d7;font-size:18px}
+.v-appel button{min-height:54px;padding:0 34px;font-size:17px}
+.v-pied{text-align:center;padding:30px var(--marge) 44px;border-top:1px solid var(--ligne)}
+.v-pied p{font:600 14px var(--mono);letter-spacing:.18em;color:var(--vert);margin-bottom:6px}
+.v-pied small{color:var(--doux)}
+
+/* connexion : une seule fenêtre, sans les sections */
+.v-connexion .v-grille{grid-template-areas:"texte carte"}
+.v-connexion .v-texte{align-self:center}
+
+/* ---------- tablette et téléphone ---------- */
+@media(max-width:1020px){
+  .v-quatre{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .v-trio,.v-regles,.v-niveaux{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:860px){
+  .v-hero{background:
+    linear-gradient(0deg,var(--fond) 0,#05070500 18%),
+    linear-gradient(180deg,#050705eb,#050705e6 50%,#050705a6),
+    url(img/fond-poste.webp) 42% top/auto 100svh no-repeat,var(--fond)}
+  .v-grille,.v-connexion .v-grille{grid-template-columns:minmax(0,520px);justify-content:center;grid-template-areas:"texte" "carte" "chiffres";row-gap:26px;padding-bottom:40px}
+  .v-connexion .v-grille{grid-template-areas:"texte" "carte"}
+}
+@media(max-width:520px){
+  .v-quatre{grid-template-columns:minmax(0,1fr)}
+  .v-corps{padding:20px 18px}
+  .v-barre{padding-block:14px}
+  .v-voir{display:none!important}
+  .v-grille{padding-top:4px;row-gap:20px}
+  .vitrine .v-texte>p:not(.v-invite){margin-bottom:0}
+  .v-invite{margin-bottom:10px}
+}
