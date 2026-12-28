@@ -10,13 +10,9 @@ body:has(.vitrine) #centre{padding:0}
 body:has(.vitrine) #outils{display:none}
 
 /* ---------- haut de page ---------- */
-.v-hero{display:flex;flex-direction:column;min-height:100vh;min-height:100svh;
-  background:
-    linear-gradient(0deg,var(--fond) 0,#05070500 20%),
-    linear-gradient(90deg,#050705 0,#050705f2 40%,#050705b8 53%,#0507051f 68%,#0507054d),
-    url(img/fond-poste.webp) center/cover no-repeat}
+.v-hero{display:flex;flex-direction:column;min-height:100vh;min-height:100svh;position:relative;isolation:isolate;overflow:hidden}
 .v-barre{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:22px var(--marge)}
-.v-grille{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);grid-template-areas:"texte carte" "chiffres carte";
+.v-grille{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);grid-template-areas:"texte carte" "demo carte" "chiffres carte";grid-template-rows:auto auto auto;
   column-gap:clamp(28px,6vw,90px);row-gap:30px;align-content:center;padding:12px var(--marge) 56px}
 .v-texte{grid-area:texte;align-self:end}
 .v-invite{font:600 14px var(--mono);color:var(--vert);margin:0 0 14px}
@@ -28,7 +24,7 @@ body:has(.vitrine) #outils{display:none}
 .v-chiffres b{display:block;font:600 30px/1.2 var(--mono);color:var(--texte)}
 
 /* ---------- formulaire ---------- */
-.v-carte{grid-area:carte;align-self:center;background:#070c09d9;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+.v-carte{grid-area:carte;align-self:start;background:#070c09d9;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
   border:1px solid #20e84a47;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px #000d,0 0 60px #20e84a14}
 .v-fenetre{display:flex;align-items:center;gap:7px;padding:11px 16px;border-bottom:1px solid var(--ligne);background:#0d1510}
 .v-fenetre i{width:10px;height:10px;border-radius:50%;background:#ffffff26}.v-fenetre i:last-of-type{background:var(--vert)}
@@ -47,8 +43,6 @@ body:has(.vitrine) #outils{display:none}
 .v-section{padding:clamp(56px,6vw,80px) var(--marge)}
 .vitrine .v-section h2{font-size:clamp(26px,3.2vw,40px);letter-spacing:-.025em;margin-bottom:12px;text-wrap:balance}
 .v-chapeau{color:var(--doux);max-width:60ch;font-size:17px}
-.v-methode,.v-appel{background-size:cover;background-position:center}
-.v-methode{background-image:linear-gradient(180deg,var(--fond) 0,#0507059e 30%,#0507059e 70%,var(--fond)),url(img/fond-clavier.webp)}
 .v-trio,.v-quatre{display:grid;gap:16px;margin-top:30px}
 .v-trio{grid-template-columns:repeat(3,minmax(0,1fr))}
 .v-quatre{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -64,7 +58,7 @@ body:has(.vitrine) #outils{display:none}
 .v-niveaux span{display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 13px var(--mono);color:var(--vert);margin-bottom:12px}
 .v-niveaux em{font-style:normal;background:var(--vert);color:var(--encre);border-radius:6px;padding:1px 8px}
 .v-niveaux p{margin:0;color:var(--doux);font-size:14px}
-.v-appel{text-align:center;background-image:linear-gradient(180deg,var(--fond) 0,#05070566 35%,#05070566 65%,var(--fond)),url(img/fond-serveurs.webp);padding-block:clamp(90px,13vw,180px)}
+.v-appel{position:relative;overflow:hidden;isolation:isolate;text-align:center;padding-block:clamp(90px,13vw,180px)}
 .v-appel p{color:#d3e0d7;font-size:18px}
 .v-appel button{min-height:54px;padding:0 34px;font-size:17px}
 .v-pied{text-align:center;padding:30px var(--marge) 44px;border-top:1px solid var(--ligne)}
@@ -72,8 +66,8 @@ body:has(.vitrine) #outils{display:none}
 .v-pied small{color:var(--doux)}
 
 /* connexion : une seule fenêtre, sans les sections */
-.v-connexion .v-grille{grid-template-areas:"texte carte"}
-.v-connexion .v-texte{align-self:center}
+.v-connexion .v-grille{grid-template-areas:"texte carte";grid-template-rows:auto}
+.v-connexion .v-texte,.v-connexion .v-carte{align-self:center}
 
 /* ---------- tablette et téléphone ---------- */
 @media(max-width:1020px){
@@ -81,14 +75,14 @@ body:has(.vitrine) #outils{display:none}
   .v-trio,.v-regles,.v-niveaux{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:860px){
-  .v-hero{background:
-    linear-gradient(0deg,var(--fond) 0,#05070500 18%),
-    linear-gradient(180deg,#050705eb,#050705e6 50%,#050705a6),
-    url(img/fond-poste.webp) 42% top/auto 100svh no-repeat,var(--fond)}
-  .v-grille,.v-connexion .v-grille{grid-template-columns:minmax(0,520px);justify-content:center;grid-template-areas:"texte" "carte" "chiffres";row-gap:26px;padding-bottom:40px}
-  .v-connexion .v-grille{grid-template-areas:"texte" "carte"}
+  .v-grille{grid-template-columns:minmax(0,520px);justify-content:center;grid-template-areas:"texte" "carte" "demo" "chiffres";grid-template-rows:none;row-gap:26px;padding-bottom:40px}
+  .v-connexion .v-grille{grid-template-columns:minmax(0,520px);grid-template-areas:"texte" "carte"}
+  /* pas de flou d’arrière-plan sur les petits écrans : la fenêtre reste nette et le défilement fluide */
+  .v-carte{backdrop-filter:none;-webkit-backdrop-filter:none;background:#070c09f2}
 }
 @media(max-width:520px){
+  .v-chiffres{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:12px 10px}
+  .v-chiffres li{font-size:12px}.v-chiffres b{font-size:23px;white-space:nowrap}
   .v-quatre{grid-template-columns:minmax(0,1fr)}
   .v-corps{padding:20px 18px}
   .v-barre{padding-block:14px}
@@ -97,3 +91,76 @@ body:has(.vitrine) #outils{display:none}
   .vitrine .v-texte>p:not(.v-invite){margin-bottom:0}
   .v-invite{margin-bottom:10px}
 }
+
+@media(max-width:360px){.v-chiffres{grid-template-columns:repeat(2,1fr)}}
+
+/* ---------- images de fond : une version nette par taille d’écran ---------- */
+.v-fond{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.v-fond::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#20e84a12 1px,transparent 1px),linear-gradient(90deg,#20e84a12 1px,transparent 1px);background-size:44px 44px;z-index:1}
+.v-photo{position:absolute;inset:0}
+.v-flux{position:absolute;left:2%;top:0;margin:0;font:400 14px/26px var(--mono);color:var(--vert);opacity:.07;white-space:pre}
+@media(min-width:861px){
+  .v-photo{background:url(img/fond-poste.webp) center/cover no-repeat}
+  .v-fond::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--fond) 0,#05070500 20%),linear-gradient(90deg,#050705 0,#050705f2 40%,#050705b8 53%,#0507051f 68%,#0507054d)}
+  .v-methode{background:linear-gradient(180deg,var(--fond) 0,#0507059e 30%,#0507059e 70%,var(--fond)),url(img/fond-clavier.webp) center/cover}
+  .v-appel{background:linear-gradient(180deg,var(--fond) 0,#05070566 35%,#05070566 65%,var(--fond)),url(img/fond-serveurs.webp) center/cover}
+}
+@media(max-width:860px){
+  .v-flux{left:14px;font-size:13px;line-height:24px;opacity:.11}
+  .v-fond::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--fond) 0,#05070500 25%),linear-gradient(90deg,#05070500,#05070599)}
+  .v-methode{background:linear-gradient(180deg,var(--fond) 0,#05070559 90px,#050705d9 300px,var(--fond) 62vw),url(img/fond-clavier.webp) top center/100% auto no-repeat,var(--fond)}
+  .v-appel{background:linear-gradient(180deg,var(--fond) 0,#05070559 35%,#05070559 65%,var(--fond)),url(img/fond-serveurs.webp) center/cover}
+}
+@media(max-width:600px){
+  .v-methode h2,.v-methode .v-chapeau{text-shadow:0 0 8px #000,0 1px 18px #000}
+  .v-methode{background:linear-gradient(180deg,var(--fond) 0,#0507058c 100px,#050705b8 250px,#050705e6 340px,var(--fond) 130vw),url(img/fond-clavier-m.webp) top center/100% auto no-repeat,var(--fond)}
+  .v-appel{background:linear-gradient(180deg,var(--fond) 0,#05070559 35%,#05070559 65%,var(--fond)),url(img/fond-serveurs-m.webp) center/cover}
+}
+
+/* ---------- terminal de démonstration ---------- */
+.v-demo{grid-area:demo;max-width:520px;width:100%;border:1px solid #20e84a33;border-radius:14px;overflow:hidden;background:#060a08e6}
+.v-sortie{height:168px;padding:12px 16px 0;font:400 13px/25px var(--mono)}
+.vitrine .v-sortie p{margin:0;white-space:nowrap;overflow:hidden;font-size:inherit}
+.v-sortie .cmd{color:var(--texte);font-weight:600}.v-sortie .info{color:var(--doux)}.v-sortie .ok{color:var(--vert)}
+.v-sortie .bilan{color:var(--texte);font-weight:600}
+.v-avance{height:3px;background:#ffffff12}.v-avance i{display:block;height:100%;width:100%;background:var(--vert);transition:width .5s ease}
+.v-curseur{display:inline-block;width:.6em;height:1.1em;margin-left:4px;vertical-align:-.2em;background:var(--vert)}
+.v-lueur{position:absolute;width:520px;height:520px;border-radius:50%;left:-200px;top:40%;background:radial-gradient(closest-side,#20e84a26,transparent)}
+.v-lueur.deux{left:auto;right:-160px;top:-180px}
+.v-fenetre{position:relative;overflow:hidden}
+
+/* ---------- animations (coupées si le téléphone demande moins de mouvement) ---------- */
+@media(prefers-reduced-motion:no-preference){
+  .v-photo{animation:zoomer 24s ease-in-out infinite alternate}
+  .v-flux{animation:defiler 46s linear infinite}
+  .v-lueur{animation:deriver 13s ease-in-out infinite alternate}
+  .v-lueur.deux{animation-duration:17s;animation-direction:alternate-reverse}
+  .v-curseur{animation:clignoter 1s steps(1) infinite}
+  .v-fenetre::after{content:"";position:absolute;left:0;bottom:0;width:40%;height:2px;background:linear-gradient(90deg,transparent,var(--vert),transparent);animation:balayer 3.4s ease-in-out infinite}
+  .vitrine h1 em{background:linear-gradient(100deg,var(--vert) 42%,#e2ffe8 50%,var(--vert) 58%) 100% 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:briller 6s ease-in-out 1.4s infinite}
+  .v-barre,.v-texte>*,.v-carte,.v-demo,.v-chiffres{animation:monter .7s cubic-bezier(.2,.7,.2,1) both}
+  .v-texte>:nth-child(2){animation-delay:.1s}.v-texte>:nth-child(3){animation-delay:.2s}.v-texte>:nth-child(4){animation-delay:.3s}
+  .v-carte{animation-delay:.25s}.v-demo{animation-delay:.4s}.v-chiffres{animation-delay:.5s}
+  .v-corps form>button,.v-appel button{animation:pulser 2.4s ease-out infinite}
+  .v-revele{opacity:0}
+  .v-revele.vu{animation:monter .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 110ms)}
+  .v-appel button.v-revele.vu{animation:monter .7s both,pulser 2.4s ease-out 1s infinite}
+  .v-trio .v-bloc.vu{animation:monter .7s both,etape 6s ease-in-out infinite;animation-delay:calc(var(--i,0) * 110ms),calc(var(--i,0) * 2s + 1s)}
+  .v-niveaux li{position:relative}
+  .v-niveaux li::after{content:"";position:absolute;left:0;top:0;width:100%;height:2px;background:var(--vert);transform:scaleX(0);transform-origin:left}
+  .v-niveaux li.vu::after{animation:remplir .9s ease forwards;animation-delay:calc(var(--i,0) * 180ms + .4s)}
+  .v-bloc{transition:transform .25s ease,border-color .25s ease}
+  .v-bloc:hover{transform:translateY(-5px);border-color:#20e84a88}
+  .v-appel::before{content:"";position:absolute;z-index:-1;left:50%;top:70%;width:3px;height:16%;margin-left:-1px;background:linear-gradient(transparent,#9dffb2,transparent);animation:filer 2.8s ease-in infinite}
+}
+@keyframes monter{from{opacity:0;translate:0 26px}to{opacity:1;translate:0 0}}
+@keyframes zoomer{to{transform:scale(1.08)}}
+@keyframes defiler{to{transform:translateY(-50%)}}
+@keyframes deriver{to{transform:translate(120px,-90px)}}
+@keyframes clignoter{50%{opacity:0}}
+@keyframes balayer{from{translate:-100% 0}to{translate:260% 0}}
+@keyframes briller{0%{background-position:100% 0}45%,100%{background-position:0 0}}
+@keyframes pulser{0%{box-shadow:0 0 0 0 #20e84a80}70%,100%{box-shadow:0 0 0 14px #20e84a00}}
+@keyframes etape{0%,12%{border-color:#20e84a;box-shadow:0 0 34px #20e84a2b}34%,100%{border-color:var(--ligne);box-shadow:none}}
+@keyframes remplir{to{transform:scaleX(1)}}
+@keyframes filer{0%{top:66%;opacity:0}35%{opacity:.9}100%{top:100%;opacity:0}}

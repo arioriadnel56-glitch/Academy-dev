@@ -25,15 +25,16 @@ function sectionsVitrine() {
     <div class="v-regles">
       <p><b>2 h chrono</b>Le temps démarre au premier clic dans l’éditeur. À la fin, il se verrouille.</p>
       <p><b>Pas de copier-coller</b>Le collage est bloqué : le code que vous validez, c’est vous qui l’écrivez.</p>
-      <p><b>80 % des badges</b>C’est ce qui ouvre le niveau suivant. Il peut aussi être débloqué par paiement.</p>
+      <p><b>80 % des badges</b>Ils ouvrent le niveau suivant, gratuitement. Pour ne pas attendre, vous pouvez payer et déverrouiller le niveau de votre choix.</p>
     </div>
   </section>
 
   <section class="v-section" id="parcours">
     <p class="v-invite">$ cma parcours --jours 90</p>
     <h2>Six niveaux, des bases au projet final</h2>
+    <p class="v-chapeau">Tout le parcours est gratuit. Le paiement sert uniquement à déverrouiller un niveau sans attendre.</p>
     <ol class="v-niveaux">
-      ${NIVEAUX_VITRINE.map(([jours, nom, contenu], i) => `<li><span>Jours ${jours}${i ? '' : '<em>Gratuit</em>'}</span><h3>${nom}</h3><p>${contenu}</p></li>`).join('')}
+      ${NIVEAUX_VITRINE.map(([jours, nom, contenu]) => `<li><span>Jours ${jours}<em>Gratuit</em></span><h3>${nom}</h3><p>${contenu}</p></li>`).join('')}
     </ol>
   </section>
 
@@ -60,19 +61,136 @@ function sectionsVitrine() {
   </footer>`;
 }
 
+// Du vrai code qui défile derrière le haut de page : c’est du texte, donc net sur tous les écrans.
+const CODE_FOND = `<!doctype html>
+<html lang="fr">
+<body>
+  <main class="carte">
+    <h1>Code Master Academy</h1>
+  </main>
+</body>
+</html>
+
+function valider(jour) {
+  const tests = verifier(jour.code);
+  if (tests.every(ok)) {
+    badges.push(jour.numero);
+    return "Jour validé";
+  }
+  return corriger(tests);
+}
+
+def moyenne(notes):
+    return sum(notes) / len(notes)
+
+SELECT nom, badges
+FROM apprenants
+WHERE jours_valides = 90
+ORDER BY nom;
+
+git add .
+git commit -m "Jour 1 terminé"
+
+`;
+
+// Le terminal de démonstration : [genre, texte].
+const DEMO = [
+  ['cmd', '$ cma verifier jour_01'],
+  ['info', 'lecture de index.html…'],
+  ['ok', '✓ structure de la page'],
+  ['ok', '✓ titre et paragraphes'],
+  ['ok', '✓ affichage sur téléphone'],
+  ['bilan', 'Jour 1 validé · badge obtenu'],
+];
+
+const sansMouvement = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const patienter = ms => new Promise(r => setTimeout(r, ms));
+
+// Écrit un texte lettre par lettre. S’arrête dès que la page change.
+async function taper(element, texte, vitesse = 55) {
+  element.textContent = '';
+  for (const lettre of texte) {
+    if (!element.isConnected) return false;
+    element.textContent += lettre;
+    await patienter(vitesse);
+  }
+  return true;
+}
+
+async function demonstration(boite) {
+  const sortie = $('.v-sortie', boite), avance = $('.v-avance i', boite);
+  while (boite.isConnected) {
+    sortie.textContent = '';
+    avance.style.width = '0';
+    for (const [i, [genre, texte]] of DEMO.entries()) {
+      const ligne = Object.assign(document.createElement('p'), { className: genre });
+      sortie.append(ligne);
+      if (genre === 'cmd') { if (!await taper(ligne, texte)) return; }
+      else ligne.textContent = texte;
+      await patienter(560);
+      if (!boite.isConnected) return;
+      avance.style.width = `${Math.round(100 * (i + 1) / DEMO.length)}%`;
+    }
+    await patienter(3500);
+  }
+}
+
+// Les chiffres montent jusqu’à leur valeur.
+function compter(element) {
+  const fin = Number(element.dataset.compte), unite = element.dataset.unite || '';
+  let debut;
+  const image = t => {
+    debut ??= t;
+    const p = Math.min(1, (t - debut) / 1500);
+    element.textContent = Math.round(fin * (1 - (1 - p) ** 3)) + unite;
+    if (p < 1 && element.isConnected) requestAnimationFrame(image);
+  };
+  requestAnimationFrame(image);
+}
+
+// Les blocs des sections apparaissent quand ils arrivent à l’écran.
+function reveler() {
+  if (!('IntersectionObserver' in window)) return;
+  const guetteur = new IntersectionObserver(entrees => {
+    entrees.filter(e => e.isIntersecting).forEach((e, i) => {
+      e.target.style.setProperty('--i', i);
+      e.target.classList.add('vu');
+      guetteur.unobserve(e.target);
+    });
+  }, { threshold: .12 });
+  $$('.v-section :is(.v-invite, h2, .v-chapeau, .v-bloc, .v-regles p, .v-niveaux li, button), .v-appel>p, .v-pied').forEach(e => {
+    e.classList.add('v-revele');
+    guetteur.observe(e);
+  });
+}
+
+function animerVitrine() {
+  if (sansMouvement()) return; // le réglage « réduire les animations » du téléphone est respecté
+  const invite = $('[data-taper]');
+  if (invite) taper(invite, invite.textContent);
+  $$('[data-compte]').forEach(compter);
+  if ($('.v-demo')) demonstration($('.v-demo'));
+  reveler();
+}
+
 function accueil(mode = 'register') {
   menu.innerHTML = '';
   const signup = mode === 'register';
   app.innerHTML = `
   <div class="entree vitrine ${signup ? '' : 'v-connexion'}">
     <div class="v-hero">
+      <div class="v-fond" aria-hidden="true">
+        <div class="v-photo"></div>
+        <pre class="v-flux">${esc(CODE_FOND + CODE_FOND)}</pre>
+        <i class="v-lueur"></i><i class="v-lueur deux"></i>
+      </div>
       <header class="v-barre">
         <span class="brand"><span class="mark">&lt;/&gt;</span><span>Code Master<small>Academy</small></span></span>
         <button type="button" class="sec" data-mode="${signup ? 'login' : 'register'}">${signup ? 'Se connecter' : 'Créer un compte'}</button>
       </header>
       <div class="v-grille">
         <div class="v-texte">
-          <p class="v-invite">$ cma ${signup ? 'rejoindre --fondation' : 'reprendre'}</p>
+          <p class="v-invite">$ <span data-taper>cma ${signup ? 'rejoindre --fondation' : 'reprendre'}</span><i class="v-curseur"></i></p>
           <h1>${signup ? 'Faites vos preuves pour rejoindre la <em>Fondation CMA.</em>' : 'Vos preuves vous <em>attendent.</em>'}</h1>
           <p>${signup
             ? 'Code Master Academy est un parcours de 90 jours pour tout développeur. Vous apprenez, vous codez dans le navigateur et chaque journée est vérifiée. Ici, la place ne se donne pas : <b>elle se&nbsp;gagne</b>.'
@@ -84,7 +202,7 @@ function accueil(mode = 'register') {
           <div class="v-fenetre" aria-hidden="true"><i></i><i></i><i></i><span>~/cma/${signup ? 'inscription' : 'connexion'}</span></div>
           <div class="v-corps">
             <h2>${signup ? 'Créez votre compte' : 'Reconnectez-vous'}</h2>
-            ${signup ? '<p class="doux petit">Le premier niveau, soit 15 jours, est gratuit.</p>' : ''}
+            ${signup ? '<p class="doux petit">C’est gratuit : chaque niveau s’ouvre avec vos réussites.</p>' : ''}
             <form id="acces">
               ${signup ? '<label>Nom complet<input name="name" autocomplete="name" required></label>' : ''}
               <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
@@ -100,10 +218,16 @@ function accueil(mode = 'register') {
           </div>
         </div>
 
-        ${signup ? `<ul class="v-chiffres">
-          <li><b>90</b>jours de parcours</li>
+        ${signup ? `<div class="v-demo" aria-hidden="true">
+          <div class="v-fenetre"><i></i><i></i><i></i><span>~/cma/verification</span></div>
+          <div class="v-sortie">${DEMO.map(([genre, texte]) => `<p class="${genre}">${texte}</p>`).join('')}</div>
+          <div class="v-avance"><i></i></div>
+        </div>
+        <ul class="v-chiffres">
+          <li><b data-compte="90">90</b>jours de parcours</li>
           <li><b>2 h</b>par jour</li>
-          <li><b>6</b>niveaux</li>
+          <li><b data-compte="6">6</b>niveaux</li>
+          <li><b data-compte="100" data-unite=" %">100 %</b>gratuit</li>
         </ul>` : ''}
       </div>
     </div>
@@ -118,6 +242,7 @@ function accueil(mode = 'register') {
     $('#inscription').scrollIntoView({ behavior: doux, block: 'center' });
     $('#acces input').focus({ preventScroll: true });
   };
+  animerVitrine();
   if ($('#oubli')) $('#oubli').onclick = e => { e.preventDefault(); motDePasseOublie(); };
 
   $('#acces').onsubmit = async e => {
