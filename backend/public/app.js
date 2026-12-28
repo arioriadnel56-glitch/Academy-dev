@@ -491,10 +491,13 @@ async function verification(id) {
 }
 
 /* ---------- navigation ---------- */
-const TABS = { tableau: 'Vue d’ensemble', cours: 'Leçon', atelier: 'Atelier carte', projets: 'Projets', erreurs: 'Erreurs', certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', relecture: 'Relecture' };
+const TABS = { tableau: 'Vue d’ensemble', cours: 'Leçon', dictionnaire: 'Dictionnaire', frameworks: 'Frameworks', communication: 'Communication', atelier: 'Atelier carte', projets: 'Projets', erreurs: 'Erreurs', certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', relecture: 'Relecture', 'admin-dico': 'Gestion Dico' };
 const ICONES = {
   tableau: '<path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/>',
   cours: '<path d="M12 6c-2-2-6-2-9-1v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zv14"/>',
+  dictionnaire: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 1 2-2h13M9 8h6M9 12h4"/>',
+  frameworks: '<path d="M12 3l8 4.5-8 4.5-8-4.5L12 3zM4 12l8 4.5 8-4.5M4 16.5L12 21l8-4.5"/>',
+  communication: '<path d="M4 5h16v11H9l-5 4V5zM8 9h8M8 12h5"/>',
   atelier: '<path d="M3 5h18v14H3zM7 10h4M7 14h8"/>',
   projets: '<path d="M3 7h7l2 2h9v10H3z"/>',
   erreurs: '<path d="M12 4l9 16H3zM12 10v4M12 17v.5"/>',
@@ -502,6 +505,7 @@ const ICONES = {
   github: '<path d="M6 4v12M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8c0 5-6 5-12 8"/>',
   meilleurs: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 20h8"/>',
   relecture: '<path d="M4 12l5 5L20 6"/>',
+  'admin-dico': '<path d="M12 3l8 4v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4zM9 12l2 2 4-4"/>',
   sortir: '<path d="M10 4H4v16h6M15 8l4 4-4 4M19 12H9"/>',
   plus: '<path d="M5 12h.5M12 12h.5M19 12h.5"/>',
 };
@@ -517,15 +521,20 @@ function deconnexion() {
 // Barre de gauche sur ordinateur, barre du bas sur téléphone.
 function coque(view) {
   const jour = S.suite?.day || 90;
-  const cles = Object.keys(TABS).filter(k => k !== 'relecture' || S.user.is_admin);
+  const ADMIN_TABS = ['relecture', 'admin-dico'];
+  const cles = Object.keys(TABS).filter(k => !ADMIN_TABS.includes(k) || S.user.is_admin);
   const verrou = k => (k === 'atelier' && ferme('carte-membre')) || (k === 'projets' && ferme('portfolio'));
   const lien = (k, nom = TABS[k]) => `<a href="#${k === 'cours' ? 'cours/' + jour : k}" ${k === view ? 'aria-current="page"' : ''}>${icone(k)}<span>${nom}</span>${verrou(k) ? '<em aria-label="verrouillé">🔒</em>' : ''}</a>`;
   const sortir = `<button type="button" data-sortir>${icone('sortir')}<span>Se déconnecter</span></button>`;
-  menu.innerHTML = cles.map(k => lien(k)).join('') + sortir;
+  const etudiantCles = cles.filter(k => !ADMIN_TABS.includes(k));
+  const adminCles = cles.filter(k => ADMIN_TABS.includes(k));
+  menu.innerHTML = etudiantCles.map(k => lien(k)).join('')
+    + (adminCles.length ? `<div class="nav-sep">Administration</div>` + adminCles.map(k => lien(k)).join('') : '')
+    + sortir;
   $('#membre').innerHTML = `<div class="carte-membre"><span>Membre</span><b>${S.done.length}<small> / 90 jours</small></b><p>${esc(S.user.numero)}</p></div>
     <div class="moi">${S.user.photo ? `<img src="${esc(S.user.photo)}" alt="">` : `<i>${esc(S.user.name[0].toUpperCase())}</i>`}<span><b>${esc(S.user.name)}</b><small>${S.badges} badge${S.badges > 1 ? 's' : ''}</small></span></div>`;
-  const bas = ['tableau', 'cours', 'atelier', 'projets'];
-  const courts = { tableau: 'Accueil', atelier: 'Atelier' };
+  const bas = ['tableau', 'cours', 'dictionnaire', 'projets'];
+  const courts = { tableau: 'Accueil', dictionnaire: 'Dico' };
   $('#bas').innerHTML = bas.map(k => lien(k, courts[k])).join('') + `<button type="button" id="voir-plus" aria-expanded="false" ${bas.includes(view) ? '' : 'class="actif"'}>${icone('plus')}<span>Plus</span></button>`;
   const plus = $('#plus');
   plus.hidden = true;
@@ -588,7 +597,7 @@ async function render() {
   const [view = 'tableau', arg] = location.hash.slice(1).split('/');
   const vue = TABS[view] ? view : 'tableau';
   coque(vue);
-  const views = { tableau, atelier, projets: () => projets(), erreurs: () => erreurs(), certificats, meilleurs, github: atelierGitHub, cours: () => cours(Number(arg) || S.suite?.day || 1, id), relecture };
+  const views = { tableau, atelier, projets: () => projets(), erreurs: () => erreurs(), certificats, meilleurs, github: atelierGitHub, cours: () => cours(Number(arg) || S.suite?.day || 1, id), dictionnaire: () => Dico.viewDictionnaire(arg), frameworks: () => coursFrameworks(), communication: () => Dico.viewCommunication(), 'admin-dico': () => Dico.viewAdminDico(), relecture };
   scrollTo(0, 0);
   try { await views[vue](); } catch (e) { fail(e); }
 }

@@ -1,4 +1,5 @@
 const compte = require('./compte');
+const vocabulaire = require('./vocabulaire');
 const { verifier } = require('./verifier');
 const DOSSIERS = { 3: ['index.html', 'style.css', 'script.js'] };
 
@@ -256,8 +257,6 @@ app.get('/api/days/:day', jourOuvert(async (req, res, d, st, etape) => {
     etape,
     fichiersRequis: DOSSIERS[d.day],
     questions: questions.map(([question, choices]) => [question, choices]),
-    // Les bonnes réponses ne partent qu'une fois le quiz réussi.
-    bonnes: etape.quiz ? questions.map(([, , bonne]) => bonne) : undefined,
   });
 }));
 
@@ -270,8 +269,6 @@ app.post('/api/days/:day/lu', jourOuvert(async (req, res, d, st, etape) => {
 
 app.post('/api/days/:day/quiz', jourOuvert(async (req, res, d, st, etape) => {
   if (etape.lu < nbParties(d)) return bad(res, 'Termine d’abord la lecture du cours.', 403);
-  // Sans question, rien n'est vérifié : le quiz ne doit pas passer.
-  if (!d.questions?.length) return bad(res, 'Le quiz de ce jour est indisponible.', 500);
   const answers = Array.isArray(req.body.answers) ? req.body.answers : [];
   const faux = d.questions.map(([, , good], i) => answers[i] === good ? -1 : i).filter(i => i >= 0);
   if (faux.length) return res.json({ ok: false, faux });
@@ -418,6 +415,7 @@ app.get('/api/verify/:id', h(async (req, res) => {
 }));
 
 compte.routes(app, { q, h, bad, bcrypt });
+vocabulaire.routes(app, { q, h, bad, auth, admin });
 app.get('/api/chrono', auth(async (req, res) => res.json(await chrono(req.user.id))));
 app.post('/api/chrono', auth(async (req, res) => res.json(await chrono(req.user.id, req.body.action))));
 app.use('/api', (req, res) => bad(res, 'Route inconnue.', 404));

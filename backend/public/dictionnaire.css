@@ -1,0 +1,180 @@
+/* Developer Dictionary, Vocabulary Progression, Communication Technique & Admin Dico.
+   Réutilise strictement les variables graphiques de styles.css (noir graphite + vert terminal). */
+
+/* ---------- navigation latérale : séparation étudiant / administration ---------- */
+#menu .nav-sep{margin:10px 10px 4px;padding-top:10px;border-top:1px solid var(--ligne);font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#6c7d76}
+
+/* ---------- onglets internes ---------- */
+.dico-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;padding:4px;background:var(--carte);border:1px solid var(--ligne);border-radius:16px;width:fit-content;max-width:100%}
+.dico-tabs button{min-height:36px;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--doux);font:500 14px var(--texte-police)}
+.dico-tabs button:hover:not(:disabled){color:var(--texte);background:#ffffff0a}
+.dico-tabs button[aria-selected=true]{background:var(--carte2);color:var(--vert);box-shadow:inset 0 0 0 1px #2ee88f44}
+.dico-tabs .pill-count{font:600 11px var(--mono);background:var(--orange);color:#140900;padding:1px 6px;border-radius:99px;margin-left:4px}
+
+/* ---------- badges niveaux & statuts ---------- */
+.niv{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font:600 11.5px var(--mono);letter-spacing:.02em;border:1px solid transparent;white-space:nowrap}
+.niv-debutant{background:#11301f;color:#2ee88f;border-color:#2ee88f33}
+.niv-intermediaire{background:#0f2830;color:#5ce1e6;border-color:#5ce1e633}
+.niv-avance{background:#221a45;color:#c4b5fd;border-color:#8b6cf644}
+.niv-professionnel{background:#33210e;color:#f7a960;border-color:#f5772e44}
+
+.vstat{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:99px;font:500 12px var(--texte-police);white-space:nowrap}
+.vstat-decouvert{background:#1b2628;color:#9cc3ca}
+.vstat-en_cours{background:#262040;color:#c4b5fd}
+.vstat-maitrise{background:var(--vert-fond);color:var(--vert)}
+.vstat-non_vu{background:#ffffff0b;color:var(--doux)}
+
+/* ---------- barre de recherche & filtres ---------- */
+.dico-barre{display:grid;grid-template-columns:minmax(220px,1.7fr) repeat(4,minmax(130px,1fr));gap:10px;align-items:end;margin-bottom:16px}
+.dico-barre label{margin:0;font-size:12px;font-weight:500;color:var(--doux)}
+.dico-barre input,.dico-barre select{margin-top:4px;min-height:42px;font-size:14px}
+.dico-search-wrap{position:relative}
+.dico-search-wrap input{font-family:var(--mono);padding-left:36px}
+.dico-search-wrap::before{content:">_";position:absolute;left:12px;bottom:11px;font:600 12px var(--mono);color:var(--vert);pointer-events:none}
+.dico-filtre-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.dico-filtre-chips button{min-height:32px;padding:0 12px;font-size:13px;border-radius:99px;background:var(--carte);color:var(--doux);border:1px solid var(--ligne)}
+.dico-filtre-chips button.actif{background:var(--vert-fond);color:var(--vert);border-color:#2ee88f55}
+
+/* ---------- statistiques personnelles ---------- */
+.dico-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.dico-kpi{background:var(--carte);border:1px solid var(--ligne);border-radius:16px;padding:14px 16px}
+.dico-kpi span{display:block;font-size:12.5px;color:var(--doux)}
+.dico-kpi b{display:block;margin-top:4px;font:600 26px/1.15 var(--mono);color:var(--texte)}
+.dico-kpi.accent b{color:var(--vert)}
+.dico-kpi.warn b{color:var(--orange)}
+.dico-kpi.violet b{color:#c4b5fd}
+
+/* ---------- grille des 12 catégories ---------- */
+.dico-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:20px}
+.dico-cat{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px 16px;border-radius:16px;background:linear-gradient(160deg,#1a211f,#141918);border:1px solid var(--ligne);color:var(--texte);font:400 14px var(--texte-police);cursor:pointer;min-height:0;align-items:stretch;justify-content:flex-start}
+.dico-cat:hover{border-color:#2ee88f55;background:linear-gradient(160deg,#1f2825,#161d1b)}
+.dico-cat.actif{border-color:var(--vert);box-shadow:inset 0 0 0 1px #2ee88f44;background:linear-gradient(160deg,#12291e,#141c19)}
+.dico-cat-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dico-cat-ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#2ee88f14;color:var(--vert);font:600 12px var(--mono);flex:none}
+.dico-cat-count{font:600 12px var(--mono);color:var(--doux);background:#ffffff0d;padding:2px 8px;border-radius:99px}
+.dico-cat b{font-size:15px;font-weight:600;color:var(--texte);line-height:1.25}
+.dico-cat small{font-size:12.5px;color:var(--doux);line-height:1.35}
+
+/* ---------- cartes de notions ---------- */
+.dico-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px;margin-bottom:16px}
+.term-card{display:flex;flex-direction:column;gap:8px;text-align:left;padding:15px 16px;border-radius:16px;background:var(--carte);border:1px solid var(--ligne);color:var(--texte);cursor:pointer;transition:border-color .15s,transform .15s;position:relative}
+.term-card:hover{border-color:#2ee88f55;transform:translateY(-1px)}
+.term-card-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.term-card h3{margin:0;font:600 16px/1.25 var(--mono);color:var(--vert)}
+.term-card .fr{font-size:13px;color:var(--doux);margin:2px 0 0}
+.term-card .def{font-size:13.5px;color:#d6e0dc;margin:0;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.term-card-foot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:auto;padding-top:4px}
+.fav-btn{min-height:30px;padding:0 9px;border-radius:8px;background:transparent;border:1px solid var(--ligne);color:var(--doux);font-size:14px}
+.fav-btn.actif{color:#ffd58a;border-color:#ffd58a55;background:#ffd58a14}
+
+/* ---------- fiche technique complète (A–J) ---------- */
+.fiche-sheet{display:grid;gap:14px}
+.fiche-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-start;padding-bottom:12px;border-bottom:1px solid var(--ligne)}
+.fiche-title{margin:0;font:600 clamp(22px,3vw,28px)/1.15 var(--mono);color:var(--vert)}
+.fiche-fr{margin:4px 0 0;color:var(--doux);font-size:15px}
+.fiche-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fiche-actions button{min-height:34px;padding:0 12px;font-size:13px}
+.fiche-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.fiche-sec{background:#0f1412;border:1px solid var(--ligne);border-radius:14px;padding:14px 16px}
+.fiche-sec h4{margin:0 0 8px;font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--vert);display:flex;align-items:center;gap:8px}
+.fiche-sec h4 .letter{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--vert-fond);color:var(--vert);font-size:11px}
+.fiche-sec p{margin:0;font-size:14.5px;line-height:1.6}
+.fiche-sec ul{margin:0;padding-left:18px;font-size:14.5px;line-height:1.55}
+.fiche-sec pre.ex{margin:0;background:#070a09}
+.chip-list{display:flex;flex-wrap:wrap;gap:7px}
+.tech-chip{padding:4px 10px;border-radius:8px;background:var(--carte2);border:1px solid var(--ligne);font:500 12.5px var(--mono);color:#d7e3de}
+.rel-chip{min-height:30px;padding:0 11px;border-radius:99px;background:var(--vert-fond);border:1px solid #2ee88f44;color:var(--vert);font:500 12.5px var(--mono);cursor:pointer}
+.rel-chip:hover{background:#18472e}
+.fiche-quiz fieldset{border:0;padding:0;margin:0 0 10px}
+.fiche-quiz legend{font-weight:600;font-size:14.5px;margin-bottom:10px}
+.fiche-quiz label{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px;background:var(--carte);border:1px solid var(--ligne);border-radius:10px;padding:9px 12px;margin-bottom:6px;cursor:pointer}
+.fiche-quiz label:has(:checked){border-color:var(--vert);background:var(--vert-fond)}
+.fiche-quiz-res{margin-top:10px;border-radius:12px;padding:10px 14px;font-size:14px}
+.fiche-quiz-res.ok{background:var(--vert-fond);border:1px solid #2ee88f55;color:#d6ffe9}
+.fiche-quiz-res.ko{background:var(--rouge-fond);border:1px solid #ff808055;color:#ffd0d0}
+.fiche-note-regle{font-size:12.5px;color:var(--doux);margin:6px 0 0}
+
+/* ---------- panneau latéral contextuel (dans les leçons et partout) ---------- */
+.dico-backdrop{position:fixed;inset:0;background:#0009;z-index:80;backdrop-filter:blur(2px)}
+.dico-drawer{position:fixed;top:0;right:0;bottom:0;width:min(540px,96vw);background:#101513;border-left:1px solid var(--ligne);z-index:81;display:flex;flex-direction:column;box-shadow:-24px 0 70px #000c;animation:drawerIn .2s ease}
+@keyframes drawerIn{from{transform:translateX(28px);opacity:.7}}
+.dico-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--ligne);background:#151c19}
+.dico-drawer-head strong{font:600 13px var(--mono);color:var(--vert);letter-spacing:.04em;text-transform:uppercase}
+.dico-drawer-head button{min-height:34px;padding:0 12px;font-size:13px}
+.dico-drawer-search{padding:10px 18px;border-bottom:1px solid var(--ligne);background:#121816}
+.dico-drawer-search input{margin:0;min-height:38px;font:13.5px var(--mono)}
+.dico-drawer-body{flex:1;overflow:auto;padding:16px 18px 28px}
+.dico-quick-list{display:grid;gap:8px}
+.dico-quick-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--carte);border:1px solid var(--ligne);color:var(--texte);text-align:left;cursor:pointer;min-height:0}
+.dico-quick-item:hover{border-color:#2ee88f55}
+.dico-quick-item b{font:600 14px var(--mono);color:var(--vert)}
+.dico-quick-item small{display:block;color:var(--doux);font-size:12.5px}
+
+/* ---------- Vocabulary to Master (intégré dans les leçons) ---------- */
+.vtm-box{margin-top:18px;border:1px solid #2ee88f33;border-radius:18px;padding:16px 18px;background:linear-gradient(160deg,#12201a,#141817)}
+.vtm-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.vtm-head h3{margin:0;font:600 14px var(--mono);color:var(--vert);letter-spacing:.04em;text-transform:uppercase}
+.vtm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px}
+.vtm-item{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border-radius:12px;background:#0f1412;border:1px solid var(--ligne);text-align:left;color:var(--texte);cursor:pointer;min-height:0;align-items:stretch}
+.vtm-item:hover{border-color:#2ee88f66}
+.vtm-item b{font:600 13.5px var(--mono);color:var(--vert)}
+.vtm-item small{color:var(--doux);font-size:12px;line-height:1.3}
+.mot{border-bottom:1.5px dashed #2ee88fb3;cursor:pointer;color:inherit;border-radius:2px;padding:0 1px}
+.mot:hover{background:#2ee88f1c;color:var(--vert)}
+
+/* ---------- parcours & révisions ---------- */
+.path-card{background:var(--carte);border:1px solid var(--ligne);border-radius:16px;padding:16px;margin-bottom:12px}
+.path-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px}
+.path-terms{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.review-card{max-width:720px;margin:0 auto;background:linear-gradient(160deg,#18211e,#131716);border:1px solid var(--ligne);border-radius:20px;padding:22px}
+
+/* ---------- Developer Communication ---------- */
+.comm-banner{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;background:#121f19;border:1px solid #2ee88f33;border-radius:14px;padding:12px 16px;margin-bottom:16px;font-size:13.5px}
+.comm-badge{font:600 11.5px var(--mono);padding:3px 9px;border-radius:99px;background:var(--vert-fond);color:var(--vert);border:1px solid #2ee88f44}
+.comm-layout{display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);gap:16px;align-items:start}
+.comm-list{display:grid;gap:8px}
+.comm-item{display:flex;flex-direction:column;gap:5px;text-align:left;padding:12px 14px;border-radius:14px;background:var(--carte);border:1px solid var(--ligne);color:var(--texte);cursor:pointer;min-height:0;align-items:stretch}
+.comm-item:hover{border-color:#2ee88f44}
+.comm-item.actif{border-color:var(--vert);background:#15241d}
+.comm-item b{font-size:14px;line-height:1.3}
+.comm-item small{font-size:12px;color:var(--doux)}
+.comm-editor textarea{font:14.5px/1.6 var(--texte-police);min-height:170px;resize:vertical}
+.comm-scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0}
+.comm-score{background:#0e1311;border:1px solid var(--ligne);border-radius:12px;padding:10px 12px;text-align:center}
+.comm-score span{display:block;font-size:12px;color:var(--doux)}
+.comm-score b{font:600 22px var(--mono);color:var(--vert)}
+.comm-score.warn b{color:var(--orange)}
+.comm-score.ko b{color:var(--rouge)}
+
+/* ---------- administration du dictionnaire ---------- */
+.admin-dico-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.admin-table-wrap{overflow:auto;border:1px solid var(--ligne);border-radius:14px;background:var(--carte)}
+.admin-table-wrap table th{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--doux);background:#161c1a}
+.admin-table-wrap tr.actif td{background:#18251f}
+.admin-table-wrap button{min-height:30px;padding:0 10px;font-size:12px}
+.admin-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.admin-form-grid .full{grid-column:1/-1}
+.status-pill{display:inline-block;padding:2px 8px;border-radius:99px;font:600 11px var(--mono);text-transform:uppercase}
+.status-published{background:var(--vert-fond);color:var(--vert)}
+.status-review{background:#33210e;color:#f7a960}
+.status-draft{background:#1f2726;color:#9eb0aa}
+.status-archived{background:var(--rouge-fond);color:var(--rouge)}
+
+/* ---------- pagination ---------- */
+.dico-pager{display:flex;justify-content:center;align-items:center;gap:12px;margin:14px 0}
+.dico-pager button{min-height:36px;padding:0 14px;font-size:13.5px}
+
+/* ---------- responsive ---------- */
+@media(max-width:1100px){
+  .dico-barre{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dico-barre .dico-search-col{grid-column:1/-1}
+  .comm-layout,.admin-dico-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+  .dico-barre{grid-template-columns:minmax(0,1fr)}
+  .admin-form-grid{grid-template-columns:minmax(0,1fr)}
+  .dico-drawer{top:auto;left:0;right:0;bottom:0;width:100%;max-height:88vh;border-left:0;border-top:1px solid var(--ligne);border-radius:20px 20px 0 0;animation:drawerUp .2s ease}
+  @keyframes drawerUp{from{transform:translateY(32px);opacity:.7}}
+  .dico-tabs{width:100%;overflow-x:auto;flex-wrap:nowrap}
+  .dico-tabs button{white-space:nowrap}
+}

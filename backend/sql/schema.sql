@@ -41,3 +41,124 @@ CREATE TABLE IF NOT EXISTS espaces(
   maj TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY(user_id, cle)
 );
+
+-- ============================================================================
+-- DEVELOPER DICTIONARY, VOCABULARY PROGRESSION & COMMUNICATION TECHNIQUE
+-- Système strictement séparé de progress / etapes / seances (compteur 2 h).
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS vocab_categories(
+  id SERIAL PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  name_fr TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  icon TEXT NOT NULL DEFAULT 'code',
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS vocab_terms(
+  id SERIAL PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  term TEXT NOT NULL,
+  translation_fr TEXT NOT NULL,
+  category_slug TEXT REFERENCES vocab_categories(slug) ON DELETE SET NULL,
+  level TEXT NOT NULL CHECK (level IN ('debutant','intermediaire','avance','professionnel')),
+  tracks TEXT[] NOT NULL DEFAULT ARRAY['fullstack']::TEXT[],
+  definition TEXT NOT NULL,
+  deep_explanation TEXT NOT NULL,
+  use_cases JSONB NOT NULL DEFAULT '[]'::jsonb,
+  code_example TEXT NOT NULL DEFAULT '',
+  code_lang TEXT NOT NULL DEFAULT 'js',
+  technologies JSONB NOT NULL DEFAULT '[]'::jsonb,
+  related_slugs JSONB NOT NULL DEFAULT '[]'::jsonb,
+  lesson_days INT[] NOT NULL DEFAULT ARRAY[]::INT[],
+  aliases TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  quiz_question TEXT,
+  quiz_choices JSONB,
+  quiz_correct INT,
+  quiz_explanation TEXT,
+  status TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('draft','review','published','archived')),
+  popularity INT NOT NULL DEFAULT 0,
+  created_by INT REFERENCES users(id) ON DELETE SET NULL,
+  reviewed_by INT REFERENCES users(id) ON DELETE SET NULL,
+  reviewed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS vocab_terms_category_idx ON vocab_terms(category_slug);
+CREATE INDEX IF NOT EXISTS vocab_terms_level_idx ON vocab_terms(level);
+CREATE INDEX IF NOT EXISTS vocab_terms_status_idx ON vocab_terms(status);
+CREATE INDEX IF NOT EXISTS vocab_terms_days_gin ON vocab_terms USING GIN(lesson_days);
+CREATE INDEX IF NOT EXISTS vocab_terms_tracks_gin ON vocab_terms USING GIN(tracks);
+CREATE INDEX IF NOT EXISTS vocab_terms_aliases_gin ON vocab_terms USING GIN(aliases);
+
+CREATE TABLE IF NOT EXISTS vocab_paths(
+  id SERIAL PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  track TEXT NOT NULL DEFAULT 'fullstack',
+  term_slugs JSONB NOT NULL DEFAULT '[]'::jsonb,
+  sort_order INT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Pas de clé étrangère destructrice sur term_slug : les modifications ou suppressions
+-- administratives n'altèrent jamais rétroactivement l'historique d'un élève.
+CREATE TABLE IF NOT EXISTS vocab_user_progress(
+  user_id INT REFERENCES users(id) ON DELETE CASCADE,
+  term_slug TEXT NOT NULL,
+  term_label TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'decouvert' CHECK (status IN ('decouvert','en_cours','maitrise')),
+  is_favorite BOOLEAN NOT NULL DEFAULT false,
+  views INT NOT NULL DEFAULT 0,
+  last_viewed_at TIMESTAMPTZ,
+  attempts INT NOT NULL DEFAULT 0,
+  correct_attempts INT NOT NULL DEFAULT 0,
+  ease NUMERIC(4,2) NOT NULL DEFAULT 2.50,
+  interval_days INT NOT NULL DEFAULT 0,
+  repetitions INT NOT NULL DEFAULT 0,
+  next_review_at TIMESTAMPTZ,
+  last_practiced_at TIMESTAMPTZ,
+  mastered_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY(user_id, term_slug)
+);
+
+CREATE INDEX IF NOT EXISTS vocab_user_progress_review_idx ON vocab_user_progress(user_id, next_review_at);
+CREATE INDEX IF NOT EXISTS vocab_user_progress_fav_idx ON vocab_user_progress(user_id, is_favorite);
+
+CREATE TABLE IF NOT EXISTS vocab_evaluations(
+  id SERIAL PRIMARY KEY,
+  user_id INT REFERENCES users(id) ON DELETE CASCADE,
+  term_slug TEXT NOT NULL,
+  term_label TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT 'quiz' CHECK (source IN ('quiz','review','lesson','communication')),
+  passed BOOLEAN NOT NULL,
+  score INT NOT NULL,
+  answer_summary TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS vocab_evaluations_user_idx ON vocab_evaluations(user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS vocab_comm_attempts(
+  id SERIAL PRIMARY KEY,
+  user_id INT REFERENCES users(id) ON DELETE CASCADE,
+  exercise_slug TEXT NOT NULL,
+  exercise_type TEXT NOT NULL,
+  response_text TEXT NOT NULL,
+  score INT NOT NULL,
+  accuracy_score INT NOT NULL,
+  clarity_score INT NOT NULL,
+  precision_score INT NOT NULL,
+  passed BOOLEAN NOT NULL,
+  feedback JSONB NOT NULL,
+  attempt_number INT NOT NULL DEFAULT 1,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS vocab_comm_attempts_user_idx ON vocab_comm_attempts(user_id, created_at DESC);
