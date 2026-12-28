@@ -234,7 +234,8 @@ async function verifier({ code, depart = '', checks = [], lang = 'html', solutio
     else criteres.push({ titre: 'Aucune faute d’écriture détectée', ok: true });
   }
 
-  const aDuScript = lang === 'html' && /<script\b[^>]*>[\s\S]*?\S[\s\S]*?<\/script>/i.test(code) && !/<script\b[^>]*\bsrc=/i.test(code);
+  // Les fichiers de l'élève sont déjà recollés dans la page ; seules les bibliothèques en ligne empêchent l'exécution ici.
+  const aDuScript = lang === 'html' && /<script\b[^>]*>[\s\S]*?\S[\s\S]*?<\/script>/i.test(code) && !/<script\b[^>]*\bsrc\s*=\s*["']?(https?:)?\/\//i.test(code);
   if (aDuScript && !fautes.length) {
     try {
       sortie = await executeur.sortie(code);

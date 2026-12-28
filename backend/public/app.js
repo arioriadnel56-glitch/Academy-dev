@@ -296,9 +296,10 @@ const ecranFerme = (titre, slug) => `<h1>${titre}</h1><div class="bloc ferme"><d
   <progress max="${S.prerequis[slug]}" value="${S.done.length}" aria-label="Progression vers ce projet"></progress>
   <p><a class="btn" href="#tableau">Continuer les leçons</a></p></div>`;
 
-async function envoyerProjet(slug, code) {
+async function envoyerProjet(slug, build) {
   try {
-    const rapport = await api('projects/' + slug, { code });
+    if (!build) throw new Error('Crée d’abord un fichier index.html.');
+    const rapport = situer(await api('projects/' + slug, { code: build.code }), build);
     S = await api('me');
     await rapportEnFenetre(rapport);
     return rapport.ok;
@@ -353,7 +354,9 @@ function atelier() {
     code: sent?.code || starter,
     draftKey: 'carte',
     transform: code => fillCard(code, S.user, cardLink()),
-    onChange: code => {
+    onValider: () => { if (send.disabled) toast(sent?.status === 'valide' ? 'Ta carte est déjà validée.' : 'Termine d’abord toutes les étapes.', true); else send.click(); },
+    onChange: (code, info) => {
+      if (info?.chargement) avant = null;
       const faits = steps.map((s, i) => tickList($('.controles', blocks[i]), s.checks, code));
       const premier = faits.indexOf(false);
       blocks.forEach((b, i) => {
@@ -374,7 +377,7 @@ function atelier() {
         if (!badge) return;
         if (!/class="carte/.test(code)) { badge.textContent = ''; return; }
         const run = ++latest;
-        const width = await phoneWidth(fillCard(code, S.user, cardLink()));
+        const width = await phoneWidth(fillCard(editor.apercu, S.user, cardLink()));
         if (run !== latest || width === null) return;
         badge.className = 'etat ' + (width <= 320 ? 'ok' : 'ko');
         badge.textContent = width <= 320 ? 'Téléphone : rien ne dépasse' : `Téléphone : ça dépasse de ${width - 320} px`;
@@ -395,9 +398,9 @@ function atelier() {
   $('#print').onclick = () => editor.frame.contentWindow.postMessage('cma-print', '*');
   send.onclick = async () => {
     send.disabled = true;
-    const width = await phoneWidth(fillCard(editor.value, S.user, cardLink()));
+    const width = await phoneWidth(fillCard(editor.apercu, S.user, cardLink()));
     if (width > 320) rapportEnFenetre({ ok: false, criteres: [{ titre: `Sur téléphone, la carte dépasse de ${width - 320} px`, ok: false, conseil: 'Vérifie width: 100%, max-width et box-sizing: border-box.' }] });
-    else if (await envoyerProjet('carte-membre', editor.value) && location.hash === '#atelier') return atelier();
+    else if (await envoyerProjet('carte-membre', editor.construire(), editor) && location.hash === '#atelier') return atelier();
     send.disabled = false;
   };
 }
@@ -434,11 +437,12 @@ function projets(slug = 'portfolio') {
       code: sent?.code || '<!doctype html>\n<html lang="fr">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>Mon projet</title>\n</head>\n<body>\n  <h1>Mon projet</h1>\n</body>\n</html>',
       draftKey: 'projet-' + slug,
       onChange: code => tickList(list, S.criteres[slug], code),
+      onValider: () => { if (send.disabled) toast('Ce projet est déjà validé.', true); else send.click(); },
     });
     send.disabled = sent?.status === 'valide';
     send.onclick = async () => {
       send.disabled = true;
-      await envoyerProjet(slug, editor.value);
+      await envoyerProjet(slug, editor.construire());
       if (location.hash.startsWith('#projets')) projets(slug);
     };
   }
@@ -475,7 +479,7 @@ function certificats() {
   ${S.certificates.length ? '<button class="sec sans-impression" onclick="print()">Imprimer les certificats</button>' : ''}`;
   if (card) {
     const frame = $('.ma-carte');
-    frame.srcdoc = withSpy(fillCard(card.code, S.user, cardLink()));
+    frame.srcdoc = withSpy(fillCard(Fichiers.sansRenvois(card.code), S.user, cardLink()));
     $('#print-card').onclick = () => frame.contentWindow.postMessage('cma-print', '*');
   }
 }
@@ -495,7 +499,7 @@ async function relecture() {
       <label>Commentaire pour l’élève (obligatoire pour demander une correction)<textarea class="champ" rows="2"></textarea></label>
       <div class="rangee"><button data-ok>Valider</button><button class="sec" data-no>Demander une correction</button></div>`;
     list.append(block);
-    $('iframe', block).srcdoc = fillCard(p.code, p, location.origin + '/?verifier=en-attente');
+    $('iframe', block).srcdoc = fillCard(Fichiers.sansRenvois(p.code), p, location.origin + '/?verifier=en-attente');
     const review = async approve => {
       try {
         await api('admin/review', { user_id: p.user_id, slug: p.slug, approve, note: $('textarea', block).value });

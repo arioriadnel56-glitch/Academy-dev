@@ -195,6 +195,21 @@ Installe **Visual Studio Code** (gratuit). Ensuite : Fichier, puis Ouvrir le dos
 - `F5` recharge la page dans le navigateur.
 
 Affiche aussi les extensions de fichiers dans Windows, sinon tu risques de créer `index.html.txt`.
+## Cours : Le terminal
+Un **terminal** permet de donner des ordres en les tapant. VS Code en a un, et la plateforme aussi, sous ton éditeur.
+
+```
+mkdir mon-premier-site
+cd mon-premier-site
+touch index.html style.css script.js
+ls
+```
+
+- `mkdir` crée un dossier, `cd` entre dedans, `cd ..` en ressort.
+- `touch` crée des fichiers vides, `ls` affiche ce que contient le dossier.
+- `code index.html` ouvre un fichier dans l'éditeur.
+
+La ligne qui commence par `~` montre toujours dans quel dossier tu te trouves.
 ## Cours : Relier les fichiers
 ```html
 <head>
@@ -208,14 +223,12 @@ Affiche aussi les extensions de fichiers dans Windows, sinon tu risques de crée
 
 Le CSS se relie dans le `<head>`. Le script se place à la fin du `<body>`, pour que la page existe déjà quand il s'exécute.
 ## Pratique
-Cette séance se fait sur un ordinateur.
-
-1. **Crée le dossier.** Sur le Bureau : clic droit, Nouveau dossier, nomme-le `mon-premier-site`.
-2. **Ouvre-le.** Dans Visual Studio Code : menu Fichier, Ouvrir le dossier.
-3. **Crée trois fichiers** avec l'icône « Nouveau fichier » : `index.html`, `style.css`, `script.js`.
-4. **Écris le squelette.** Dans `index.html`, tape `!` puis la touche Tab.
+1. **Crée le dossier.** Clique dans le terminal, tape `mkdir mon-premier-site` puis Entrée. Le dossier apparaît dans l'explorateur.
+2. **Entre dedans.** Tape `cd mon-premier-site`. Le terminal affiche maintenant `~/mon-premier-site`.
+3. **Crée trois fichiers.** Tape `touch index.html style.css script.js`, puis `ls` pour les voir.
+4. **Écris la page.** Tape `code index.html`, puis écris une page avec son `<head>` et son `<body>`.
 5. **Relie les fichiers.** Dans le `<head>` : `<link rel="stylesheet" href="style.css">`. Juste avant `</body>` : `<script src="script.js"></script>`.
-6. **Teste.** Dans `style.css` écris `body { background: lightyellow; }`, enregistre (Ctrl + S) et double-clique sur `index.html`. Le fond doit être jaune pâle.
+6. **Teste.** Tape `code style.css` et écris `body { background: lightyellow; }`. Le fond de l'aperçu doit devenir jaune pâle.
 ## Erreur : Mon CSS n'a aucun effet
 Le chemin de `href` ne correspond pas au fichier, ou tu n'as pas enregistré.
 => Compare le nom lettre par lettre (`style.css` n'est pas `styles.css`), puis `Ctrl + S` et `F5`.
@@ -223,7 +236,7 @@ Le chemin de `href` ne correspond pas au fichier, ou tu n'as pas enregistré.
 Le fichier s'appelle en réalité `index.html.txt`.
 => Active l'affichage des extensions et renomme le fichier.
 ## Exercice
-Écris le `<head>` et le `<body>` d'une page qui relie `style.css` et `script.js` aux bons endroits.
+Dans un dossier `mon-premier-site`, crée `index.html`, `style.css` et `script.js`. Écris le `<head>` et le `<body>` de la page et relie les deux fichiers aux bons endroits.
 ## Départ
 ```html
 <!doctype html>

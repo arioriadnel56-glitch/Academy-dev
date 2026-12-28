@@ -31,6 +31,8 @@ Dans `backend/` : copier `.env.example` en `.env`, `npm install`, `npm start`, p
 ## Règles
 - Une leçon se fait dans l'ordre, sur trois écrans : **Cours** (puis quiz), **Pratique**, **Vérification**. Le serveur refuse de sauter une étape ou un jour.
 - La vérification est automatique : le rapport dit ce qui passe, ce qui manque et propose les corrections.
+- L'écran de pratique, l'atelier et les projets ont un **espace de travail** : explorateur, onglets, éditeur et terminal. Commandes : `aide`, `pwd`, `ls`, `cd`, `mkdir`, `touch`, `code`, `cat`, `echo`, `cp`, `mv`, `rm`, `tree`, `node`, `python`, `sql`, `valider`. Ce n'est pas un terminal de machine : `npm`, `pip` et `git` n'existent pas.
+- La vérification porte sur `index.html` (ou `main.py`, `requetes.sql`, `document.md`) du dossier ouvert ; les fichiers CSS, JavaScript ou Python reliés sont pris en compte. Chaque leçon et projet a son espace, enregistré dans la table `espaces` (relance `backend/sql/schema.sql`).
 - Le décompte de 2 h démarre au premier clic dans l'éditeur. « Annuler » le remet à zéro (le code est conservé). À la fin des 2 h, l'éditeur est verrouillé. Le collage est bloqué dans le navigateur.
 - L'atelier carte et le portfolio s'ouvrent après 15 jours validés, le projet application après 30 (`PREREQUIS` dans `backend/src/server.js`).
 - Chaque leçon et chaque projet validés donnent un badge. Un niveau s'ouvre à 80 % des badges des leçons précédentes, ou par paiement.

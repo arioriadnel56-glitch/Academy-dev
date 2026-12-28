@@ -4,7 +4,7 @@
   "scripts": {
     "start": "node -r dotenv/config src/server.js",
     "db": "psql \"$DATABASE_URL\" -f sql/schema.sql",
-    "test": "node test/verifier-cours.js && node test/verifier-correction.js"
+    "test": "node test/verifier-cours.js && node test/verifier-correction.js && node test/verifier-terminal.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

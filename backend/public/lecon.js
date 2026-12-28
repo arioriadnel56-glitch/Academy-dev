@@ -8,14 +8,14 @@ function ligneCritere(c, corriger) {
   const li = document.createElement('li');
   li.className = c.ok ? 'ok' : 'ko';
   li.innerHTML = `<i aria-hidden="true">${c.ok ? '✓' : '✗'}</i><div><b>${esc(c.titre)}</b>${c.ok ? '' : `
-    ${c.ligne ? `<p class="petit doux">Ligne ${c.ligne}</p>` : ''}
+    ${c.ligne ? `<p class="petit doux">${esc(c.ou || 'Ligne ' + c.ligne)}</p>` : ''}
     ${c.avant !== undefined && c.avant.trim() ? `<p class="petit">Ton code</p><pre class="ex avant">${esc(c.avant)}</pre>` : ''}
     ${c.apres ? `<p class="petit">Correction proposée</p><pre class="ex apres">${esc(c.apres)}</pre>` : ''}
     ${c.conseil ? `<p class="petit">${esc(c.conseil)}</p>` : ''}
     ${c.forme ? `<p class="petit">La forme à suivre, à adapter</p><pre class="ex apres">${esc(c.forme)}</pre>` : ''}
     ${corriger && c.ligne ? '<button type="button" class="sec">Corriger cette ligne</button>' : ''}`}</div>`;
   const b = li.querySelector('button');
-  if (b) b.onclick = () => corriger(c.ligne);
+  if (b) b.onclick = () => corriger(c.ligne, c.fichier);
   return li;
 }
 
@@ -67,8 +67,7 @@ async function cours(n, id) {
   const etape = d.etape;
   const ouvert = i => i === 0 || (i === 1 && etape.quiz) || (i === 2 && etape.pratique);
   const brouillon = `jour${d.day}`;
-  const codeActuel = () => store.get(`draft:${S.user.id}:${brouillon}`) || d.saved || d.code;
-  let fichiers = [], editeur;
+  let editeur;
 
   app.innerHTML = `
   <header class="tete">
@@ -177,7 +176,7 @@ async function cours(n, id) {
     <div class="pratique">
       <aside class="consigne">
         <section class="bloc"><h3>Ta mission</h3>${md(d.exercise)}${d.checks ? `<p class="petit doux">Ton code devra :</p><ul class="objectifs">${d.checks.map(c => `<li>${esc(c[0])}</li>`).join('')}</ul>` : ''}
-          ${d.fichiersRequis ? `<label>Fichiers de ton dossier<input type="file" multiple id="dossier"></label>` : ''}</section>
+          ${d.fichiersRequis ? `<p class="petit doux">Ton dossier doit contenir : ${d.fichiersRequis.map(esc).join(', ')}.</p>` : ''}</section>
         ${pas.length ? '<section class="bloc" id="guide"></section>' : ''}
       </aside>
       <div class="etabli"><div id="editeur"></div>
@@ -195,12 +194,12 @@ async function cours(n, id) {
       if (plus) plus.onclick = () => { k++; store.set(cleEtapes, k); guide(); };
     };
     guide();
-    editeur = studio($('#editeur'), { code: d.saved || d.code, draftKey: brouillon, lang: d.lang, donnees: d.donnees });
-    const dossier = $('#dossier');
-    if (dossier) dossier.onchange = () => { fichiers = [...dossier.files].map(f => f.name); };
+    editeur = studio($('#editeur'), { code: d.saved || d.code, draftKey: brouillon, lang: d.lang, donnees: d.donnees, onValider: () => $('#fini')?.click() });
     $('#fini').onclick = async () => {
       try {
-        await api(`days/${d.day}/pratique`, { code: editeur.value });
+        const code = editeur.value;
+        if (!code) return toast(`Crée d’abord un fichier ${Fichiers.ENTREES[d.lang]}.`, true);
+        await api(`days/${d.day}/pratique`, { code });
         etape.pratique = true;
         aller(2);
       } catch (e) { fail(e); }
@@ -216,19 +215,21 @@ async function cours(n, id) {
         <p class="doux">La vérification est automatique et t’indique quoi corriger.</p></div></div>
       <p class="actions"><button type="button" id="valider" class="grand-bouton">Valider mon code</button></p>
     </div>`;
-    const corriger = ligne => { aller(1); editeur.allerLigne(ligne); };
+    const corriger = (ligne, fichier) => { aller(1); editeur.allerLigne(ligne, fichier); };
     const bouton = $('#valider'), actions = $('.actions'), zone = $('#resultat');
     bouton.onclick = async () => {
       bouton.disabled = true;
-      const code = codeActuel();
       zone.innerHTML = '<div class="analyse"><div class="rotation"></div><h2>Analyse de ton code…</h2></div>';
       try {
+        const espace = await chargerEspace(brouillon, d.saved || d.code, d.lang);
+        const build = Fichiers.construire(espace, d.lang, espace.actif || '');
+        if (!build) throw new Error(`Aucun fichier ${Fichiers.ENTREES[d.lang]} dans ton espace.`);
         let rapport, execution;
-        if (d.lang === 'python' || d.lang === 'sql') execution = await executerHorsPage(d.lang, code, d.donnees);
+        if (d.lang === 'python' || d.lang === 'sql') execution = await executerHorsPage(d.lang, build.source, d.donnees, { fichiers: build.tous, chemin: build.chemin });
         if (execution?.err && !execution.indisponible) {
           rapport = { ok: false, criteres: [{ titre: 'Ton code s’arrête sur une erreur', ok: false, conseil: erreurCourte(execution) }] };
         } else {
-          rapport = await api(`days/${d.day}`, { code, fichiers });
+          rapport = situer(await api(`days/${d.day}`, { code: build.code, fichiers: build.fichiers }), build);
           if (execution && !execution.indisponible) {
             rapport.criteres.unshift({ titre: 'Le code s’exécute sans erreur', ok: true });
             rapport.sortie = execution.out ? execution.out.split('\n') : [];

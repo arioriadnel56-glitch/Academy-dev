@@ -295,7 +295,7 @@ app.post('/api/days/:day', jourOuvert(async (req, res, d, st, etape) => {
   const dossier = DOSSIERS[d.day];
   if (dossier) {
     const ok = dossier.every(f => [].concat(req.body.fichiers || []).includes(f));
-    rapport.criteres.push({ titre: 'Les fichiers de ton dossier : ' + dossier.join(', '), ok, ...(!ok && { conseil: 'Dans la pratique, ajoute les trois fichiers avec « Fichiers de ton dossier ».' }) });
+    rapport.criteres.push({ titre: 'Les fichiers de ton dossier : ' + dossier.join(', '), ok, ...(!ok && { conseil: 'Dans la pratique, crée ces fichiers dans le même dossier (bouton « Nouveau fichier » ou commande touch).' }) });
     rapport.ok = rapport.ok && ok;
   }
   if (rapport.ok) {
@@ -303,6 +303,24 @@ app.post('/api/days/:day', jourOuvert(async (req, res, d, st, etape) => {
     await certify(req.user.id);
   }
   res.json(rapport);
+}));
+
+/* ---------- espaces de travail : les dossiers et fichiers de chaque exercice ---------- */
+const CLE_ESPACE = /^(jour([1-9]|[1-8]\d|90)|carte|projet-(portfolio|application))$/;
+app.get('/api/espaces/:cle', auth(async (req, res) => {
+  if (!CLE_ESPACE.test(req.params.cle)) return bad(res, 'Espace inconnu.', 404);
+  const [e] = await q('SELECT contenu,maj FROM espaces WHERE user_id=$1 AND cle=$2', [req.user.id, req.params.cle]);
+  res.json(e || { contenu: null });
+}));
+app.post('/api/espaces/:cle', auth(async (req, res) => {
+  if (!CLE_ESPACE.test(req.params.cle)) return bad(res, 'Espace inconnu.', 404);
+  const contenu = String(req.body.contenu || '');
+  let e;
+  try { e = JSON.parse(contenu); } catch { /* refusé juste après */ }
+  if (contenu.length > 200000 || !e?.f || !Array.isArray(e.d)) return bad(res, 'Espace illisible ou trop gros.');
+  const [{ maj }] = await q(`INSERT INTO espaces(user_id,cle,contenu) VALUES($1,$2,$3)
+    ON CONFLICT(user_id,cle) DO UPDATE SET contenu=$3, maj=now() RETURNING maj`, [req.user.id, req.params.cle, contenu]);
+  res.json({ maj });
 }));
 
 /* ---------- projets : validés automatiquement ---------- */

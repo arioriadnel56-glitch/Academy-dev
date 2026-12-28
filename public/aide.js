@@ -48,7 +48,7 @@ const bouton = document.createElement('button');
 bouton.type = 'button'; bouton.className = 'dico'; bouton.textContent = 'Dictionnaire';
 bouton.onclick = () => ouvrir();
 document.body.append(boite);
-document.getElementById('outils').append(bouton);
+document.getElementById('menu').before(bouton);
 
 const voix = window.speechSynthesis;
 let lecture;
@@ -112,3 +112,67 @@ new MutationObserver(() => {
 function cacher() { bouton.hidden = !!document.querySelector('#app .entree'); }
 new MutationObserver(cacher).observe(document.getElementById('app'), { childList: true, subtree: true });
 cacher();
+
+// Les étapes cochées sont gardées sur l'appareil.
+const cle = () => `pas-${S?.user?.id}-${document.querySelector('#app h1')?.textContent}`;
+const cases = () => [...document.querySelectorAll('.pas input')];
+document.getElementById('app').addEventListener('change', e => {
+  if (e.target.closest('.pas')) try { localStorage.setItem(cle(), JSON.stringify(cases().map(c => c.checked))); } catch {}
+});
+new MutationObserver(() => {
+  const liste = document.querySelector('.pas:not([data-lu])');
+  if (!liste) return;
+  liste.dataset.lu = 1;
+  try { const vu = JSON.parse(localStorage.getItem(cle()) || '[]'); cases().forEach((c, i) => { c.checked = !!vu[i]; }); } catch {}
+}).observe(document.getElementById('app'), { childList: true, subtree: true });
+
+// Petit écran : un bouton « Menu » montre toutes les pages.
+const menuEl = document.getElementById('menu');
+const burger = document.createElement('button');
+burger.type = 'button'; burger.id = 'burger'; burger.textContent = '☰ Menu';
+const basculer = ouvert => { menuEl.classList.toggle('ouvert', ouvert); burger.setAttribute('aria-expanded', ouvert); };
+burger.onclick = () => basculer(!menuEl.classList.contains('ouvert'));
+menuEl.before(burger);
+menuEl.addEventListener('click', () => basculer(false));
+addEventListener('hashchange', () => basculer(false));
+const afficher = () => { burger.hidden = !menuEl.children.length; };
+new MutationObserver(afficher).observe(menuEl, { childList: true });
+afficher();
+
+// Chrono de 2 h, résumé à garder et fichiers du dossier.
+let fichiers = [], minuteur;
+const apiBase = api;
+api = (u, b) => apiBase(u, b && u.startsWith('days/') ? { ...b, fichiers } : b);
+function resume(titre) {
+  const t = [titre, '', ...[...document.querySelectorAll('.cours > section')].filter(s => s.querySelector('h2') && !s.querySelector('form'))
+    .map(s => '■ ' + s.querySelector('h2').textContent + '\n' + [...s.querySelectorAll(':scope p, :scope li')].slice(0, 4).map(p => '- ' + p.textContent.trim()).join('\n') + '\n')].join('\n');
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([t], { type: 'text/plain' })), download: 'resume.txt' });
+  a.click();
+}
+new MutationObserver(async () => {
+  const cours = document.querySelector('.cours:not([data-plus])');
+  if (!cours) return;
+  cours.dataset.plus = 1;
+  const titre = document.querySelector('#app h1').textContent, zone = document.createElement('div');
+  zone.innerHTML = '<p class="avis" id="chrono"></p><button type="button" class="sec">Garder le résumé</button>';
+  zone.querySelector('button').onclick = () => resume(titre);
+  if (/^#cours\/3$/.test(location.hash)) {
+    zone.insertAdjacentHTML('beforeend', '<label>Fichiers de ton dossier<input type="file" multiple></label>');
+    zone.querySelector('input').onchange = e => { fichiers = [...e.target.files].map(f => f.name); };
+  }
+  cours.prepend(zone);
+  const bouton = document.createElement('button');
+  bouton.type = 'button'; bouton.id = 'pause';
+  zone.querySelector('#chrono').after(bouton);
+  let etat, fin;
+  const tic = () => {
+    const sec = etat.pause ? etat.reste : Math.max(0, Math.round((fin - Date.now()) / 1000));
+    zone.querySelector('#chrono').textContent = sec ? `⏱ ${etat.pause ? 'En pause' : 'Temps restant'} : ${new Date(sec * 1000).toISOString().slice(11, 19)}` : 'Temps écoulé. À demain !';
+    bouton.textContent = etat.pause ? '▶ Reprendre' : '⏸ Pause';
+    bouton.hidden = !sec;
+  };
+  const maj = async action => { etat = await apiBase('chrono', action && { action }); fin = Date.now() + etat.reste * 1000; tic(); };
+  bouton.onclick = () => maj(etat.pause ? 'reprendre' : 'pause');
+  await maj();
+  minuteur = setInterval(tic, 1000);
+}).observe(document.getElementById('app'), { childList: true, subtree: true });
