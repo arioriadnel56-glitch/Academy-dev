@@ -118,11 +118,11 @@ async function cours(n, id) {
           ${p === 0 ? `<div class="avis"><b>À la fin de cette leçon :</b> ${esc(d.goal)}</div>` : ''}
           ${quiz ? `<section class="bloc"><h2>Vérifie que tu as compris</h2>
               <form id="quiz">
-                ${d.questions.map(([question, choices], i) => `<fieldset class="question"><legend>${i + 1}. ${esc(question)}</legend>${choices.map((c, j) => `<label><input type="radio" name="q${i}" value="${j}" required>${esc(c)}</label>`).join('')}</fieldset>`).join('')}
+                ${d.questions.map(([question, choices], i) => `<fieldset class="question ${etape.quiz ? 'ok' : ''}" ${etape.quiz ? 'disabled' : ''}><legend>${i + 1}. ${esc(question)}</legend>${choices.map((c, j) => `<label><input type="radio" name="q${i}" value="${j}" ${etape.quiz && d.bonnes?.[i] === j ? 'checked' : ''} required>${esc(c)}</label>`).join('')}</fieldset>`).join('')}
                 <p class="avis ko" hidden></p>
                 ${etape.quiz ? '' : '<button>Vérifier mes réponses</button>'}
               </form>
-              ${etape.quiz ? `<div class="avis ok">Cours terminé, quiz réussi.</div><p class="rangee"><button type="button" data-pratique>Passer à la pratique →</button>${d.detailed ? '<button type="button" class="sec" data-resume>Garder le résumé</button>' : ''}</p>` : ''}
+              ${etape.quiz ? `<div class="avis ok">${d.done ? 'Jour déjà validé' : 'Cours terminé, quiz réussi'}. Les bonnes réponses sont cochées.</div><p class="rangee"><button type="button" data-pratique>Passer à la pratique →</button>${d.detailed ? '<button type="button" class="sec" data-resume>Garder le résumé</button>' : ''}</p>` : ''}
             </section>`
             : `<section class="bloc"><h2>${esc(parties[p].titre)}</h2>${parties[p].html}</section>
             <p class="rangee fin">${p > 0 ? '<button type="button" class="sec" data-avant>← Précédent</button>' : ''}<button type="button" data-apres>${p < etape.lu || etape.quiz ? 'Suivant →' : 'J’ai compris, continuer →'}</button></p>`}
@@ -139,6 +139,8 @@ async function cours(n, id) {
         } catch (e) { apres.disabled = false; fail(e); }
       };
       const form = $('#quiz', scene);
+      // Une réponse modifiée n'est plus vérifiée : elle perd sa couleur verte ou rouge.
+      if (form) form.onchange = e => { e.target.closest('fieldset').className = 'question'; };
       if (form) form.onsubmit = async e => {
         e.preventDefault();
         const answers = d.questions.map((_, i) => Number($(`[name=q${i}]:checked`, form)?.value ?? -1));
@@ -147,11 +149,12 @@ async function cours(n, id) {
           $$('fieldset', form).forEach((f, i) => { f.className = 'question ' + (r.faux.includes(i) ? 'ko' : 'ok'); });
           if (!r.ok) {
             const avis = $('.avis', form);
-            avis.textContent = `${r.faux.length} réponse(s) à revoir, entourée(s) en rouge. Relis le cours avec le sommaire, puis réessaie.`;
+            avis.textContent = `Quiz non validé : ${r.faux.length} réponse(s) fausse(s), en rouge. La pratique reste verrouillée. Relis le cours avec le sommaire, puis réessaie.`;
             avis.hidden = false;
             return;
           }
           etape.quiz = true;
+          d.bonnes = answers;
           aller(0);
           p = parties.length; dessiner();
         } catch (err) { fail(err); }

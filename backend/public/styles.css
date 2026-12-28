@@ -158,9 +158,13 @@ dialog.fenetre{width:min(94vw,720px)}dialog.fenetre form{text-align:center;margi
 .question{border:0;padding:0;margin:0 0 20px}
 .question legend{font-weight:600;margin-bottom:8px;padding:0}
 .question label{display:flex;gap:10px;align-items:center;font-weight:400;border:1px solid var(--ligne);border-radius:12px;padding:10px 12px;margin-bottom:6px;cursor:pointer;background:var(--carte)}
-.question label:has(:checked){border-color:var(--vert);background:var(--vert-fond)}
+/* Cochée mais pas encore vérifiée : violet. Le vert et le rouge sont réservés au résultat. */
+.question label:has(:checked){border-color:var(--violet);background:var(--violet-fond)}
+.question.ok label:has(:checked){border-color:var(--vert);background:var(--vert-fond)}
 .question.ko label:has(:checked){border-color:var(--rouge);background:var(--rouge-fond)}
 .question.ko legend{color:var(--rouge)}
+.question input{accent-color:var(--violet)}.question.ok input{accent-color:var(--vert)}.question.ko input{accent-color:var(--rouge)}
+.question:disabled label{cursor:default}
 
 /* ---------- pratique ---------- */
 .pratique{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:18px;align-items:start}
