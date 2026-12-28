@@ -124,12 +124,12 @@ function coursFrameworks() {
     const shown = groupFilter === 'all' ? FRAMEWORKS_LIST : FRAMEWORKS_LIST.filter(f => f.group === groupFilter);
 
     app.innerHTML = `
+      ${Dico.enTeteSection('frameworks')}
       <header class="tete">
         <div>
-          <h1>Cours : Passer aux Frameworks</h1>
+          <h2>Cours : Passer aux Frameworks</h2>
           <p class="doux">Comprendre ce qu’est un framework, savoir quand y aller, choisir le bon outil et démarrer un vrai projet de bout en bout.</p>
         </div>
-        <a class="btn sec" href="#dictionnaire">Ouvrir le Developer Dictionary →</a>
       </header>
 
       <div class="avis">

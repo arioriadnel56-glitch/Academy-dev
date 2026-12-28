@@ -6,9 +6,10 @@
 
 /* ---------- onglets internes ---------- */
 .dico-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;padding:4px;background:var(--carte);border:1px solid var(--ligne);border-radius:16px;width:fit-content;max-width:100%}
-.dico-tabs button{min-height:36px;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--doux);font:500 14px var(--texte-police)}
-.dico-tabs button:hover:not(:disabled){color:var(--texte);background:#ffffff0a}
-.dico-tabs button[aria-selected=true]{background:var(--carte2);color:var(--vert);box-shadow:inset 0 0 0 1px #2ee88f44}
+.dico-tabs a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:12px;color:var(--doux);font:500 14px var(--texte-police);text-decoration:none;white-space:nowrap}
+.dico-tabs a:hover{color:var(--texte);background:#ffffff0a}
+.dico-tabs a[aria-current]{background:var(--carte2);color:var(--vert);box-shadow:inset 0 0 0 1px #2ee88f44}
+.dico-jour{border-color:#2ee88f44;background:linear-gradient(155deg,#12221b,#151918)}
 .dico-tabs .pill-count{font:600 11px var(--mono);background:var(--orange);color:#140900;padding:1px 6px;border-radius:99px;margin-left:4px}
 
 /* ---------- badges niveaux & statuts ---------- */
@@ -111,16 +112,11 @@
 .dico-quick-item small{display:block;color:var(--doux);font-size:12.5px}
 
 /* ---------- Vocabulary to Master (intégré dans les leçons) ---------- */
-.vtm-box{margin-top:18px;border:1px solid #2ee88f33;border-radius:18px;padding:16px 18px;background:linear-gradient(160deg,#12201a,#141817)}
-.vtm-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
-.vtm-head h3{margin:0;font:600 14px var(--mono);color:var(--vert);letter-spacing:.04em;text-transform:uppercase}
 .vtm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px}
 .vtm-item{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border-radius:12px;background:#0f1412;border:1px solid var(--ligne);text-align:left;color:var(--texte);cursor:pointer;min-height:0;align-items:stretch}
 .vtm-item:hover{border-color:#2ee88f66}
 .vtm-item b{font:600 13.5px var(--mono);color:var(--vert)}
 .vtm-item small{color:var(--doux);font-size:12px;line-height:1.3}
-.mot{border-bottom:1.5px dashed #2ee88fb3;cursor:pointer;color:inherit;border-radius:2px;padding:0 1px}
-.mot:hover{background:#2ee88f1c;color:var(--vert)}
 
 /* ---------- parcours & révisions ---------- */
 .path-card{background:var(--carte);border:1px solid var(--ligne);border-radius:16px;padding:16px;margin-bottom:12px}
@@ -175,6 +171,6 @@
   .admin-form-grid{grid-template-columns:minmax(0,1fr)}
   .dico-drawer{top:auto;left:0;right:0;bottom:0;width:100%;max-height:88vh;border-left:0;border-top:1px solid var(--ligne);border-radius:20px 20px 0 0;animation:drawerUp .2s ease}
   @keyframes drawerUp{from{transform:translateY(32px);opacity:.7}}
-  .dico-tabs{width:100%;overflow-x:auto;flex-wrap:nowrap}
-  .dico-tabs button{white-space:nowrap}
+  .dico-tabs{width:100%}
+  .dico-tabs a{flex:1 1 auto;justify-content:center;padding:0 10px}
 }

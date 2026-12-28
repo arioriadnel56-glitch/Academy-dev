@@ -52,6 +52,31 @@ const Dico = (() => {
     return r;
   }
 
+  /* ==================== RUBRIQUES DE LA SECTION ==================== */
+  // Tout ce qui touche au dictionnaire vit dans cette section, et seulement ici.
+  const ONGLETS = [
+    ['explorer', 'Explorer', '#dictionnaire'],
+    ['lecons', 'Mes leçons', '#dictionnaire/lecons'],
+    ['parcours', 'Parcours', '#dictionnaire/parcours'],
+    ['revisions', 'Révisions', '#dictionnaire/revisions'],
+    ['favoris', 'Favoris', '#dictionnaire/favoris'],
+    ['frameworks', 'Frameworks', '#frameworks'],
+    ['communication', 'Communication', '#communication'],
+  ];
+  const enTeteSection = actif => {
+    const dues = metaCache?.stats?.a_reviser;
+    return `
+      <header class="tete">
+        <div>
+          <h1>Developer Dictionary</h1>
+          <p class="doux">Vocabulaire professionnel et culture technologique · suivi indépendant du compteur pratique.</p>
+        </div>
+      </header>
+      <nav class="dico-tabs" aria-label="Rubriques du dictionnaire">
+        ${ONGLETS.map(([id, nom, lien]) => `<a href="${lien}" data-tab="${id}" ${id === actif ? 'aria-current="page"' : ''}>${nom}${id === 'revisions' && dues ? `<span class="pill-count">${dues}</span>` : ''}</a>`).join('')}
+      </nav>`;
+  };
+
   /* ==================== FICHE TECHNIQUE COMPLÈTE (A–J) ==================== */
   function renderSheetHTML(data, { compact = false } = {}) {
     const { term: t, progress: p = {}, related = [], evaluations = [] } = data;
@@ -258,7 +283,6 @@ const Dico = (() => {
             dailyCache = null;
             onUpdated?.();
             refreshDailyWidgets();
-            if (typeof window.refreshLessonVocab === 'function') window.refreshLessonVocab();
           },
         });
       } catch (e) {
@@ -307,6 +331,9 @@ const Dico = (() => {
     await showList(input.value);
   }
 
+  // Le tiroir ne doit jamais rester ouvert sur une autre page (bouton retour du téléphone).
+  addEventListener('hashchange', closeDrawer);
+
   /* ==================== VUE PRINCIPALE : #dictionnaire ==================== */
   async function viewDictionnaire(arg) {
     app.innerHTML = '<p class="doux">Chargement du Developer Dictionary…</p>';
@@ -317,7 +344,8 @@ const Dico = (() => {
     }
 
     const st = {
-      tab: arg === 'revisions' ? 'revisions' : arg === 'parcours' ? 'parcours' : arg === 'favoris' ? 'favoris' : 'explorer',
+      tab: ['lecons', 'parcours', 'revisions', 'favoris'].includes(arg) ? arg : 'explorer',
+      jour: S.suite?.day || 90,
       q: '',
       category: '',
       level: '',
@@ -326,33 +354,19 @@ const Dico = (() => {
       favorite: false,
       offset: 0,
       limit: 24,
-      selectedSlug: arg && !['revisions', 'parcours', 'favoris', 'explorer'].includes(arg) ? arg : null,
+      selectedSlug: arg && !['lecons', 'revisions', 'parcours', 'favoris', 'explorer'].includes(arg) ? arg : null,
     };
 
     const drawShell = () => {
-      const s = meta.stats;
-      app.innerHTML = `
-        <header class="tete">
-          <div>
-            <h1>Developer Dictionary</h1>
-            <p class="doux">Vocabulaire professionnel, culture technologique et révision espacée · suivi indépendant du compteur pratique.</p>
-          </div>
-          <div class="rangee">
-            <a class="btn sec" href="#frameworks">Cours Frameworks</a>
-            <a class="btn sec" href="#communication">Developer Communication →</a>
-          </div>
-        </header>
-        <div class="dico-tabs" role="tablist">
-          <button type="button" role="tab" data-tab="explorer" aria-selected="${st.tab === 'explorer'}">Explorer</button>
-          <button type="button" role="tab" data-tab="parcours" aria-selected="${st.tab === 'parcours'}">Parcours</button>
-          <button type="button" role="tab" data-tab="revisions" aria-selected="${st.tab === 'revisions'}">Révisions & Suivi${s.a_reviser ? `<span class="pill-count">${s.a_reviser}</span>` : ''}</button>
-          <button type="button" role="tab" data-tab="favoris" aria-selected="${st.tab === 'favoris'}">Favoris & Historique</button>
-        </div>
-        <div id="dico-zone"></div>`;
-      $$('[data-tab]').forEach(b => {
-        b.onclick = () => {
-          st.tab = b.dataset.tab;
+      app.innerHTML = `${enTeteSection(st.tab)}<div id="dico-zone"></div>`;
+      $$('.dico-tabs a[data-tab]').forEach(lien => {
+        // Frameworks et Communication sont des pages : le lien suit son cours.
+        if (['frameworks', 'communication'].includes(lien.dataset.tab)) return;
+        lien.onclick = e => {
+          e.preventDefault();
+          st.tab = lien.dataset.tab;
           st.selectedSlug = null;
+          history.replaceState(null, '', lien.getAttribute('href'));
           drawShell();
           drawTab();
         };
@@ -364,6 +378,7 @@ const Dico = (() => {
       if (!zone) return;
       if (st.selectedSlug) return drawTermDetail(zone, st.selectedSlug);
       if (st.tab === 'explorer') return drawExplorer(zone);
+      if (st.tab === 'lecons') return drawLessons(zone);
       if (st.tab === 'parcours') return drawPaths(zone);
       if (st.tab === 'revisions') return drawRevisions(zone);
       return drawFavHistory(zone);
@@ -389,22 +404,50 @@ const Dico = (() => {
       }
     };
 
+    const drawLessons = async zone => {
+      const actuel = S.suite?.day || 90;
+      const titre = n => S.days.find(d => d.day === n)?.title || '';
+      zone.innerHTML = `<section class="bloc">
+        <h2>Le vocabulaire de tes leçons</h2>
+        <p class="doux petit">Les notions à maîtriser pour chaque jour. Une notion devient « Maîtrisée » seulement après une vérification réussie.</p>
+        <label>Jour de formation
+          <select id="djour">${Array.from({ length: actuel }, (_, i) => actuel - i).map(n => `<option value="${n}" ${n === st.jour ? 'selected' : ''}>Jour ${n} · ${esc(titre(n))}</option>`).join('')}</select>
+        </label>
+        <div id="dlecon"></div>
+      </section>`;
+
+      const liste = async () => {
+        const bloc = $('#dlecon', zone);
+        bloc.innerHTML = '<p class="doux">Chargement…</p>';
+        const jour = st.jour;
+        try {
+          const { terms } = await api(`vocab/lesson/${jour}`);
+          if (!bloc.isConnected || jour !== st.jour) return;
+          if (!terms.length) {
+            bloc.innerHTML = '<div class="avis">Aucune notion particulière pour ce jour. Choisis un autre jour, ou cherche un mot dans « Explorer ».</div>';
+            return;
+          }
+          const maitrisees = terms.filter(t => t.user_status === 'maitrise').length;
+          bloc.innerHTML = `<p class="doux petit">${maitrisees} sur ${terms.length} maîtrisée${maitrisees > 1 ? 's' : ''}</p>
+            <div class="vtm-grid">${terms.map(t => `<button type="button" class="vtm-item" data-open="${esc(t.slug)}">
+              <b>${esc(t.term)}</b>
+              <small>${esc(t.translation_fr)}</small>
+              <span class="rangee" style="gap:5px;margin-top:2px">${badgeStatut(t.user_status)}${badgeNiveau(t.level)}</span>
+            </button>`).join('')}</div>`;
+          $$('[data-open]', bloc).forEach(b => { b.onclick = () => { st.selectedSlug = b.dataset.open; drawTab(); scrollTo(0, 0); }; });
+        } catch (e) {
+          bloc.innerHTML = `<div class="avis ko">${esc(e.message)}</div>`;
+        }
+      };
+      $('#djour', zone).onchange = e => { st.jour = Number(e.target.value); liste(); };
+      await liste();
+    };
+
     const drawExplorer = async zone => {
       const s = meta.stats;
       const daily = await loadDaily(false).catch(() => null);
       zone.innerHTML = `
-        ${daily?.daily_term ? `<div class="bloc" style="border-color:${daily.practical.done || daily.today.goal_done ? '#2ee88f55' : 'var(--ligne)'};background:linear-gradient(150deg,#12221b,#151918);margin-bottom:16px">
-          <div class="rangee" style="justify-content:space-between;align-items:center">
-            <div>
-              <span class="niv niv-debutant">Notion du jour · ${esc(daily.date)}</span>
-              ${daily.streak_days ? ` <span class="vstat vstat-en_cours">Série : ${daily.streak_days} j</span>` : ''}
-              ${daily.today.goal_done ? ' <span class="vstat vstat-maitrise">✓ Objectif validé</span>' : ''}
-              <h3 style="margin:8px 0 2px;font:600 18px var(--mono);color:var(--vert)">${esc(daily.daily_term.term)} <small class="doux" style="font-family:var(--texte-police);font-weight:400">· ${esc(daily.daily_term.translation_fr)}</small></h3>
-              <p class="doux petit" style="margin:0">${esc(daily.daily_term.definition)}</p>
-            </div>
-            <button type="button" id="d-open-daily">${daily.today.goal_done ? 'Revoir la fiche' : 'Apprendre & valider →'}</button>
-          </div>
-        </div>` : ''}
+        ${daily?.daily_term ? `<section class="bloc dico-jour" id="cma-daily-card">${renderDailyCardHTML(daily)}</section>` : ''}
         <div class="dico-kpis">
           <div class="dico-kpi"><span>Notions disponibles</span><b>${s.total_published}</b></div>
           <div class="dico-kpi"><span>Découvertes</span><b>${s.decouvert + s.en_cours + s.maitrise}</b></div>
@@ -529,8 +572,8 @@ const Dico = (() => {
       $$('[data-lvl-chip]', zone).forEach(b => { b.onclick = () => { st.level = st.level === b.dataset.lvlChip ? '' : b.dataset.lvlChip; st.offset = 0; drawExplorer(zone); }; });
       const reset = $('#dreset', zone);
       if (reset) reset.onclick = () => { Object.assign(st, { q: '', category: '', level: '', track: '', favorite: false, offset: 0 }); drawExplorer(zone); };
-      const dailyBtn = $('#d-open-daily', zone);
-      if (dailyBtn && daily?.daily_term) dailyBtn.onclick = () => openDrawer(daily.daily_term.slug, { source: 'review' });
+      const carteJour = $('#cma-daily-card', zone);
+      if (carteJour) bindDailyCardEvents(carteJour);
       $$('[data-cat-pick]', zone).forEach(b => { b.onclick = () => { st.category = b.dataset.catPick; st.offset = 0; drawExplorer(zone); scrollTo(0, 0); }; });
       $$('[data-open]', zone).forEach(b => { b.onclick = () => { st.selectedSlug = b.dataset.open; drawTab(); scrollTo(0, 0); }; });
 
@@ -678,12 +721,12 @@ const Dico = (() => {
       if (current) selectedSlug = current.slug;
 
       app.innerHTML = `
+        ${enTeteSection('communication')}
         <header class="tete">
           <div>
-            <h1>Developer Communication</h1>
+            <h2>Developer Communication</h2>
             <p class="doux">Apprends à expliquer, comparer, défendre une architecture et résoudre un incident avec un vocabulaire professionnel exact.</p>
           </div>
-          <a class="btn sec" href="#dictionnaire">← Developer Dictionary</a>
         </header>
 
         <div class="comm-banner">
@@ -1026,11 +1069,11 @@ const Dico = (() => {
     }
   }
 
-  function renderDailyCardHTML(d, { afterTwoHours = false } = {}) {
+  function renderDailyCardHTML(d) {
     const t = d.daily_term;
     if (!t) return '';
     const doneToday = d.today.goal_done;
-    const isFreeNow = afterTwoHours || d.practical.done;
+    const isFreeNow = d.practical.done;
     const intro = doneToday
       ? 'Objectif culture tech validé pour aujourd’hui. Continue sur ta lancée ou profite des bonus ci-dessous (hors compteur pratique).'
       : isFreeNow
@@ -1038,8 +1081,8 @@ const Dico = (() => {
         : 'Chaque jour, prends 5 minutes (en pause ou après tes 2 h) pour maîtriser une notion du métier grâce au dictionnaire.';
 
     return `
-      <div class="rangee" style="justify-content:space-between;align-items:flex-start;gap:12px">
-        <div style="min-width:0;flex:1">
+      <div class="rangee" style="flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
+        <div style="min-width:0;flex:1 1 320px">
           <div class="rangee" style="gap:6px;margin-bottom:6px">
             <span class="niv niv-debutant">Notion du jour</span>
             ${isFreeNow ? '<span class="vstat vstat-maitrise">Session libre · après tes 2 h</span>' : '<span class="vstat vstat-decouvert">Rituel 5 min</span>'}
@@ -1056,10 +1099,9 @@ const Dico = (() => {
           </div>
           ${(d.bonus_terms || []).length ? `<p class="doux petit" style="margin:0"><b>Bonus libre (verbe / acronyme / framework) :</b> ${d.bonus_terms.map(b => `<button type="button" class="rel-chip" data-daily-pick="${esc(b.slug)}">${esc(b.term)}</button>`).join(' ')}</p>` : ''}
         </div>
-        <div style="display:flex;flex-direction:column;gap:8px;min-width:190px">
+        <div style="display:flex;flex-direction:column;gap:8px;flex:1 1 190px;max-width:320px">
           <button type="button" data-daily-pick="${esc(t.slug)}">${doneToday ? 'Revoir la notion' : 'Apprendre & valider →'}</button>
           <a class="btn sec" href="#dictionnaire/revisions" style="min-height:36px;font-size:13px">Défi 5 min (révisions)</a>
-          <a class="btn sec" href="#frameworks" style="min-height:36px;font-size:13px">Cours Frameworks</a>
         </div>
       </div>`;
   }
@@ -1070,68 +1112,15 @@ const Dico = (() => {
     });
   }
 
-  async function injectDashboardDaily() {
-    if (!token || location.hash && location.hash !== '#tableau') return;
-    const flux = document.querySelector('#app .flux');
-    if (!flux || document.getElementById('cma-daily-card')) return;
-    const card = document.createElement('section');
-    card.id = 'cma-daily-card';
-    card.className = 'bloc';
-    card.style.cssText = 'border-color:#2ee88f44;background:linear-gradient(155deg,#12221b,#151918)';
-    card.innerHTML = '<p class="doux petit" style="margin:0">Chargement de ta notion du jour…</p>';
-    flux.after(card);
-
+  // Met à jour la carte du jour après une vérification faite dans le tiroir.
+  async function refreshDailyWidgets() {
+    const carte = document.getElementById('cma-daily-card');
+    if (!carte) return;
     const d = await loadDaily(true);
-    if (!card.isConnected) return;
-    if (!d?.daily_term) { card.remove(); return; }
-    card.innerHTML = renderDailyCardHTML(d, { afterTwoHours: d.practical.done });
-    bindDailyCardEvents(card);
+    if (!carte.isConnected || !d?.daily_term) return;
+    carte.innerHTML = renderDailyCardHTML(d);
+    bindDailyCardEvents(carte);
   }
-
-  async function injectPostTwoHoursBanner(timerBar) {
-    if (!token || document.getElementById('cma-post2h-card')) return;
-    if (sessionStorage.getItem('cma_post2h_hide') === '1') return;
-    const box = document.createElement('section');
-    box.id = 'cma-post2h-card';
-    box.className = 'bloc';
-    box.style.cssText = 'border-color:#2ee88f66;background:linear-gradient(155deg,#10251c,#141a18);margin-bottom:12px';
-    box.innerHTML = '<p class="doux petit" style="margin:0">Préparation de ta session libre dans le dictionnaire…</p>';
-    const editeurBox = document.getElementById('editeur');
-    if (editeurBox) editeurBox.before(box);
-    else timerBar.after(box);
-
-    const d = await loadDaily(true);
-    if (!box.isConnected) return;
-    if (!d?.daily_term) { box.remove(); return; }
-    box.innerHTML = renderDailyCardHTML(d, { afterTwoHours: true })
-      + '<p style="text-align:right;margin:8px 0 0"><button type="button" class="sec" data-hide-post2h style="min-height:30px;padding:0 12px;font-size:12px">Masquer pour cette session</button></p>';
-    bindDailyCardEvents(box);
-    $('[data-hide-post2h]', box).onclick = () => {
-      try { sessionStorage.setItem('cma_post2h_hide', '1'); } catch { /* ignore */ }
-      box.remove();
-    };
-  }
-
-  function refreshDailyWidgets() {
-    const dashCard = document.getElementById('cma-daily-card');
-    if (dashCard) { dashCard.remove(); injectDashboardDaily(); }
-    const postCard = document.getElementById('cma-post2h-card');
-    const timerBar = document.querySelector('#editeur [data-etat="fini"]');
-    if (postCard && timerBar) { postCard.remove(); injectPostTwoHoursBanner(timerBar); }
-  }
-
-  const dailyObserver = new MutationObserver(() => {
-    if (!token) return;
-    if (document.querySelector('#app .flux') && !document.getElementById('cma-daily-card')) {
-      injectDashboardDaily();
-    }
-    const finishedBar = document.querySelector('#editeur [data-etat="fini"]');
-    if (finishedBar && !document.getElementById('cma-post2h-card')) {
-      injectPostTwoHoursBanner(finishedBar);
-    }
-  });
-  const appRoot = document.getElementById('app');
-  if (appRoot) dailyObserver.observe(appRoot, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-etat'] });
 
   return {
     loadIndex,
@@ -1141,6 +1130,7 @@ const Dico = (() => {
     viewDictionnaire,
     viewCommunication,
     viewAdminDico,
+    enTeteSection,
     badgeNiveau,
     badgeStatut,
   };

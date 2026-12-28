@@ -1,5 +1,5 @@
 // Réseau d'abord ; le cache sert de secours hors connexion. Les données (/api) ne sont jamais mises en cache.
-const CACHE='cma-v17';
+const CACHE='cma-v18';
 addEventListener('install',()=>skipWaiting());
 addEventListener('activate',e=>e.waitUntil(clients.claim()));
 addEventListener('fetch',e=>{

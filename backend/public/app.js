@@ -491,7 +491,9 @@ async function verification(id) {
 }
 
 /* ---------- navigation ---------- */
-const TABS = { tableau: 'Vue d’ensemble', cours: 'Leçon', dictionnaire: 'Dictionnaire', frameworks: 'Frameworks', communication: 'Communication', atelier: 'Atelier carte', projets: 'Projets', erreurs: 'Erreurs', certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', relecture: 'Relecture', 'admin-dico': 'Gestion Dico' };
+const TABS = { tableau: 'Vue d’ensemble', cours: 'Leçon', atelier: 'Atelier carte', projets: 'Projets', erreurs: 'Erreurs', certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', dictionnaire: 'Dictionnaire', frameworks: 'Frameworks', communication: 'Communication', relecture: 'Relecture', 'admin-dico': 'Gestion Dico' };
+// Pages rangées à l'intérieur d'une section : pas d'entrée propre dans le menu.
+const SOUS_PAGES = { frameworks: 'dictionnaire', communication: 'dictionnaire' };
 const ICONES = {
   tableau: '<path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/>',
   cours: '<path d="M12 6c-2-2-6-2-9-1v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zv14"/>',
@@ -522,20 +524,21 @@ function deconnexion() {
 function coque(view) {
   const jour = S.suite?.day || 90;
   const ADMIN_TABS = ['relecture', 'admin-dico'];
-  const cles = Object.keys(TABS).filter(k => !ADMIN_TABS.includes(k) || S.user.is_admin);
+  const cles = Object.keys(TABS).filter(k => !SOUS_PAGES[k] && (!ADMIN_TABS.includes(k) || S.user.is_admin));
+  const section = SOUS_PAGES[view] || view;
   const verrou = k => (k === 'atelier' && ferme('carte-membre')) || (k === 'projets' && ferme('portfolio'));
-  const lien = (k, nom = TABS[k]) => `<a href="#${k === 'cours' ? 'cours/' + jour : k}" ${k === view ? 'aria-current="page"' : ''}>${icone(k)}<span>${nom}</span>${verrou(k) ? '<em aria-label="verrouillé">🔒</em>' : ''}</a>`;
+  const lien = (k, nom = TABS[k]) => `<a href="#${k === 'cours' ? 'cours/' + jour : k}" ${k === section ? 'aria-current="page"' : ''}>${icone(k)}<span>${nom}</span>${verrou(k) ? '<em aria-label="verrouillé">🔒</em>' : ''}</a>`;
   const sortir = `<button type="button" data-sortir>${icone('sortir')}<span>Se déconnecter</span></button>`;
   const etudiantCles = cles.filter(k => !ADMIN_TABS.includes(k));
   const adminCles = cles.filter(k => ADMIN_TABS.includes(k));
-  menu.innerHTML = etudiantCles.map(k => lien(k)).join('')
+  menu.innerHTML = etudiantCles.map(k => (k === 'dictionnaire' ? '<div class="nav-sep"></div>' : '') + lien(k)).join('')
     + (adminCles.length ? `<div class="nav-sep">Administration</div>` + adminCles.map(k => lien(k)).join('') : '')
     + sortir;
   $('#membre').innerHTML = `<div class="carte-membre"><span>Membre</span><b>${S.done.length}<small> / 90 jours</small></b><p>${esc(S.user.numero)}</p></div>
     <div class="moi">${S.user.photo ? `<img src="${esc(S.user.photo)}" alt="">` : `<i>${esc(S.user.name[0].toUpperCase())}</i>`}<span><b>${esc(S.user.name)}</b><small>${S.badges} badge${S.badges > 1 ? 's' : ''}</small></span></div>`;
-  const bas = ['tableau', 'cours', 'dictionnaire', 'projets'];
-  const courts = { tableau: 'Accueil', dictionnaire: 'Dico' };
-  $('#bas').innerHTML = bas.map(k => lien(k, courts[k])).join('') + `<button type="button" id="voir-plus" aria-expanded="false" ${bas.includes(view) ? '' : 'class="actif"'}>${icone('plus')}<span>Plus</span></button>`;
+  const bas = ['tableau', 'cours', 'atelier', 'projets'];
+  const courts = { tableau: 'Accueil', atelier: 'Atelier' };
+  $('#bas').innerHTML = bas.map(k => lien(k, courts[k])).join('') + `<button type="button" id="voir-plus" aria-expanded="false" ${bas.includes(section) ? '' : 'class="actif"'}>${icone('plus')}<span>Plus</span></button>`;
   const plus = $('#plus');
   plus.hidden = true;
   plus.innerHTML = cles.filter(k => !bas.includes(k)).map(k => lien(k)).join('') + sortir;
