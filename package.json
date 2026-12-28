@@ -1,35 +1,18 @@
 {
-  "name": "code-master-academy",
-  "version": "2.1.0",
+  "name": "cma-backend",
   "private": true,
-  "description": "CODE MASTER ACADEMY desktop + local OpenEdge integration starter",
-  "main": "desktop/main.cjs",
   "scripts": {
-    "start": "electron .",
-    "build:win": "electron-builder --win nsis",
-    "api": "npm --prefix backend start"
+    "start": "node -r dotenv/config src/server.js",
+    "db": "psql \"$DATABASE_URL\" -f sql/schema.sql",
+    "test": "node test/verifier-cours.js && node test/verifier-correction.js && node test/verifier-terminal.js"
   },
   "dependencies": {
-    "monaco-editor": "^0.52.2"
-  },
-  "devDependencies": {
-    "electron": "^34.0.0",
-    "electron-builder": "^25.1.8"
-  },
-  "build": {
-    "appId": "academy.codemaster.desktop",
-    "productName": "CODE MASTER ACADEMY",
-    "files": [
-      "desktop/**/*",
-      "node_modules/monaco-editor/min/**/*",
-      "package.json"
-    ],
-    "win": {
-      "target": "nsis"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true
-    }
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^11.4.1",
+    "pg": "^8.13.1",
+    "quickjs-emscripten": "^0.32.0"
   }
 }

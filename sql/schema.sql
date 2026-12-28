@@ -27,3 +27,17 @@ DROP TRIGGER IF EXISTS jour_relu ON projects;
 CREATE TRIGGER jour_relu AFTER UPDATE ON projects FOR EACH ROW EXECUTE FUNCTION jour_relu();
 ALTER TABLE seances ADD COLUMN IF NOT EXISTS restant INT NOT NULL DEFAULT 7200;
 ALTER TABLE seances ADD COLUMN IF NOT EXISTS reprise TIMESTAMPTZ DEFAULT now();
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_ok BOOLEAN NOT NULL DEFAULT true;
+CREATE TABLE IF NOT EXISTS jetons(hash TEXT PRIMARY KEY, user_id INT REFERENCES users(id) ON DELETE CASCADE, genre TEXT NOT NULL, expire TIMESTAMPTZ NOT NULL);
+-- Progression dans une leçon : parties du cours lues, quiz réussi, pratique terminée.
+CREATE TABLE IF NOT EXISTS etapes(user_id INT REFERENCES users(id) ON DELETE CASCADE, day INT CHECK(day BETWEEN 1 AND 90),
+  lu INT NOT NULL DEFAULT 0, quiz BOOLEAN NOT NULL DEFAULT false, pratique BOOLEAN NOT NULL DEFAULT false, PRIMARY KEY(user_id,day));
+
+-- Dossiers et fichiers de travail de chaque élève (un espace par leçon ou projet).
+CREATE TABLE IF NOT EXISTS espaces(
+  user_id INT REFERENCES users(id) ON DELETE CASCADE,
+  cle TEXT CHECK (length(cle) <= 40),
+  contenu TEXT NOT NULL,
+  maj TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY(user_id, cle)
+);

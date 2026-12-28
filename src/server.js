@@ -1,16 +1,21 @@
-const { comparerExecution } = require('./executer');
+const compte = require('./compte');
+const { verifier } = require('./verifier');
 const DOSSIERS = { 3: ['index.html', 'style.css', 'script.js'] };
-// 2 heures par jour (heure du Bénin), avec pause.
+
+// Décompte de 2 heures par jour (heure du Bénin). Il ne démarre qu'au clic dans l'éditeur ;
+// « Annuler » le remet à zéro (arrêté). Une fois les 2 heures écoulées, c'est fini pour la journée.
+const DUREE = 7200;
 async function chrono(uid, action) {
-  const ligne = "user_id=$1 AND jour=(now() AT TIME ZONE 'Africa/Porto-Novo')::date";
-  await q("INSERT INTO seances(user_id,jour) VALUES($1,(now() AT TIME ZONE 'Africa/Porto-Novo')::date) ON CONFLICT DO NOTHING", [uid]);
+  const jour = "(now() AT TIME ZONE 'Africa/Porto-Novo')::date";
+  const ligne = `user_id=$1 AND jour=${jour}`;
+  await q(`INSERT INTO seances(user_id,jour,restant,reprise) VALUES($1,${jour},${DUREE},NULL) ON CONFLICT DO NOTHING`, [uid]);
   const reste = 'GREATEST(0, restant - COALESCE(EXTRACT(EPOCH FROM now()-reprise),0))::int';
   if (action === 'pause') await q(`UPDATE seances SET restant=${reste}, reprise=NULL WHERE ${ligne} AND reprise IS NOT NULL`, [uid]);
-  if (action === 'reprendre') await q(`UPDATE seances SET reprise=now() WHERE ${ligne} AND reprise IS NULL`, [uid]);
-  const [c] = await q(`SELECT ${reste} AS reste, reprise IS NULL AS pause FROM seances WHERE ${ligne}`, [uid]);
+  if (action === 'demarrer') await q(`UPDATE seances SET reprise=now() WHERE ${ligne} AND reprise IS NULL AND restant>0`, [uid]);
+  if (action === 'annuler') await q(`UPDATE seances SET restant=${DUREE}, reprise=NULL WHERE ${ligne} AND ${reste}>0`, [uid]);
+  const [c] = await q(`SELECT ${reste} AS reste, reprise IS NULL AS pause, (reprise IS NULL AND restant=${DUREE}) AS arret FROM seances WHERE ${ligne}`, [uid]);
   return c;
 }
-const { corriger, sansCommentaires } = require('./correction');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -18,9 +23,10 @@ const path = require('path');
 const { Pool } = require('pg');
 
 const saspay = require('./saspay');
-const lessons = require('../data/lecons');
+// « lecons/index.js » est nommé en entier : sinon Node charge un fichier lecons.json à la place du dossier.
+const lessons = require('../data/lecons/index.js');
 const atelier = require('../data/atelier');
-const { passes } = require('../public/verifications');
+const { jours: exercices, projets: criteresProjets } = require('../data/exercices');
 
 const { DATABASE_URL, JWT_SECRET, APP_URL, SASPAY_WEBHOOK_SECRET, PORT = 4310 } = process.env;
 if (!DATABASE_URL || !JWT_SECRET) throw new Error('DATABASE_URL et JWT_SECRET requis (.env)');
@@ -30,21 +36,34 @@ const db = new Pool({ connectionString: DATABASE_URL, max: 3 });
 const q = async (sql, params) => (await db.query(sql, params)).rows;
 
 // Un jour = le programme des 90 jours + son cours détaillé quand il existe.
-const days = require('../data/curriculum_90_days.json').days.map(d => {
+const rawDays = Array.isArray(require('../data/curriculum_90_days.json')?.days)
+  ? require('../data/curriculum_90_days.json').days
+  : [];
+
+const days = rawDays.map(d => {
   const lesson = lessons[d.day];
-  if (lesson) return { ...d, ...lesson, detailed: true };
-  return { ...d, questions: [[d.quiz, d.answers, d.correct]], code: d.code.replace(/\\n/g, '\n') };
+  if (lesson) return { ...d, ...lesson, lang: 'html', detailed: true };
+  const [lang, exercise, code, checks, options = {}] = exercices[d.day];
+  return { ...d, lang, exercise, code, checks, ...options, questions: d.quiz ? [[d.quiz, d.answers, d.correct]] : [] };
 });
-const phases = [...new Set(days.map(d => d.phase))];
+// Parties du cours à lire dans l'ordre avant le quiz.
+const nbParties = d => d.detailed ? d.sections.length + (d.errors?.length ? 1 : 0) : 1;
+
+const phases = [...new Set(days.map(d => d.phase).filter(Boolean))];
 const PROJECTS = {
   'carte-membre': 'Ma carte de développeur',
   portfolio: 'Mon portfolio',
   application: 'Mon application finale',
 };
+// Un projet s'ouvre après ce nombre de jours validés (à ajuster ici).
+const PREREQUIS = { 'carte-membre': 15, portfolio: 15, application: 30 };
 
 /* ---------- outils ---------- */
 const h = f => (req, res) => f(req, res).catch(e => {
-  if (['42P01', '42703'].includes(e.code)) { console.error(e.message); return bad(res, 'La base de données n’est pas à jour : exécutez sql/schema.sql dans Neon.', 500); }
+  if (['42P01', '42703'].includes(e.code)) {
+    console.error(e.message);
+    return bad(res, 'La base de données n’est pas à jour : exécutez sql/schema.sql dans Neon.', 500);
+  }
   console.error(e);
   res.status(500).json({ error: 'Le serveur a rencontré une erreur. Réessaie dans un instant.' });
 });
@@ -54,8 +73,11 @@ const memberNumber = u => 'CMA-' + new Date(u.created_at).getFullYear() + '-' + 
 
 const auth = f => h(async (req, res) => {
   let id;
-  try { id = jwt.verify((req.headers.authorization || '').slice(7), JWT_SECRET).id; }
-  catch { return bad(res, 'Connecte-toi pour continuer.', 401); }
+  try {
+    id = jwt.verify((req.headers.authorization || '').slice(7), JWT_SECRET).id;
+  } catch {
+    return bad(res, 'Connecte-toi pour continuer.', 401);
+  }
   const [u] = await q('SELECT id,name,email,is_admin,photo,created_at FROM users WHERE id=$1', [id]);
   if (!u) return bad(res, 'Compte introuvable.', 401);
   req.user = u;
@@ -78,7 +100,8 @@ async function state(uid) {
 
 function canOpen(d, st) {
   if (st.done.includes(d.day)) return true;
-  if (!st.levels[phases.indexOf(d.phase)].open) return false;
+  const phaseIdx = phases.indexOf(d.phase);
+  if (phaseIdx >= 0 && st.levels[phaseIdx] && !st.levels[phaseIdx].open) return false;
   const prev = days.find(x => x.day === d.day - 1);
   return !prev || prev.phase !== d.phase || st.done.includes(prev.day);
 }
@@ -134,9 +157,12 @@ app.post('/api/register', h(async (req, res) => {
   if (name.length < 2) return bad(res, 'Écris ton nom complet.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad(res, 'Cette adresse e-mail n’est pas valide.');
   if (password.length < 8) return bad(res, 'Le mot de passe doit avoir au moins 8 caractères.');
-  const [u] = await q('INSERT INTO users(name,email,password_hash) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id',
-    [name, email, await bcrypt.hash(password, 12)]);
-  u ? res.json(token(u.id)) : bad(res, 'Un compte existe déjà avec cet e-mail. Connecte-toi.');
+  const [u] = await q('INSERT INTO users(name,email,password_hash,email_ok) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id,email',
+    [name, email, await bcrypt.hash(password, 12), !compte.actif]);
+  if (!u) return bad(res, 'Un compte existe déjà avec cet e-mail. Connecte-toi.');
+  if (!compte.actif) return res.json(token(u.id));
+  const parti = await compte.envoyerLien(q, u, 'confirmer');
+  res.json({ message: parti ? 'Compte créé. Ouvre le lien reçu par e-mail pour l’activer (regarde aussi les spams).' : 'Compte créé, mais l’e-mail n’est pas parti. Réessaie de te connecter dans quelques minutes.' });
 }));
 
 app.post('/api/login', h(async (req, res) => {
@@ -144,14 +170,26 @@ app.post('/api/login', h(async (req, res) => {
   // 8 essais ratés en 15 minutes : on bloque.
   const [{ n }] = await q("SELECT count(*)::int n FROM login_fails WHERE email=$1 AND at > now() - interval '15 minutes'", [email]);
   if (n >= 8) return bad(res, 'Trop d’essais. Réessaie dans 15 minutes.', 429);
-  const [u] = await q('SELECT id,password_hash FROM users WHERE email=$1', [email]);
+  const [u] = await q('SELECT id,email,email_ok,password_hash FROM users WHERE email=$1', [email]);
   if (u && await bcrypt.compare(String(req.body.password || ''), u.password_hash)) {
     await q('DELETE FROM login_fails WHERE email=$1', [email]);
+    if (!u.email_ok && compte.actif) {
+      await compte.envoyerLien(q, u, 'confirmer');
+      return bad(res, 'Confirme d’abord ton adresse : ouvre le lien reçu par e-mail (regarde aussi les spams).', 403);
+    }
     return res.json(token(u.id));
   }
   await q('INSERT INTO login_fails(email) VALUES($1)', [email]);
   bad(res, 'E-mail ou mot de passe incorrect.', 401);
 }));
+
+// La prochaine leçon et où l'élève en est dedans.
+async function suiteDe(uid, st) {
+  const d = days.find(x => !st.done.includes(x.day) && canOpen(x, st));
+  if (!d) return null;
+  const [e] = await q('SELECT lu,quiz,pratique FROM etapes WHERE user_id=$1 AND day=$2', [uid, d.day]);
+  return { day: d.day, title: d.title, phase: d.phase, parties: nbParties(d), lu: 0, quiz: false, pratique: false, ...e };
+}
 
 app.get('/api/me', auth(async (req, res) => {
   const { id, name, email, is_admin, photo } = req.user;
@@ -162,6 +200,10 @@ app.get('/api/me', auth(async (req, res) => {
     ...st,
     days: days.map(d => ({ day: d.day, phase: d.phase, title: d.title, detailed: !!d.detailed, open: canOpen(d, st) })),
     projectsList: PROJECTS,
+    prerequis: PREREQUIS,
+    criteres: criteresProjets,
+    activite: (await q('SELECT done_at FROM progress WHERE user_id=$1', [id])).map(r => r.done_at),
+    suite: await suiteDe(id, st),
     projects: await q('SELECT slug,status,code,note FROM projects WHERE user_id=$1', [id]),
     certificates: await q('SELECT id,title,issued_at FROM certificates WHERE user_id=$1 ORDER BY issued_at', [id]),
     atelier,
@@ -177,77 +219,131 @@ app.post('/api/photo', auth(async (req, res) => {
   res.json({ ok: true });
 }));
 
-/* ---------- leçons ---------- */
-app.get('/api/days/:day', auth(async (req, res) => {
+/* ---------- leçons : Cours -> Pratique -> Vérification, dans cet ordre ---------- */
+async function etapeDe(uid, d, st) {
+  if (st.done.includes(d.day)) return { lu: nbParties(d), quiz: true, pratique: true };
+  const [e] = await q('SELECT lu,quiz,pratique FROM etapes WHERE user_id=$1 AND day=$2', [uid, d.day]);
+  return e || { lu: 0, quiz: false, pratique: false };
+}
+const noter = (uid, day, e) => q(`INSERT INTO etapes(user_id,day,lu,quiz,pratique) VALUES($1,$2,$3,$4,$5)
+  ON CONFLICT(user_id,day) DO UPDATE SET lu=$3, quiz=$4, pratique=$5`, [uid, day, e.lu, e.quiz, e.pratique]);
+
+// Retrouve le jour demandé et refuse tout jour encore verrouillé.
+const jourOuvert = f => auth(async (req, res) => {
   const d = days.find(x => x.day === Number(req.params.day));
   if (!d) return bad(res, 'Ce jour n’existe pas.', 404);
   const st = await state(req.user.id);
   if (!canOpen(d, st)) return bad(res, 'Ce jour est encore verrouillé. Valide le précédent.', 403);
-  const done = st.done.includes(d.day);
+  await f(req, res, d, st, await etapeDe(req.user.id, d, st));
+});
+
+// Projet final : on repart du code validé la veille.
+async function departDe(uid, d) {
+  if (!d.suite) return d.code;
+  const [p] = await q('SELECT code FROM progress WHERE user_id=$1 AND day=$2', [uid, d.day - 1]);
+  return p?.code || d.code;
+}
+
+app.get('/api/days/:day', jourOuvert(async (req, res, d, st, etape) => {
   const [saved] = await q('SELECT code FROM progress WHERE user_id=$1 AND day=$2', [req.user.id, d.day]);
-  const { correct, solution, quiz, answers, questions, ...pub } = d;
+  const { correct, solution, quiz, answers, questions = [], ...pub } = d;
   res.json({
     ...pub,
-    done,
+    code: await departDe(req.user.id, d),
+    done: st.done.includes(d.day),
     saved: saved?.code,
+    parties: nbParties(d),
+    etape,
+    fichiersRequis: DOSSIERS[d.day],
     questions: questions.map(([question, choices]) => [question, choices]),
   });
 }));
 
-app.post('/api/days/:day', auth(async (req, res) => {
-  const d = days.find(x => x.day === Number(req.params.day));
-  if (!d) return bad(res, 'Ce jour n’existe pas.', 404);
-  if (!canOpen(d, await state(req.user.id))) return bad(res, 'Ce jour est encore verrouillé.');
-  const code = String(req.body.code || '').slice(0, 60000);
+app.post('/api/days/:day/lu', jourOuvert(async (req, res, d, st, etape) => {
+  const n = Number(req.body.partie);
+  if (!Number.isInteger(n) || n < 1 || n > nbParties(d) || n > etape.lu + 1) return bad(res, 'Lis les parties dans l’ordre.', 403);
+  if (n > etape.lu) await noter(req.user.id, d.day, { ...etape, lu: n });
+  res.json({ ...etape, lu: Math.max(n, etape.lu) });
+}));
+
+app.post('/api/days/:day/quiz', jourOuvert(async (req, res, d, st, etape) => {
+  if (etape.lu < nbParties(d)) return bad(res, 'Termine d’abord la lecture du cours.', 403);
   const answers = Array.isArray(req.body.answers) ? req.body.answers : [];
+  const faux = d.questions.map(([, , good], i) => answers[i] === good ? -1 : i).filter(i => i >= 0);
+  if (faux.length) return res.json({ ok: false, faux });
+  if (!st.done.includes(d.day)) await noter(req.user.id, d.day, { ...etape, quiz: true });
+  res.json({ ok: true, faux: [] });
+}));
 
-  const wrong = d.questions.findIndex(([, , good], i) => answers[i] !== good);
-  if (wrong >= 0) return bad(res, `Question ${wrong + 1} : ce n’est pas la bonne réponse. Relis le cours.`);
-
-  // Sans correction, rien ne peut être vérifié : le jour n'est pas validable.
-  const modele = require('../data/lecons')[d.day]?.solution;
-  const temps = await chrono(req.user.id);
-  if (temps.reste <= 0) return bad(res, 'Les 2 heures d’aujourd’hui sont écoulées. À demain !');
-  if (temps.pause) return bad(res, 'Le chrono est en pause : appuie sur Reprendre pour valider.');
-  const fichiers = DOSSIERS[d.day];
-  if (fichiers && !fichiers.every(f => [].concat(req.body.fichiers || []).includes(f))) return bad(res, 'Ajoute les fichiers de ton dossier : ' + fichiers.join(', '));
-  if (!modele) {
-    if (String(code).trim().length < 80) return bad(res, 'Travail trop court pour être relu.');
-    await q("INSERT INTO projects(user_id,slug,code) VALUES($1,$2,$3) ON CONFLICT(user_id,slug) DO UPDATE SET code=$3,status='soumis'", [req.user.id, 'jour-' + d.day, code]);
-    return bad(res, 'Travail envoyé. Ce jour sera validé après la relecture du formateur.');
+app.post('/api/days/:day/pratique', jourOuvert(async (req, res, d, st, etape) => {
+  if (!etape.quiz) return bad(res, 'Termine d’abord le cours et son quiz.', 403);
+  const code = String(req.body.code || '').slice(0, 60000);
+  if (!code.trim() || code.replace(/\s+/g, '') === String(await departDe(req.user.id, d)).replace(/\s+/g, '')) {
+    return bad(res, 'Écris d’abord ton code : il est encore identique au départ.');
   }
-  const refus = corriger(code, modele);
-  if (refus) return bad(res, refus);
-  const plantage = await comparerExecution(code, modele);
-  if (plantage) return bad(res, plantage);
-  if (d.checks) {
-    const missing = d.checks.find(c => !passes(c, sansCommentaires(code)));
-    if (missing) return bad(res, 'Exercice incomplet : ' + missing[0]);
-  } else if (!code.trim() || code.replace(/\r/g, '').trim() === d.code.trim()) {
-    return bad(res, 'Modifie le code pour faire l’exercice.');
-  }
-
-  await q('INSERT INTO progress(user_id,day,code) VALUES($1,$2,$3) ON CONFLICT(user_id,day) DO UPDATE SET code=$3',
-    [req.user.id, d.day, code]);
-  await certify(req.user.id);
+  if (!st.done.includes(d.day)) await noter(req.user.id, d.day, { ...etape, pratique: true });
   res.json({ ok: true });
 }));
 
-/* ---------- projets ---------- */
+// Vérification automatique : la réponse détaille chaque critère, réussi ou non.
+app.post('/api/days/:day', jourOuvert(async (req, res, d, st, etape) => {
+  if (!etape.pratique) return bad(res, 'Fais d’abord la pratique.', 403);
+  const temps = await chrono(req.user.id);
+  if (temps.reste <= 0) return bad(res, 'Les 2 heures d’aujourd’hui sont écoulées. À demain !');
+  const code = String(req.body.code || '').slice(0, 60000);
+  const rapport = await verifier({ code, depart: await departDe(req.user.id, d), checks: d.checks, lang: d.lang, solution: lessons[d.day]?.solution });
+  const dossier = DOSSIERS[d.day];
+  if (dossier) {
+    const ok = dossier.every(f => [].concat(req.body.fichiers || []).includes(f));
+    rapport.criteres.push({ titre: 'Les fichiers de ton dossier : ' + dossier.join(', '), ok, ...(!ok && { conseil: 'Dans la pratique, crée ces fichiers dans le même dossier (bouton « Nouveau fichier » ou commande touch).' }) });
+    rapport.ok = rapport.ok && ok;
+  }
+  if (rapport.ok) {
+    await q('INSERT INTO progress(user_id,day,code) VALUES($1,$2,$3) ON CONFLICT(user_id,day) DO UPDATE SET code=$3', [req.user.id, d.day, code]);
+    await certify(req.user.id);
+  }
+  res.json(rapport);
+}));
+
+/* ---------- espaces de travail : les dossiers et fichiers de chaque exercice ---------- */
+const CLE_ESPACE = /^(jour([1-9]|[1-8]\d|90)|carte|projet-(portfolio|application))$/;
+app.get('/api/espaces/:cle', auth(async (req, res) => {
+  if (!CLE_ESPACE.test(req.params.cle)) return bad(res, 'Espace inconnu.', 404);
+  const [e] = await q('SELECT contenu,maj FROM espaces WHERE user_id=$1 AND cle=$2', [req.user.id, req.params.cle]);
+  res.json(e || { contenu: null });
+}));
+app.post('/api/espaces/:cle', auth(async (req, res) => {
+  if (!CLE_ESPACE.test(req.params.cle)) return bad(res, 'Espace inconnu.', 404);
+  const contenu = String(req.body.contenu || '');
+  let e;
+  try { e = JSON.parse(contenu); } catch { /* refusé juste après */ }
+  if (contenu.length > 200000 || !e?.f || !Array.isArray(e.d)) return bad(res, 'Espace illisible ou trop gros.');
+  const [{ maj }] = await q(`INSERT INTO espaces(user_id,cle,contenu) VALUES($1,$2,$3)
+    ON CONFLICT(user_id,cle) DO UPDATE SET contenu=$3, maj=now() RETURNING maj`, [req.user.id, req.params.cle, contenu]);
+  res.json({ maj });
+}));
+
+/* ---------- projets : validés automatiquement ---------- */
 app.post('/api/projects/:slug', auth(async (req, res) => {
   const { slug } = req.params;
   const code = String(req.body.code || '').slice(0, 100000);
   if (!Object.hasOwn(PROJECTS, slug) || code.trim().length < 50) return bad(res, 'Projet inconnu ou code trop court.');
-  if (slug === 'carte-membre') {
-    for (const [i, step] of atelier.steps.entries()) {
-      const missing = step.checks.find(c => !passes(c, sansCommentaires(code)));
-      if (missing) return bad(res, `Étape ${i + 1} à terminer : ${missing[0]}`);
-    }
-  }
-  const saved = await q(`INSERT INTO projects(user_id,slug,code) VALUES($1,$2,$3)
-    ON CONFLICT(user_id,slug) DO UPDATE SET code=$3, status='soumis', note=NULL
-    WHERE projects.status<>'valide' RETURNING slug`, [req.user.id, slug, code]);
-  saved.length ? res.json({ ok: true }) : bad(res, 'Ce projet est déjà validé.');
+  const { done } = await state(req.user.id);
+  if (done.length < PREREQUIS[slug]) return bad(res, `Ce projet s’ouvre après ${PREREQUIS[slug]} jours validés.`, 403);
+  const [ancien] = await q('SELECT status FROM projects WHERE user_id=$1 AND slug=$2', [req.user.id, slug]);
+  if (ancien?.status === 'valide') return bad(res, 'Ce projet est déjà validé.');
+  const carte = slug === 'carte-membre';
+  const rapport = await verifier({
+    code,
+    depart: carte ? atelier.starter : '',
+    checks: carte ? atelier.steps.flatMap(s => s.checks) : criteresProjets[slug],
+    lang: 'html',
+  });
+  const note = rapport.ok ? null : rapport.criteres.filter(c => !c.ok).map(c => c.titre).join(' ; ').slice(0, 600);
+  await q(`INSERT INTO projects(user_id,slug,code,status,note) VALUES($1,$2,$3,$4,$5)
+    ON CONFLICT(user_id,slug) DO UPDATE SET code=$3, status=$4, note=$5`, [req.user.id, slug, code, rapport.ok ? 'valide' : 'a_revoir', note]);
+  if (rapport.ok) await certify(req.user.id);
+  res.json(rapport);
 }));
 
 /* ---------- paiement ---------- */
@@ -317,6 +413,7 @@ app.get('/api/verify/:id', h(async (req, res) => {
   res.json({ name: c.name, title: c.title, issued_at: c.issued_at, numero: memberNumber(c) });
 }));
 
+compte.routes(app, { q, h, bad, bcrypt });
 app.get('/api/chrono', auth(async (req, res) => res.json(await chrono(req.user.id))));
 app.post('/api/chrono', auth(async (req, res) => res.json(await chrono(req.user.id, req.body.action))));
 app.use('/api', (req, res) => bad(res, 'Route inconnue.', 404));
