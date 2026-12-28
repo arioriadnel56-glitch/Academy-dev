@@ -660,6 +660,139 @@ function routes(app, { q, h, bad, auth, admin }) {
     res.json({ stats, due, favorites, history, evaluations, paths: enrichedPaths });
   }));
 
+  /* ---------- RITUEL QUOTIDIEN : "NOTION DU JOUR" (HORS COMPTEUR 2 H) ---------- */
+  app.get('/api/vocab/daily', ready(async (req, res) => {
+    const uid = req.user.id;
+    const jourSql = "(now() AT TIME ZONE 'Africa/Porto-Novo')::date";
+
+    // Lecture SEULE de la séance pratique du jour (jamais d'INSERT/UPDATE/chrono ici).
+    const [seance] = await q(
+      `SELECT GREATEST(0, restant - COALESCE(EXTRACT(EPOCH FROM now() - reprise), 0))::int AS reste,
+              (reprise IS NULL AND restant = 7200) AS arret
+       FROM seances WHERE user_id = $1 AND jour = ${jourSql}`,
+      [uid]
+    );
+    const practicalDone = Boolean(seance && !seance.arret && seance.reste <= 0);
+    const practicalStarted = Boolean(seance && !seance.arret);
+
+    // Date locale Bénin (YYYY-MM-DD) pour sélectionner une notion stable sur toute la journée.
+    const [{ today_str, day_seed }] = await q(
+      `SELECT ${jourSql}::text AS today_str,
+              EXTRACT(DOY FROM ${jourSql})::int + (EXTRACT(YEAR FROM ${jourSql})::int * 366) AS day_seed`
+    );
+
+    // Activité dictionnaire du jour (distincte du compteur d'heures pratiques).
+    const [todayStats] = await q(
+      `SELECT count(*)::int AS evals_today,
+              count(*) FILTER (WHERE passed)::int AS passed_today
+       FROM vocab_evaluations
+       WHERE user_id = $1 AND (created_at AT TIME ZONE 'Africa/Porto-Novo')::date = ${jourSql}`,
+      [uid]
+    );
+    const [{ viewed_today }] = await q(
+      `SELECT count(*)::int AS viewed_today
+       FROM vocab_user_progress
+       WHERE user_id = $1 AND last_viewed_at IS NOT NULL
+         AND (last_viewed_at AT TIME ZONE 'Africa/Porto-Novo')::date = ${jourSql}`,
+      [uid]
+    );
+
+    // Série de jours consécutifs avec au moins 1 évaluation validée dans le dictionnaire.
+    const activeDays = await q(
+      `SELECT DISTINCT (created_at AT TIME ZONE 'Africa/Porto-Novo')::date::text AS d
+       FROM vocab_evaluations
+       WHERE user_id = $1 AND passed = true
+       ORDER BY d DESC LIMIT 60`,
+      [uid]
+    );
+    const daySet = new Set(activeDays.map(r => r.d));
+    let streak = 0;
+    const cursor = new Date(today_str + 'T12:00:00Z');
+    // Si rien n'est encore validé aujourd'hui, la série d'hier reste active.
+    if (!daySet.has(today_str)) cursor.setUTCDate(cursor.getUTCDate() - 1);
+    while (daySet.has(cursor.toISOString().slice(0, 10))) {
+      streak++;
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
+    }
+
+    // Sélection intelligente de la notion du jour :
+    // 1) priorise une notion liée à une leçon récente non encore maîtrisée ;
+    // 2) sinon une notion publiée non encore maîtrisée ;
+    // 3) sinon rotation déterministe sur tout le dictionnaire.
+    const [progressInfo] = await q('SELECT COALESCE(max(day), 0)::int AS max_day FROM progress WHERE user_id = $1', [uid]);
+    const targetDay = Math.min(90, Math.max(1, (progressInfo?.max_day || 0) + 1));
+
+    const candidates = await q(
+      `SELECT t.slug, t.term, t.translation_fr, t.category_slug, c.name AS category_name,
+              t.level, LEFT(t.definition, 210) AS definition,
+              p.status AS user_status, COALESCE(p.is_favorite, false) AS is_favorite,
+              ($2 = ANY(t.lesson_days)) AS matches_lesson
+       FROM vocab_terms t
+       LEFT JOIN vocab_categories c ON c.slug = t.category_slug
+       LEFT JOIN vocab_user_progress p ON p.term_slug = t.slug AND p.user_id = $1
+       WHERE t.status = 'published'
+       ORDER BY
+         CASE WHEN p.status = 'maitrise' THEN 2 WHEN p.status IS NULL THEN 0 ELSE 1 END,
+         CASE WHEN $2 = ANY(t.lesson_days) THEN 0 ELSE 1 END,
+         t.id ASC`,
+      [uid, targetDay]
+    );
+    const poolSize = candidates.length;
+    const pool = candidates.filter(c => c.user_status !== 'maitrise');
+    const chosenList = pool.length ? pool : candidates;
+    const dailyTerm = chosenList.length
+      ? chosenList[Math.abs(day_seed + uid) % Math.min(chosenList.length, 25)]
+      : null;
+
+    // Bonus 5 min : 1 révision due + 1 verbe/acronyme/framework non maîtrisé.
+    const [dueCount] = await q(
+      `SELECT count(*)::int AS n FROM vocab_user_progress p
+       JOIN vocab_terms t ON t.slug = p.term_slug AND t.status = 'published'
+       WHERE p.user_id = $1 AND p.attempts > 0 AND p.next_review_at IS NOT NULL AND p.next_review_at <= now()`,
+      [uid]
+    );
+    const bonusRows = await q(
+      `SELECT t.slug, t.term, t.translation_fr, t.category_slug, t.level, p.status AS user_status
+       FROM vocab_terms t
+       LEFT JOIN vocab_user_progress p ON p.term_slug = t.slug AND p.user_id = $1
+       WHERE t.status = 'published'
+         AND t.category_slug IN ('action-verbs', 'tech-acronyms', 'frameworks')
+         AND COALESCE(p.status, '') <> 'maitrise'
+         AND t.slug <> $2
+       ORDER BY t.id ASC
+       LIMIT 30`,
+      [uid, dailyTerm?.slug || '']
+    );
+    const bonus = [];
+    if (bonusRows.length) {
+      const start = Math.abs(day_seed) % bonusRows.length;
+      for (let i = 0; i < Math.min(2, bonusRows.length); i++) {
+        bonus.push(bonusRows[(start + i * 7) % bonusRows.length]);
+      }
+    }
+
+    res.json({
+      date: today_str,
+      target_day: targetDay,
+      practical: {
+        done: practicalDone,
+        started: practicalStarted,
+        remaining_seconds: seance ? seance.reste : 7200,
+      },
+      today: {
+        viewed: viewed_today,
+        evals: todayStats.evals_today,
+        passed: todayStats.passed_today,
+        goal_done: todayStats.passed_today >= 1,
+      },
+      streak_days: streak,
+      due_reviews: dueCount.n,
+      total_published: poolSize,
+      daily_term: dailyTerm,
+      bonus_terms: bonus,
+    });
+  }));
+
   /* ---------- VOCABULAIRE ASSOCIÉ À UNE LEÇON (Vocabulary to Master) ---------- */
   app.get('/api/vocab/lesson/:day', ready(async (req, res) => {
     const day = Number(req.params.day);

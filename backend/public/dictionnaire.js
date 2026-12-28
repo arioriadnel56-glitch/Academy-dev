@@ -255,7 +255,9 @@ const Dico = (() => {
           source,
           onOpenTerm: nextSlug => showTerm(nextSlug),
           onUpdated: () => {
+            dailyCache = null;
             onUpdated?.();
+            refreshDailyWidgets();
             if (typeof window.refreshLessonVocab === 'function') window.refreshLessonVocab();
           },
         });
@@ -389,7 +391,20 @@ const Dico = (() => {
 
     const drawExplorer = async zone => {
       const s = meta.stats;
+      const daily = await loadDaily(false).catch(() => null);
       zone.innerHTML = `
+        ${daily?.daily_term ? `<div class="bloc" style="border-color:${daily.practical.done || daily.today.goal_done ? '#2ee88f55' : 'var(--ligne)'};background:linear-gradient(150deg,#12221b,#151918);margin-bottom:16px">
+          <div class="rangee" style="justify-content:space-between;align-items:center">
+            <div>
+              <span class="niv niv-debutant">Notion du jour · ${esc(daily.date)}</span>
+              ${daily.streak_days ? ` <span class="vstat vstat-en_cours">Série : ${daily.streak_days} j</span>` : ''}
+              ${daily.today.goal_done ? ' <span class="vstat vstat-maitrise">✓ Objectif validé</span>' : ''}
+              <h3 style="margin:8px 0 2px;font:600 18px var(--mono);color:var(--vert)">${esc(daily.daily_term.term)} <small class="doux" style="font-family:var(--texte-police);font-weight:400">· ${esc(daily.daily_term.translation_fr)}</small></h3>
+              <p class="doux petit" style="margin:0">${esc(daily.daily_term.definition)}</p>
+            </div>
+            <button type="button" id="d-open-daily">${daily.today.goal_done ? 'Revoir la fiche' : 'Apprendre & valider →'}</button>
+          </div>
+        </div>` : ''}
         <div class="dico-kpis">
           <div class="dico-kpi"><span>Notions disponibles</span><b>${s.total_published}</b></div>
           <div class="dico-kpi"><span>Découvertes</span><b>${s.decouvert + s.en_cours + s.maitrise}</b></div>
@@ -514,6 +529,8 @@ const Dico = (() => {
       $$('[data-lvl-chip]', zone).forEach(b => { b.onclick = () => { st.level = st.level === b.dataset.lvlChip ? '' : b.dataset.lvlChip; st.offset = 0; drawExplorer(zone); }; });
       const reset = $('#dreset', zone);
       if (reset) reset.onclick = () => { Object.assign(st, { q: '', category: '', level: '', track: '', favorite: false, offset: 0 }); drawExplorer(zone); };
+      const dailyBtn = $('#d-open-daily', zone);
+      if (dailyBtn && daily?.daily_term) dailyBtn.onclick = () => openDrawer(daily.daily_term.slug, { source: 'review' });
       $$('[data-cat-pick]', zone).forEach(b => { b.onclick = () => { st.category = b.dataset.catPick; st.offset = 0; drawExplorer(zone); scrollTo(0, 0); }; });
       $$('[data-open]', zone).forEach(b => { b.onclick = () => { st.selectedSlug = b.dataset.open; drawTab(); scrollTo(0, 0); }; });
 
@@ -993,8 +1010,132 @@ const Dico = (() => {
     await draw();
   }
 
+  /* ==================== RITUEL QUOTIDIEN : NOTION DU JOUR & APRÈS LES 2 H ==================== */
+  let dailyCache = null;
+  let dailyLoadedAt = 0;
+
+  async function loadDaily(force = false) {
+    if (!token) return null;
+    if (dailyCache && !force && Date.now() - dailyLoadedAt < 45_000) return dailyCache;
+    try {
+      dailyCache = await api('vocab/daily');
+      dailyLoadedAt = Date.now();
+      return dailyCache;
+    } catch {
+      return dailyCache;
+    }
+  }
+
+  function renderDailyCardHTML(d, { afterTwoHours = false } = {}) {
+    const t = d.daily_term;
+    if (!t) return '';
+    const doneToday = d.today.goal_done;
+    const isFreeNow = afterTwoHours || d.practical.done;
+    const intro = doneToday
+      ? 'Objectif culture tech validé pour aujourd’hui. Continue sur ta lancée ou profite des bonus ci-dessous (hors compteur pratique).'
+      : isFreeNow
+        ? 'Tes 2 h pratiques du jour sont terminées — bravo ! Si tu as encore 5 minutes de libre, découvre et valide la notion du jour (hors compteur 2 h).'
+        : 'Chaque jour, prends 5 minutes (en pause ou après tes 2 h) pour maîtriser une notion du métier grâce au dictionnaire.';
+
+    return `
+      <div class="rangee" style="justify-content:space-between;align-items:flex-start;gap:12px">
+        <div style="min-width:0;flex:1">
+          <div class="rangee" style="gap:6px;margin-bottom:6px">
+            <span class="niv niv-debutant">Notion du jour</span>
+            ${isFreeNow ? '<span class="vstat vstat-maitrise">Session libre · après tes 2 h</span>' : '<span class="vstat vstat-decouvert">Rituel 5 min</span>'}
+            ${d.streak_days ? `<span class="vstat vstat-en_cours">Série : ${d.streak_days} jour${d.streak_days > 1 ? 's' : ''}</span>` : ''}
+            ${doneToday ? '<span class="vstat vstat-maitrise">✓ Validée aujourd’hui</span>' : ''}
+          </div>
+          <h2 style="margin:4px 0 2px;font:600 20px var(--mono);color:var(--vert)">${esc(t.term)} <small class="doux" style="font-family:var(--texte-police);font-weight:400;font-size:14px">· ${esc(t.translation_fr)}</small></h2>
+          <p class="doux petit" style="margin:0 0 8px">${esc(intro)}</p>
+          <p style="margin:0 0 10px;font-size:14px">${esc(t.definition)}</p>
+          <div class="chip-list" style="margin-bottom:10px">
+            ${badgeNiveau(t.level)}
+            ${t.category_name ? `<span class="tech-chip">${esc(t.category_name)}</span>` : ''}
+            ${d.due_reviews ? `<a class="rel-chip" href="#dictionnaire/revisions">${d.due_reviews} révision${d.due_reviews > 1 ? 's' : ''} due${d.due_reviews > 1 ? 's' : ''}</a>` : ''}
+          </div>
+          ${(d.bonus_terms || []).length ? `<p class="doux petit" style="margin:0"><b>Bonus libre (verbe / acronyme / framework) :</b> ${d.bonus_terms.map(b => `<button type="button" class="rel-chip" data-daily-pick="${esc(b.slug)}">${esc(b.term)}</button>`).join(' ')}</p>` : ''}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;min-width:190px">
+          <button type="button" data-daily-pick="${esc(t.slug)}">${doneToday ? 'Revoir la notion' : 'Apprendre & valider →'}</button>
+          <a class="btn sec" href="#dictionnaire/revisions" style="min-height:36px;font-size:13px">Défi 5 min (révisions)</a>
+          <a class="btn sec" href="#frameworks" style="min-height:36px;font-size:13px">Cours Frameworks</a>
+        </div>
+      </div>`;
+  }
+
+  function bindDailyCardEvents(el) {
+    $$('[data-daily-pick]', el).forEach(b => {
+      b.onclick = () => openDrawer(b.dataset.dailyPick, { source: 'review' });
+    });
+  }
+
+  async function injectDashboardDaily() {
+    if (!token || location.hash && location.hash !== '#tableau') return;
+    const flux = document.querySelector('#app .flux');
+    if (!flux || document.getElementById('cma-daily-card')) return;
+    const card = document.createElement('section');
+    card.id = 'cma-daily-card';
+    card.className = 'bloc';
+    card.style.cssText = 'border-color:#2ee88f44;background:linear-gradient(155deg,#12221b,#151918)';
+    card.innerHTML = '<p class="doux petit" style="margin:0">Chargement de ta notion du jour…</p>';
+    flux.after(card);
+
+    const d = await loadDaily(true);
+    if (!card.isConnected) return;
+    if (!d?.daily_term) { card.remove(); return; }
+    card.innerHTML = renderDailyCardHTML(d, { afterTwoHours: d.practical.done });
+    bindDailyCardEvents(card);
+  }
+
+  async function injectPostTwoHoursBanner(timerBar) {
+    if (!token || document.getElementById('cma-post2h-card')) return;
+    if (sessionStorage.getItem('cma_post2h_hide') === '1') return;
+    const box = document.createElement('section');
+    box.id = 'cma-post2h-card';
+    box.className = 'bloc';
+    box.style.cssText = 'border-color:#2ee88f66;background:linear-gradient(155deg,#10251c,#141a18);margin-bottom:12px';
+    box.innerHTML = '<p class="doux petit" style="margin:0">Préparation de ta session libre dans le dictionnaire…</p>';
+    const editeurBox = document.getElementById('editeur');
+    if (editeurBox) editeurBox.before(box);
+    else timerBar.after(box);
+
+    const d = await loadDaily(true);
+    if (!box.isConnected) return;
+    if (!d?.daily_term) { box.remove(); return; }
+    box.innerHTML = renderDailyCardHTML(d, { afterTwoHours: true })
+      + '<p style="text-align:right;margin:8px 0 0"><button type="button" class="sec" data-hide-post2h style="min-height:30px;padding:0 12px;font-size:12px">Masquer pour cette session</button></p>';
+    bindDailyCardEvents(box);
+    $('[data-hide-post2h]', box).onclick = () => {
+      try { sessionStorage.setItem('cma_post2h_hide', '1'); } catch { /* ignore */ }
+      box.remove();
+    };
+  }
+
+  function refreshDailyWidgets() {
+    const dashCard = document.getElementById('cma-daily-card');
+    if (dashCard) { dashCard.remove(); injectDashboardDaily(); }
+    const postCard = document.getElementById('cma-post2h-card');
+    const timerBar = document.querySelector('#editeur [data-etat="fini"]');
+    if (postCard && timerBar) { postCard.remove(); injectPostTwoHoursBanner(timerBar); }
+  }
+
+  const dailyObserver = new MutationObserver(() => {
+    if (!token) return;
+    if (document.querySelector('#app .flux') && !document.getElementById('cma-daily-card')) {
+      injectDashboardDaily();
+    }
+    const finishedBar = document.querySelector('#editeur [data-etat="fini"]');
+    if (finishedBar && !document.getElementById('cma-post2h-card')) {
+      injectPostTwoHoursBanner(finishedBar);
+    }
+  });
+  const appRoot = document.getElementById('app');
+  if (appRoot) dailyObserver.observe(appRoot, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-etat'] });
+
   return {
     loadIndex,
+    loadDaily,
     openDrawer,
     closeDrawer,
     viewDictionnaire,
