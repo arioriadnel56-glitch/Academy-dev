@@ -531,17 +531,18 @@ function coque(view) {
   const sortir = `<button type="button" data-sortir>${icone('sortir')}<span>Se déconnecter</span></button>`;
   const etudiantCles = cles.filter(k => !ADMIN_TABS.includes(k));
   const adminCles = cles.filter(k => ADMIN_TABS.includes(k));
+  const legal = '<p class="liens-legaux"><a href="licence.html" target="_blank" rel="noopener">Licence</a> · <a href="cookies.html" target="_blank" rel="noopener">Cookies</a></p>';
   menu.innerHTML = etudiantCles.map(k => (k === 'dictionnaire' ? '<div class="nav-sep"></div>' : '') + lien(k)).join('')
     + (adminCles.length ? `<div class="nav-sep">Administration</div>` + adminCles.map(k => lien(k)).join('') : '')
     + sortir;
   $('#membre').innerHTML = `<div class="carte-membre"><span>Membre</span><b>${S.done.length}<small> / 90 jours</small></b><p>${esc(S.user.numero)}</p></div>
-    <div class="moi">${S.user.photo ? `<img src="${esc(S.user.photo)}" alt="">` : `<i>${esc(S.user.name[0].toUpperCase())}</i>`}<span><b>${esc(S.user.name)}</b><small>${S.badges} badge${S.badges > 1 ? 's' : ''}</small></span></div>`;
+    <div class="moi">${S.user.photo ? `<img src="${esc(S.user.photo)}" alt="">` : `<i>${esc(S.user.name[0].toUpperCase())}</i>`}<span><b>${esc(S.user.name)}</b><small>${S.badges} badge${S.badges > 1 ? 's' : ''}</small></span></div>${legal}`;
   const bas = ['tableau', 'cours', 'atelier', 'projets'];
   const courts = { tableau: 'Accueil', atelier: 'Atelier' };
   $('#bas').innerHTML = bas.map(k => lien(k, courts[k])).join('') + `<button type="button" id="voir-plus" aria-expanded="false" ${bas.includes(section) ? '' : 'class="actif"'}>${icone('plus')}<span>Plus</span></button>`;
   const plus = $('#plus');
   plus.hidden = true;
-  plus.innerHTML = cles.filter(k => !bas.includes(k)).map(k => lien(k)).join('') + sortir;
+  plus.innerHTML = cles.filter(k => !bas.includes(k)).map(k => lien(k)).join('') + sortir + legal;
   $('#voir-plus').onclick = e => { plus.hidden = !plus.hidden; e.currentTarget.setAttribute('aria-expanded', !plus.hidden); };
   $$('[data-sortir]').forEach(b => { b.onclick = deconnexion; });
 }

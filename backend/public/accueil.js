@@ -58,6 +58,7 @@ function sectionsVitrine() {
   <footer class="v-pied">
     <p>LEARN. BUILD. PROVE. EARN.</p>
     <small>Les certificats sont délivrés par Code Master Academy (certification privée).</small>
+    <nav class="v-liens" aria-label="Pages légales"><a href="licence.html">Licence d’utilisation</a><a href="cookies.html">Cookies et données</a></nav>
   </footer>`;
 }
 
@@ -210,6 +211,7 @@ function accueil(mode = 'register') {
               <p class="avis ko" role="alert" hidden></p>
               <button>${signup ? 'Créer mon compte →' : 'Se connecter →'}</button>
             </form>
+            ${signup ? '<p class="v-accord">En créant un compte, vous acceptez la <a href="licence.html" target="_blank" rel="noopener">licence d’utilisation</a>. Voir aussi les <a href="cookies.html" target="_blank" rel="noopener">cookies et données</a>.</p>' : ''}
             <p><a href="#" data-mode="${signup ? 'login' : 'register'}">${signup ? 'J’ai déjà un compte' : 'Créer un nouveau compte'}</a></p>
             ${signup ? '' : '<p><a href="#" id="oubli">Mot de passe oublié ?</a></p>'}
             <details><summary>Vérifier une carte</summary>

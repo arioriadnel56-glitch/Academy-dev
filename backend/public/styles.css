@@ -337,3 +337,8 @@ details.etape>div{padding:0 14px 14px}
   .onglets em{display:none}
 }
 @media print{:root{color-scheme:light}body{background:#fff;color:#000}#cote,#bas,#plus,#outils,#toast,.sans-impression{display:none!important}#coque{display:block;background:none;border:0;margin:0;width:auto}#centre{padding:0}.diplome{break-inside:avoid;margin-bottom:12mm;background:#fff;color:#000;border-color:#14532d}.diplome .doux{color:#333}}
+/* Liens vers la licence et la page cookies. */
+.liens-legaux{margin:0;font-size:12px;color:var(--doux);text-align:center}
+.liens-legaux a{color:var(--doux)}
+#plus .liens-legaux{grid-column:1/-1;padding:8px 0 2px}
+#plus .liens-legaux a{display:inline;min-height:0;padding:0}

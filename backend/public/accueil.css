@@ -64,6 +64,8 @@ body:has(.vitrine) #outils{display:none}
 .v-pied{text-align:center;padding:30px var(--marge) 44px;border-top:1px solid var(--ligne)}
 .v-pied p{font:600 14px var(--mono);letter-spacing:.18em;color:var(--vert);margin-bottom:6px}
 .v-pied small{color:var(--doux)}
+.v-liens{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin-top:14px;font-size:14px}
+.vitrine .v-accord{font-size:13px;color:var(--doux);margin:10px 0}
 
 /* connexion : une seule fenêtre, sans les sections */
 .v-connexion .v-grille{grid-template-areas:"texte carte";grid-template-rows:auto}
