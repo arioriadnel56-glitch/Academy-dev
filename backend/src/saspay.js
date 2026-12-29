@@ -6,8 +6,14 @@ const KEY = process.env.SASPAY_SECRET_KEY || '';
 const BASE = process.env.SASPAY_API_URL || (KEY.startsWith('sk_live_')
   ? 'https://api.saspay.me/api/v1/'
   : 'https://sandbox-api.saspay.me/api/v1/');
+// Une clé de test accepte des paiements simulés : elle ne doit jamais ouvrir de niveau sur le site en ligne.
+// Elle reste utilisable en local, ou si PAYMENTS_TEST=1 est ajouté volontairement.
+const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(process.env.APP_URL || '');
+const UTILISABLE = KEY.startsWith('sk_live_') || (Boolean(KEY) && (LOCAL || process.env.PAYMENTS_TEST === '1'));
+if (KEY && !UTILISABLE) console.warn('Clé SasPay de test : paiements désactivés sur ce site.');
 
 async function call(path, body) {
+  if (!UTILISABLE) throw new Error('Paiements désactivés : clé SasPay de test.');
   const r = await fetch(BASE + path, {
     method: body ? 'POST' : 'GET',
     headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
@@ -20,7 +26,7 @@ async function call(path, body) {
 }
 
 module.exports = {
-  configured: () => Boolean(KEY),
+  configured: () => UTILISABLE,
 
   createCheckout: ({ amount, description, email, name, returnUrl }) => call('checkout-sessions/', {
     amount: amount.toFixed(2), // SasPay attend un texte décimal : "1000.00"

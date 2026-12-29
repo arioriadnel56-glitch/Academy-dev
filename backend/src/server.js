@@ -21,6 +21,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const path = require('path');
+const crypto = require('crypto');
 const { Pool } = require('pg');
 
 const saspay = require('./saspay');
@@ -31,6 +32,9 @@ const { jours: exercices, projets: criteresProjets } = require('../data/exercice
 
 const { DATABASE_URL, JWT_SECRET, APP_URL, SASPAY_WEBHOOK_SECRET, PORT = 4310 } = process.env;
 if (!DATABASE_URL || !JWT_SECRET) throw new Error('DATABASE_URL et JWT_SECRET requis (.env)');
+// Le secret d'exemple est public : avec lui, n'importe qui pourrait fabriquer une session administrateur.
+if (JWT_SECRET === 'remplacer-par-une-longue-chaine-aleatoire') throw new Error('Change JWT_SECRET : mets une longue chaîne aléatoire.');
+if (JWT_SECRET.length < 32) console.warn('Sécurité : JWT_SECRET est court. Mets au moins 32 caractères aléatoires.');
 const PRICE = Number(process.env.LEVEL_PRICE_XOF || 1000);
 
 const db = new Pool({ connectionString: DATABASE_URL, max: 3 });
@@ -69,18 +73,34 @@ const h = f => (req, res) => f(req, res).catch(e => {
   res.status(500).json({ error: 'Le serveur a rencontré une erreur. Réessaie dans un instant.' });
 });
 const bad = (res, message, code = 400) => res.status(code).json({ error: message });
-const token = id => ({ token: jwt.sign({ id }, JWT_SECRET, { expiresIn: '7d' }) });
+// La session porte une marque du mot de passe : le changer ferme toutes les anciennes sessions.
+const marque = hache => crypto.createHmac('sha256', JWT_SECRET).update(String(hache)).digest('hex').slice(0, 16);
+const token = u => ({ token: jwt.sign({ id: u.id, v: marque(u.password_hash) }, JWT_SECRET, { expiresIn: '7d' }) });
+
+// Adresse du visiteur (donnée par l'hébergeur), gardée seulement sous forme d'empreinte.
+const visiteur = req => {
+  const ip = String(req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket.remoteAddress || '').trim();
+  return marque(ip);
+};
+const essais = async cle => (await q("SELECT count(*)::int n FROM login_fails WHERE email=$1 AND at > now() - interval '15 minutes'", [cle]))[0].n;
+const noterEssai = async cle => {
+  await q("DELETE FROM login_fails WHERE at < now() - interval '1 day'");
+  await q('INSERT INTO login_fails(email) VALUES($1)', [cle]);
+};
 const memberNumber = u => 'CMA-' + new Date(u.created_at).getFullYear() + '-' + String(u.id).padStart(4, '0');
 
 const auth = f => h(async (req, res) => {
-  let id;
+  let id, v;
   try {
-    id = jwt.verify((req.headers.authorization || '').slice(7), JWT_SECRET).id;
+    ({ id, v } = jwt.verify((req.headers.authorization || '').slice(7), JWT_SECRET, { algorithms: ['HS256'] }));
   } catch {
     return bad(res, 'Connecte-toi pour continuer.', 401);
   }
-  const [u] = await q('SELECT id,name,email,is_admin,photo,created_at FROM users WHERE id=$1', [id]);
+  const [u] = await q('SELECT id,name,email,is_admin,photo,created_at,password_hash FROM users WHERE id=$1', [id]);
   if (!u) return bad(res, 'Compte introuvable.', 401);
+  // Les sessions ouvertes avant cette mise à jour n'ont pas de marque : elles expirent d'elles-mêmes en 7 jours.
+  if (v && v !== marque(u.password_hash)) return bad(res, 'Le mot de passe a changé. Connecte-toi à nouveau.', 401);
+  delete u.password_hash;
   req.user = u;
   await f(req, res);
 });
@@ -136,6 +156,13 @@ const PENDING = "NOT paid AND status='PENDING'";
 
 /* ---------- application ---------- */
 const app = express();
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': "frame-ancestors 'none'", 'Referrer-Policy': 'strict-origin-when-cross-origin' });
+  if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
+  next();
+});
 
 // Le webhook doit lire le corps brut : il est déclaré avant express.json().
 app.post('/api/webhooks/saspay', express.raw({ type: '*/*', limit: '100kb' }), h(async (req, res) => {
@@ -158,19 +185,23 @@ app.post('/api/register', h(async (req, res) => {
   if (name.length < 2) return bad(res, 'Écris ton nom complet.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad(res, 'Cette adresse e-mail n’est pas valide.');
   if (password.length < 8) return bad(res, 'Le mot de passe doit avoir au moins 8 caractères.');
-  const [u] = await q('INSERT INTO users(name,email,password_hash,email_ok) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id,email',
+  // Frein aux créations de comptes en série (large, pour qu'une salle de classe puisse s'inscrire).
+  const cle = 'inscr:' + visiteur(req);
+  if (await essais(cle) >= 40) return bad(res, 'Trop d’inscriptions depuis cette connexion. Réessaie dans 15 minutes.', 429);
+  await noterEssai(cle);
+  const [u] = await q('INSERT INTO users(name,email,password_hash,email_ok) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id,email,password_hash',
     [name, email, await bcrypt.hash(password, 12), !compte.actif]);
   if (!u) return bad(res, 'Un compte existe déjà avec cet e-mail. Connecte-toi.');
-  if (!compte.actif) return res.json(token(u.id));
+  if (!compte.actif) return res.json(token(u));
   const parti = await compte.envoyerLien(q, u, 'confirmer');
   res.json({ message: parti ? 'Compte créé. Ouvre le lien reçu par e-mail pour l’activer (regarde aussi les spams).' : 'Compte créé, mais l’e-mail n’est pas parti. Réessaie de te connecter dans quelques minutes.' });
 }));
 
 app.post('/api/login', h(async (req, res) => {
-  const email = String(req.body.email || '').trim().toLowerCase();
-  // 8 essais ratés en 15 minutes : on bloque.
-  const [{ n }] = await q("SELECT count(*)::int n FROM login_fails WHERE email=$1 AND at > now() - interval '15 minutes'", [email]);
-  if (n >= 8) return bad(res, 'Trop d’essais. Réessaie dans 15 minutes.', 429);
+  const email = String(req.body.email || '').trim().toLowerCase().slice(0, 200);
+  // En 15 minutes : 8 essais ratés sur un compte, ou 50 depuis la même connexion, et on bloque.
+  const ip = 'ip:' + visiteur(req);
+  if (await essais(email) >= 8 || await essais(ip) >= 50) return bad(res, 'Trop d’essais. Réessaie dans 15 minutes.', 429);
   const [u] = await q('SELECT id,email,email_ok,password_hash FROM users WHERE email=$1', [email]);
   if (u && await bcrypt.compare(String(req.body.password || ''), u.password_hash)) {
     await q('DELETE FROM login_fails WHERE email=$1', [email]);
@@ -178,9 +209,10 @@ app.post('/api/login', h(async (req, res) => {
       await compte.envoyerLien(q, u, 'confirmer');
       return bad(res, 'Confirme d’abord ton adresse : ouvre le lien reçu par e-mail (regarde aussi les spams).', 403);
     }
-    return res.json(token(u.id));
+    return res.json(token(u));
   }
-  await q('INSERT INTO login_fails(email) VALUES($1)', [email]);
+  await noterEssai(email);
+  await noterEssai(ip);
   bad(res, 'E-mail ou mot de passe incorrect.', 401);
 }));
 
@@ -247,9 +279,11 @@ async function departDe(uid, d) {
 
 app.get('/api/days/:day', jourOuvert(async (req, res, d, st, etape) => {
   const [saved] = await q('SELECT code FROM progress WHERE user_id=$1 AND day=$2', [req.user.id, d.day]);
-  const { correct, solution, quiz, answers, questions = [], ...pub } = d;
+  const { correct, solution, quiz, answers, questions = [], checks = [], ...pub } = d;
   res.json({
     ...pub,
+    // Seulement l'intitulé de chaque critère : les motifs de correction restent sur le serveur.
+    checks: checks.map(c => [c[0]]),
     code: await departDe(req.user.id, d),
     done: st.done.includes(d.day),
     saved: saved?.code,

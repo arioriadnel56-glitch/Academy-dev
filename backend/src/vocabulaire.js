@@ -373,8 +373,8 @@ function routes(app, { q, h, bad, auth, admin }) {
     const favorite = req.query.favorite === '1';
     const day = Number(req.query.day || 0);
     const sort = String(req.query.sort || 'popular').trim();
-    const limit = Math.min(100, Math.max(1, Number(req.query.limit || 40)));
-    const offset = Math.max(0, Number(req.query.offset || 0));
+    const limit = Math.min(100, Math.max(1, Math.trunc(Number(req.query.limit)) || 40));
+    const offset = Math.min(100000, Math.max(0, Math.trunc(Number(req.query.offset)) || 0));
 
     const where = ["t.status = 'published'"];
     const params = [req.user.id];
@@ -416,7 +416,7 @@ function routes(app, { q, h, bad, auth, admin }) {
       popular: 't.popularity DESC, t.term ASC',
       due: 'CASE WHEN p.next_review_at IS NOT NULL AND p.next_review_at <= now() THEN 0 ELSE 1 END, p.next_review_at ASC NULLS LAST, t.term ASC',
     };
-    const orderBy = orderMap[sort] || orderMap.popular;
+    const orderBy = Object.hasOwn(orderMap, sort) ? orderMap[sort] : orderMap.popular;
     const whereSql = where.join(' AND ');
 
     const [{ total }] = await q(
