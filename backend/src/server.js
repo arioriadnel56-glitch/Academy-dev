@@ -226,6 +226,7 @@ async function suiteDe(uid, st) {
 
 app.get('/api/me', auth(async (req, res) => {
   const { id, name, email, is_admin, photo } = req.user;
+  await jugerEnAttente(id);
   const st = await state(id);
   res.json({
     user: { id, name, email, is_admin, photo, numero: memberNumber(req.user) },
@@ -363,6 +364,38 @@ app.post('/api/espaces/:cle', auth(async (req, res) => {
 }));
 
 /* ---------- projets : validés automatiquement ---------- */
+// Le serveur juge seul : il vérifie, enregistre le verdict et délivre le certificat. Personne n'a à relire.
+async function juger(uid, slug, code) {
+  const carte = slug === 'carte-membre';
+  const rapport = await verifier({
+    code,
+    depart: carte ? atelier.starter : '',
+    checks: carte ? atelier.steps.flatMap(s => s.checks) : criteresProjets[slug],
+    lang: 'html',
+  });
+  // Un projet personnel ne peut pas être la copie de celui d'un autre (les cartes suivent toutes le même modèle).
+  if (rapport.ok && !carte) {
+    const [copie] = await q(`SELECT 1 FROM projects WHERE slug=$1 AND user_id<>$2 AND status='valide'
+      AND lower(regexp_replace(code, '\\s+', '', 'g'))=$3 LIMIT 1`, [slug, uid, code.replace(/\s+/g, '').toLowerCase()]);
+    if (copie) {
+      rapport.ok = false;
+      rapport.criteres.push({ titre: 'Ce projet est identique à celui d’un autre membre', ok: false, conseil: 'Écris le tien : ton nom, tes textes, tes couleurs, tes fonctions.' });
+    }
+  }
+  rapport.criteres.sort((a, b) => a.ok - b.ok); // ce qui manque d'abord
+  const note = rapport.ok ? null : rapport.criteres.filter(c => !c.ok)
+    .map(c => c.conseil && !c.ligne ? `${c.titre} → ${c.conseil}` : c.titre).join('\n').slice(0, 4000);
+  await q(`INSERT INTO projects(user_id,slug,code,status,note) VALUES($1,$2,$3,$4,$5)
+    ON CONFLICT(user_id,slug) DO UPDATE SET code=$3, status=$4, note=$5`, [uid, slug, code, rapport.ok ? 'valide' : 'a_revoir', note]);
+  if (rapport.ok) await certify(uid);
+  return rapport;
+}
+// Projets envoyés avant la validation automatique et restés « en relecture » : jugés à la prochaine visite.
+async function jugerEnAttente(uid) {
+  for (const p of await q("SELECT slug,code FROM projects WHERE user_id=$1 AND status='soumis'", [uid])) {
+    if (Object.hasOwn(PROJECTS, p.slug)) await juger(uid, p.slug, p.code).catch(e => console.error(e));
+  }
+}
 app.post('/api/projects/:slug', auth(async (req, res) => {
   const { slug } = req.params;
   const code = String(req.body.code || '').slice(0, 100000);
@@ -371,18 +404,7 @@ app.post('/api/projects/:slug', auth(async (req, res) => {
   if (done.length < PREREQUIS[slug]) return bad(res, `Ce projet s’ouvre après ${PREREQUIS[slug]} jours validés.`, 403);
   const [ancien] = await q('SELECT status FROM projects WHERE user_id=$1 AND slug=$2', [req.user.id, slug]);
   if (ancien?.status === 'valide') return bad(res, 'Ce projet est déjà validé.');
-  const carte = slug === 'carte-membre';
-  const rapport = await verifier({
-    code,
-    depart: carte ? atelier.starter : '',
-    checks: carte ? atelier.steps.flatMap(s => s.checks) : criteresProjets[slug],
-    lang: 'html',
-  });
-  const note = rapport.ok ? null : rapport.criteres.filter(c => !c.ok).map(c => c.titre).join(' ; ').slice(0, 600);
-  await q(`INSERT INTO projects(user_id,slug,code,status,note) VALUES($1,$2,$3,$4,$5)
-    ON CONFLICT(user_id,slug) DO UPDATE SET code=$3, status=$4, note=$5`, [req.user.id, slug, code, rapport.ok ? 'valide' : 'a_revoir', note]);
-  if (rapport.ok) await certify(req.user.id);
-  res.json(rapport);
+  res.json(await juger(req.user.id, slug, code));
 }));
 
 /* ---------- paiement ---------- */
@@ -411,7 +433,7 @@ app.post('/api/pay-check', auth(async (req, res) => {
   res.json({ paid, pending: n });
 }));
 
-/* ---------- relecture ---------- */
+/* ---------- diplômés ---------- */
 // Diplômés : les 90 jours validés. Rien n'est publié ni contacté sans leur accord.
 const DIPLOME = '(SELECT count(*) FROM progress p WHERE p.user_id=u.id)=90';
 app.get('/api/leaders', auth(async (req, res) => {
@@ -426,21 +448,6 @@ app.post('/api/leaders', auth(async (req, res) => {
 }));
 app.get('/api/admin/talents', admin(async (req, res) => {
   res.json(await q(`SELECT u.name,u.email,u.lien FROM users u WHERE u.contact_ok AND ${DIPLOME} ORDER BY u.name`));
-}));
-
-app.get('/api/admin/projects', admin(async (req, res) => {
-  const rows = await q(`SELECT p.user_id,p.slug,p.code,u.name,u.photo,u.id,u.created_at
-    FROM projects p JOIN users u ON u.id=p.user_id WHERE p.status='soumis'`);
-  res.json(rows.map(({ id, created_at, ...r }) => ({ ...r, numero: memberNumber({ id, created_at }), title: PROJECTS[r.slug] })));
-}));
-
-app.post('/api/admin/review', admin(async (req, res) => {
-  const { user_id, slug, approve, note } = req.body;
-  if (!approve && !String(note || '').trim()) return bad(res, 'Explique à l’élève ce qu’il doit corriger.');
-  await q('UPDATE projects SET status=$1, note=$2 WHERE user_id=$3 AND slug=$4',
-    [approve ? 'valide' : 'a_revoir', approve ? null : String(note).slice(0, 600), user_id, slug]);
-  if (approve) await certify(user_id);
-  res.json({ ok: true });
 }));
 
 /* ---------- vérification publique ---------- */

@@ -164,4 +164,10 @@ const steps = [
   },
 ];
 
+// Chaque contrôle est cherché là où il doit être : page, CSS ou JavaScript (voir manque() dans public/verifications.js).
+const ZONES = ['html', 'html', 'html', 'css', 'css', 'css', 'html', 'css'];
+steps.forEach((s, i) => {
+  s.checks = s.checks.map(([consigne, motif, min = 1]) => [consigne, motif, min, 'gi', { zone: /new QRCode/.test(motif) ? 'js' : ZONES[i] }]);
+});
+
 module.exports = { starter, steps };

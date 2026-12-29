@@ -1,7 +1,7 @@
 // Vérification automatique : chaque critère est expliqué, avec une correction proposée.
 // La correction secrète (si elle existe) ne quitte jamais le serveur.
 const vm = require('vm');
-const { passes, stripComments } = require('../public/verifications');
+const { passes, stripComments, manque } = require('../public/verifications');
 const { diagnose, explainJs } = require('../public/diagnostic');
 const { corriger, sansCommentaires } = require('./correction');
 const executeur = require('./executer');
@@ -205,7 +205,8 @@ const FORMES = {
     [/select|order|limit/, 'SELECT colonne FROM table\nWHERE condition\nORDER BY colonne DESC LIMIT 2;'],
   ],
 };
-function forme([, motif], lang) {
+function forme([, motif, , , regle], lang) {
+  if (regle?.forme) return regle.forme;
   if (lang === 'html') {
     const balise = motif.match(/^<\(?([a-z][a-z0-9]*)/)?.[1];
     if (balise) return /^(img|input|link|meta)$/.test(balise) ? `<${balise} attribut="valeur">` : `<${balise}>…</${balise}>`;
@@ -247,8 +248,10 @@ async function verifier({ code, depart = '', checks = [], lang = 'html', solutio
   }
 
   for (const c of checks) {
-    const ok = passes(c, code, lang);
-    criteres.push({ titre: c[0], ok, ...(!ok && { forme: forme(c, lang) }) });
+    // Les contrôles de projet précisent ce qui manque ; ceux des leçons disent seulement réussi ou non.
+    const pourquoi = c[4] ? manque(c, code) : null;
+    const ok = c[4] ? !pourquoi : passes(c, code, lang);
+    criteres.push({ titre: c[0], ok, ...(!ok && { ...(pourquoi && { conseil: pourquoi }), forme: forme(c, lang) }) });
   }
 
   // Avec la clé des corrections, on compare aussi la structure à la correction secrète.
