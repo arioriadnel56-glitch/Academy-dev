@@ -1,0 +1,5 @@
+.anat{perspective:900px;height:360px;position:relative;overflow:hidden}
+.pile{--e:30;position:absolute;left:50%;top:62%;width:min(240px,62%);height:150px;transform:translate(-50%,-50%) rotateX(58deg) rotateZ(-35deg);transform-style:preserve-3d}
+.couche{position:absolute;inset:0;transform:translateZ(calc(var(--i) * var(--e) * 1px));transition:transform .25s;border:1px solid var(--vert);border-radius:14px;background:#3fb95026;display:flex;align-items:flex-end;padding:8px;font:12px var(--mono,monospace)}
+.couche.choisie{background:#3fb950cc;color:#06210d}
+#offres{width:100%;margin-bottom:10px}.bilan{max-width:min(94vw,520px);max-height:85vh;background:var(--blanc);color:var(--encre);border:1px solid var(--vert);border-radius:14px}

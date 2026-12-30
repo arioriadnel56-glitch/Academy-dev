@@ -162,3 +162,7 @@ CREATE TABLE IF NOT EXISTS vocab_comm_attempts(
 );
 
 CREATE INDEX IF NOT EXISTS vocab_comm_attempts_user_idx ON vocab_comm_attempts(user_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS erreurs(id BIGSERIAL PRIMARY KEY, user_id INT REFERENCES users(id) ON DELETE CASCADE, day INT, cause TEXT NOT NULL, message TEXT, at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS abonnements(email TEXT NOT NULL, type TEXT NOT NULL, actif BOOLEAN NOT NULL DEFAULT true, PRIMARY KEY(email,type));
+CREATE TABLE IF NOT EXISTS reglages(cle TEXT PRIMARY KEY, valeur TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS evenements(at TIMESTAMPTZ NOT NULL DEFAULT now(), recu TEXT NOT NULL);

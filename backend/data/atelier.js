@@ -130,7 +130,8 @@ const steps = [
     todo: [
       'Après le recto, crée <article class="carte verso">.',
       'Écris la mention : « Carte privée de Code Master Academy. Ce n’est pas une pièce d’identité de l’État. »',
-      'Ajoute un bloc <div id="qr"></div> et une ligne « Signature ».',
+      'Ajoute <div id="qr"></div> : le QR code y sera dessiné. Il contient seulement l’adresse de vérification, garde un fond blanc autour et une taille d’au moins 96 pixels.',
+      'Ajoute la signature officielle de l’académie (ce n’est pas la tienne) : <img src="signature-cma.svg" alt="Signature officielle CMA" width="140">, avec la mention « Signature ».',
       'Avant </body>, charge la bibliothèque QRCode puis crée le code avec {{LIEN}}.',
     ],
     sample: '<div id="qr"></div>\n<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>\n<script>\n  new QRCode(document.getElementById("qr"), { text: "{{LIEN}}", width: 110, height: 110 });\n</script>\n\n/* dans le CSS : */\n#qr img, #qr canvas { width: 22cqw; height: auto; }',

@@ -176,6 +176,10 @@ app.post('/api/webhooks/saspay', express.raw({ type: '*/*', limit: '100kb' }), h
 }));
 
 app.use(express.json({ limit: '250kb' }), express.static(path.join(__dirname, '../public')));
+const memoire = require('./memoire');
+require('./acces')({ app, q, h, bad, auth, admin });
+app.use('/api/days', memoire.collecte(q));
+memoire.routes({ app, q, auth });
 
 /* ---------- comptes ---------- */
 app.post('/api/register', h(async (req, res) => {

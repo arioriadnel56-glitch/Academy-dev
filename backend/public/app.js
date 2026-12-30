@@ -469,7 +469,7 @@ async function verification(id) {
 }
 
 /* ---------- navigation ---------- */
-const TABS = { tableau: 'Vue d’ensemble', cours: 'Leçon', atelier: 'Atelier carte', projets: 'Projets', erreurs: 'Erreurs', certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', dictionnaire: 'Dictionnaire', frameworks: 'Frameworks', communication: 'Communication', 'admin-dico': 'Gestion Dico' };
+const TABS = { tableau: 'Vue d’ensemble', cours: 'Leçon', memoire: 'Mémoire', anatomies: 'Anatomies', 'admin-systeme': 'Paiements', atelier: 'Atelier carte', projets: 'Projets', erreurs: 'Erreurs', certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', dictionnaire: 'Dictionnaire', frameworks: 'Frameworks', communication: 'Communication', 'admin-dico': 'Gestion Dico' };
 // Pages rangées à l'intérieur d'une section : pas d'entrée propre dans le menu.
 const SOUS_PAGES = { frameworks: 'dictionnaire', communication: 'dictionnaire' };
 const ICONES = {
@@ -500,7 +500,7 @@ function deconnexion() {
 // Barre de gauche sur ordinateur, barre du bas sur téléphone.
 function coque(view) {
   const jour = S.suite?.day || 90;
-  const ADMIN_TABS = ['admin-dico'];
+  const ADMIN_TABS = ['admin-systeme', 'admin-dico'];
   const cles = Object.keys(TABS).filter(k => !SOUS_PAGES[k] && (!ADMIN_TABS.includes(k) || S.user.is_admin));
   const section = SOUS_PAGES[view] || view;
   const verrou = k => (k === 'atelier' && ferme('carte-membre')) || (k === 'projets' && ferme('portfolio'));
@@ -578,7 +578,7 @@ async function render() {
   const [view = 'tableau', arg] = location.hash.slice(1).split('/');
   const vue = TABS[view] ? view : 'tableau';
   coque(vue);
-  const views = { tableau, atelier, projets: () => projets(), erreurs: () => erreurs(), certificats, meilleurs, github: atelierGitHub, cours: () => cours(Number(arg) || S.suite?.day || 1, id), dictionnaire: () => Dico.viewDictionnaire(arg), frameworks: () => coursFrameworks(), communication: () => Dico.viewCommunication(), 'admin-dico': () => Dico.viewAdminDico() };
+  const views = { memoire, anatomies, 'admin-systeme': adminSysteme, tableau, atelier, projets: () => projets(), erreurs: () => erreurs(), certificats, meilleurs, github: atelierGitHub, cours: () => cours(Number(arg) || S.suite?.day || 1, id), dictionnaire: () => Dico.viewDictionnaire(arg), frameworks: () => coursFrameworks(), communication: () => Dico.viewCommunication(), 'admin-dico': () => Dico.viewAdminDico() };
   scrollTo(0, 0);
   try { await views[vue](); } catch (e) { fail(e); }
 }
