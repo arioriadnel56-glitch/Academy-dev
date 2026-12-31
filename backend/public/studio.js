@@ -286,7 +286,8 @@ function studio(root, { code, draftKey: cle, transform = c => c, lang = 'html', 
     while (sortie.children.length > 200) sortie.firstChild.remove();
     corps.scrollTop = corps.scrollHeight;
   };
-  async function run() {
+  const jourLecon = Number(/^jour(\d+)$/.exec(cle)?.[1] || 0);
+  async function run(demande) {
     if (lancable) {
       const b = construire();
       if (b) commande(`${lang === 'python' ? 'python' : 'sql'} "/${b.chemin}"`);
@@ -297,11 +298,19 @@ function studio(root, { code, draftKey: cle, transform = c => c, lang = 'html', 
     const b = construire();
     if (!b) return void (frame.srcdoc = '');
     const ou = (carte, n) => { const [f, l] = carte[n - 1] || [b.chemin, n]; return Object.keys(E.f).length > 1 ? `${f}, ligne ${l}` : `Ligne ${l}`; };
-    for (const [n, message] of diagnose(b.code)) log(`${ou(b.carte, n)} : ${message}`, 'err');
+    // demande : clic sur « Exécuter » ou raccourci clavier ; l'erreur rejoint alors la Mémoire.
+    const voulu = demande !== undefined && demande !== false;
+    const ligneDe = (texte, n) => texte.split('\n')[n - 1];
+    for (const [n, message] of diagnose(b.code)) {
+      log(`${ou(b.carte, n)} : ${message}`, 'err');
+      if (voulu) Memoire.signaler(jourLecon, 'html', message, b.carte[n - 1]?.[1] || n, ligneDe(b.code, n));
+    }
     frame.srcdoc = withSpy(transform(b.apercu));
     listeners.set(frame.contentWindow, m => {
-      if (m.cma === 'err') log(`${ou(b.carteApercu, m.l)} : ${m.t}`, 'err', explainJs(m.t));
-      else log('console : ' + m.t, m.cma === 'error' ? 'err' : '');
+      if (m.cma === 'err') {
+        log(`${ou(b.carteApercu, m.l)} : ${m.t}`, 'err', explainJs(m.t));
+        if (voulu) Memoire.signaler(jourLecon, 'html', m.t, b.carteApercu[m.l - 1]?.[1] || m.l, ligneDe(b.apercu, m.l));
+      } else log('console : ' + m.t, m.cma === 'error' ? 'err' : '');
     });
   }
   // Pas d'exécution automatique avec une boucle ou une boîte de dialogue : on attend le bouton.
@@ -336,7 +345,9 @@ function studio(root, { code, draftKey: cle, transform = c => c, lang = 'html', 
       const r = await executerHorsPage(type, E.f[chemin], donnees, { fichiers: avant, chemin, entree });
       if (r.fichiers) fusionner(avant, r.fichiers);
       const out = r.out || (r.err ? '' : '(aucun affichage)');
-      return { out, err: r.err && (type === 'js' ? r.err : erreurCourte(r)) };
+      const err = r.err && (type === 'js' ? r.err : erreurCourte(r));
+      if (err && !r.indisponible) Memoire.signaler(jourLecon, type, err);
+      return { out, err };
     },
   };
   async function commande(ligne) {

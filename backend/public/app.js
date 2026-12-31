@@ -15,7 +15,7 @@ let renderId = 0;
 
 const SILHOUETTE = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 90"><rect width="70" height="90" fill="#dfe5f5"/><circle cx="35" cy="34" r="16" fill="#9aa7cc"/><path d="M8 90c2-22 12-32 27-32s25 10 27 32" fill="#9aa7cc"/></svg>');
 const CARD_CERT = 'Projet : Ma carte de développeur';
-const STATUS = { soumis: ['En vérification', ''], valide: ['Validé', 'ok'], a_revoir: ['À corriger', 'ko'] };
+const STATUS = { soumis: ['En relecture', ''], valide: ['Validé', 'ok'], a_revoir: ['À corriger', 'ko'] };
 
 /* ---------- outils ---------- */
 async function api(path, body) {
@@ -79,15 +79,10 @@ function colorize(code){
 /* ---------- listes de contrôle ---------- */
 const checkList = checks => `<ul class="controles">${checks.map(c => `<li>${esc(c[0])}</li>`).join('')}</ul>`;
 const tickList = (ul, checks, code) => checks.map((c, i) => {
-  const li = ul.children[i], pourquoi = c[4] ? manque(c, code) : null, ok = c[4] ? !pourquoi : passes(c, code);
-  li.classList.toggle('ok', ok);
-  li.querySelector('small')?.remove();
-  // La raison n'apparaît que si l'élève a déjà écrit quelque chose qui y ressemble.
-  if (pourquoi && new RegExp(c[1], 'i').test(code)) li.insertAdjacentHTML('beforeend', `<small>${esc(pourquoi)}</small>`);
+  const ok = passes(c, code);
+  ul.children[i].classList.toggle('ok', ok);
   return ok;
 }).every(Boolean);
-// Le verdict du serveur, point par point.
-const aCorriger = note => `<div class="avis ko"><b>Pas encore validé. Voici ce qui manque :</b><ul>${String(note || 'Relis les étapes.').split(/\n| ; /).filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`;
 
 /* ---------- vue d'ensemble ---------- */
 // Heure du téléphone ou de l'ordinateur : « Bonjour » de 5 h à 17 h 59, « Bonsoir » ensuite.
@@ -200,6 +195,11 @@ function tableau() {
         </details>`).join('')}
     </div>
     <aside>
+      ${S.memoire?.total ? `<div class="bloc carte-rappel">
+        <h3>Ta mémoire</h3>
+        <p>${S.memoire.aRevoir ? `<b>${S.memoire.aRevoir} fiche${S.memoire.aRevoir > 1 ? 's' : ''} à revoir</b> aujourd’hui, tirée${S.memoire.aRevoir > 1 ? 's' : ''} de tes propres erreurs.` : `${S.memoire.total} fiche${S.memoire.total > 1 ? 's' : ''} gardée${S.memoire.total > 1 ? 's' : ''}. Rien à revoir aujourd’hui.`}</p>
+        <a class="btn sec" href="#memoire">${S.memoire.aRevoir ? 'Réviser' : 'Voir mes fiches'}</a>
+      </div>` : ''}
       <div class="bloc">
         <h3>Ta carte de développeur</h3>
         <p><span class="etat ${kind}">${label}</span></p>
@@ -261,6 +261,15 @@ const ecranFerme = (titre, slug) => `<h1>${titre}</h1><div class="bloc ferme"><d
   <progress max="${S.prerequis[slug]}" value="${S.done.length}" aria-label="Progression vers ce projet"></progress>
   <p><a class="btn" href="#tableau">Continuer les leçons</a></p></div>`;
 
+// Ce qui manquait au dernier envoi, une ligne par point.
+const aCorriger = note => `<div class="avis ko"><b>À corriger :</b><ul class="manques">${String(note || 'Relis les étapes.').split('\n').map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+// Les coches sont un aperçu : voici ce que le serveur fait vraiment au moment de valider.
+const CONTROLE_SERVEUR = {
+  'carte-membre': 'Le serveur vérifie que chaque règle agit vraiment sur ta carte, que le QR code se crée et que la carte porte le nom de ton compte.',
+  portfolio: 'Le serveur ne compte que ce qui est visible et réellement appliqué : texte en commentaire, élément caché, image introuvable, lien vide ou règle CSS inutilisée sont refusés.',
+  application: 'Le serveur essaie ton application : il remplit le formulaire, l’envoie, cherche la saisie dans ta liste ou ton tableau et dans localStorage, puis recharge la page.',
+};
+
 async function envoyerProjet(slug, build) {
   try {
     if (!build) throw new Error('Crée d’abord un fichier index.html.');
@@ -275,8 +284,11 @@ function atelier() {
   if (ferme('carte-membre')) { app.innerHTML = ecranFerme('Atelier : ta carte de développeur', 'carte-membre'); return; }
   const { steps, starter } = S.atelier;
   const sent = S.projects.find(p => p.slug === 'carte-membre');
-  const banner = sent?.status === 'valide' ? '<div class="avis ok">Ta carte est validée. Retrouve-la dans <a href="#certificats">Certificats</a>.</div>'
-    : sent?.status === 'a_revoir' ? aCorriger(sent.note) : '';
+  const banner = !sent ? '' : {
+    soumis: '<div class="avis">Ta carte attend une relecture. Tu peux la vérifier maintenant avec le bouton en bas.</div>',
+    valide: '<div class="avis ok">Ta carte est validée. Retrouve-la dans <a href="#certificats">Certificats</a>.</div>',
+    a_revoir: aCorriger(sent.note),
+  }[sent.status];
   app.innerHTML = `
   <header class="tete"><div><h1>Atelier : ta carte de développeur</h1>
     <p class="doux">Huit étapes, dans l’ordre. Chaque étape ouvre la suivante, et tu écris chaque ligne toi-même.</p></div></header>
@@ -304,7 +316,7 @@ function atelier() {
         <span id="phone" class="etat"></span>
       </div>
       <div id="editeur"></div>
-      <p id="reste" class="petit doux" aria-live="polite"></p>
+      <p class="doux petit">${CONTROLE_SERVEUR['carte-membre']} Les coches ne sont qu’un aperçu.</p>
       <p class="fin"><button type="button" id="send">Vérifier et valider ma carte</button></p>
     </div>
   </div>`;
@@ -334,9 +346,6 @@ function atelier() {
       }
       avant = premier;
       send.disabled = premier >= 0 || sent?.status === 'valide';
-      const tous = steps.flatMap((s, i) => s.checks.map(c => ({ i, c }))).filter(({ c }) => manque(c, code));
-      $('#reste').textContent = tous.length && sent?.status !== 'valide'
-        ? `Pour activer le bouton, il reste ${tous.length} point${tous.length > 1 ? 's' : ''}. Étape ${tous[0].i + 1} : ${tous[0].c[0]}. ${manque(tous[0].c, code)}` : '';
       clearTimeout(timer);
       timer = setTimeout(async () => {
         const badge = $('#phone');
@@ -367,6 +376,9 @@ function atelier() {
     const width = await phoneWidth(fillCard(editor.apercu, S.user, cardLink()));
     if (width > 320) rapportEnFenetre({ ok: false, criteres: [{ titre: `Sur téléphone, la carte dépasse de ${width - 320} px`, ok: false, conseil: 'Vérifie width: 100%, max-width et box-sizing: border-box.' }] });
     else if (await envoyerProjet('carte-membre', editor.construire(), editor) && location.hash === '#atelier') return atelier();
+    // La liste des manques reste affichée au-dessus de l’éditeur, même la fenêtre fermée.
+    const envoi = S.projects.find(p => p.slug === 'carte-membre');
+    if (send.isConnected && envoi?.status === 'a_revoir') { $('#app .avis')?.remove(); $('#app .pratique').insertAdjacentHTML('beforebegin', aCorriger(envoi.note)); }
     send.disabled = false;
   };
 }
@@ -392,9 +404,9 @@ function projets(slug = 'portfolio') {
     app.innerHTML = `
     <header class="tete"><div><h1>Projets</h1><p><span class="etat ${kind}">${label}</span></p></div></header>
     ${onglets}
-    ${sent?.status === 'a_revoir' ? aCorriger(sent.note) : ''}
+    ${sent?.note ? aCorriger(sent.note) : ''}
     <div class="pratique">
-      <aside class="consigne"><section class="bloc"><h3>Pour valider ce projet</h3><ul class="controles">${S.criteres[slug].map(c => `<li>${esc(c[0])}</li>`).join('')}</ul></section></aside>
+      <aside class="consigne"><section class="bloc"><h3>Pour valider ce projet</h3><ul class="controles">${S.criteres[slug].map(c => `<li>${esc(c[0])}</li>`).join('')}</ul><p class="doux petit">${CONTROLE_SERVEUR[slug]} Les coches ne sont qu’un aperçu.</p></section></aside>
       <div class="etabli"><div id="editeur"></div><p class="fin"><button type="button" id="send">Vérifier et valider mon projet</button></p></div>
     </div>`;
     const list = $('.consigne .controles');
@@ -450,6 +462,34 @@ function certificats() {
   }
 }
 
+/* ---------- relecture (équipe) ---------- */
+async function relecture() {
+  app.innerHTML = '<h1>Projets à relire</h1><div id="list"><p class="doux">Chargement…</p></div>';
+  const rows = await api('admin/projects');
+  const list = $('#list');
+  if (!list) return;
+  list.innerHTML = rows.length ? '' : '<div class="bloc">Aucun projet en attente.</div>';
+  for (const p of rows) {
+    const block = document.createElement('section');
+    block.className = 'bloc';
+    block.innerHTML = `<h2>${esc(p.name)} : ${esc(p.title)}</h2><p class="doux petit">${esc(p.numero)}</p>
+      <div class="studio"><pre class="ex" style="max-height:420px"><code>${esc(p.code)}</code></pre><iframe class="apercu" style="height:420px" sandbox="allow-scripts" title="Rendu"></iframe></div>
+      <label>Commentaire pour l’élève (obligatoire pour demander une correction)<textarea class="champ" rows="2"></textarea></label>
+      <div class="rangee"><button data-ok>Valider</button><button class="sec" data-no>Demander une correction</button></div>`;
+    list.append(block);
+    $('iframe', block).srcdoc = fillCard(Fichiers.sansRenvois(p.code), p, location.origin + '/?verifier=en-attente');
+    const review = async approve => {
+      try {
+        await api('admin/review', { user_id: p.user_id, slug: p.slug, approve, note: $('textarea', block).value });
+        block.remove();
+        toast(approve ? 'Projet validé.' : 'Correction demandée.');
+      } catch (err) { fail(err); }
+    };
+    $('[data-ok]', block).onclick = () => review(true);
+    $('[data-no]', block).onclick = () => review(false);
+  }
+}
+
 /* ---------- vérification publique ---------- */
 async function verification(id) {
   menu.innerHTML = '';
@@ -469,7 +509,7 @@ async function verification(id) {
 }
 
 /* ---------- navigation ---------- */
-const TABS = { tableau: 'Vue d’ensemble', cours: 'Leçon', memoire: 'Mémoire', anatomies: 'Anatomies', 'admin-systeme': 'Paiements', atelier: 'Atelier carte', projets: 'Projets', erreurs: 'Erreurs', certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', dictionnaire: 'Dictionnaire', frameworks: 'Frameworks', communication: 'Communication', 'admin-dico': 'Gestion Dico' };
+const TABS = { tableau: 'Vue d’ensemble', cours: 'Leçon', atelier: 'Atelier carte', projets: 'Projets', erreurs: 'Erreurs', memoire: 'Mémoire', certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', dictionnaire: 'Dictionnaire', frameworks: 'Frameworks', communication: 'Communication', relecture: 'Relecture', 'admin-dico': 'Gestion Dico' };
 // Pages rangées à l'intérieur d'une section : pas d'entrée propre dans le menu.
 const SOUS_PAGES = { frameworks: 'dictionnaire', communication: 'dictionnaire' };
 const ICONES = {
@@ -481,9 +521,11 @@ const ICONES = {
   atelier: '<path d="M3 5h18v14H3zM7 10h4M7 14h8"/>',
   projets: '<path d="M3 7h7l2 2h9v10H3z"/>',
   erreurs: '<path d="M12 4l9 16H3zM12 10v4M12 17v.5"/>',
+  memoire: '<path d="M6 3h12v18l-6-4-6 4zM9 8h6M9 11h4"/>',
   certificats: '<path d="M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM9 14l-2 7 5-3 5 3-2-7"/>',
   github: '<path d="M6 4v12M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8c0 5-6 5-12 8"/>',
   meilleurs: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 20h8"/>',
+  relecture: '<path d="M4 12l5 5L20 6"/>',
   'admin-dico': '<path d="M12 3l8 4v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4zM9 12l2 2 4-4"/>',
   sortir: '<path d="M10 4H4v16h6M15 8l4 4-4 4M19 12H9"/>',
   plus: '<path d="M5 12h.5M12 12h.5M19 12h.5"/>',
@@ -500,11 +542,13 @@ function deconnexion() {
 // Barre de gauche sur ordinateur, barre du bas sur téléphone.
 function coque(view) {
   const jour = S.suite?.day || 90;
-  const ADMIN_TABS = ['admin-systeme', 'admin-dico'];
+  const ADMIN_TABS = ['relecture', 'admin-dico'];
   const cles = Object.keys(TABS).filter(k => !SOUS_PAGES[k] && (!ADMIN_TABS.includes(k) || S.user.is_admin));
   const section = SOUS_PAGES[view] || view;
   const verrou = k => (k === 'atelier' && ferme('carte-membre')) || (k === 'projets' && ferme('portfolio'));
-  const lien = (k, nom = TABS[k]) => `<a href="#${k === 'cours' ? 'cours/' + jour : k}" ${k === section ? 'aria-current="page"' : ''}>${icone(k)}<span>${nom}</span>${verrou(k) ? '<em aria-label="verrouillé">🔒</em>' : ''}</a>`;
+  const aRevoir = S.memoire?.aRevoir || 0;
+  const pastille = k => k === 'memoire' && aRevoir ? `<em class="compte" aria-label="${aRevoir} à revoir">${aRevoir}</em>` : '';
+  const lien = (k, nom = TABS[k]) => `<a href="#${k === 'cours' ? 'cours/' + jour : k}" ${k === section ? 'aria-current="page"' : ''}>${icone(k)}<span>${nom}</span>${verrou(k) ? '<em aria-label="verrouillé">🔒</em>' : ''}${pastille(k)}</a>`;
   const sortir = `<button type="button" data-sortir>${icone('sortir')}<span>Se déconnecter</span></button>`;
   const etudiantCles = cles.filter(k => !ADMIN_TABS.includes(k));
   const adminCles = cles.filter(k => ADMIN_TABS.includes(k));
@@ -520,6 +564,7 @@ function coque(view) {
   const plus = $('#plus');
   plus.hidden = true;
   plus.innerHTML = cles.filter(k => !bas.includes(k)).map(k => lien(k)).join('') + sortir + legal;
+  $('#voir-plus').classList.toggle('a-voir', aRevoir > 0);
   $('#voir-plus').onclick = e => { plus.hidden = !plus.hidden; e.currentTarget.setAttribute('aria-expanded', !plus.hidden); };
   $$('[data-sortir]').forEach(b => { b.onclick = deconnexion; });
 }
@@ -578,7 +623,7 @@ async function render() {
   const [view = 'tableau', arg] = location.hash.slice(1).split('/');
   const vue = TABS[view] ? view : 'tableau';
   coque(vue);
-  const views = { memoire, anatomies, 'admin-systeme': adminSysteme, tableau, atelier, projets: () => projets(), erreurs: () => erreurs(), certificats, meilleurs, github: atelierGitHub, cours: () => cours(Number(arg) || S.suite?.day || 1, id), dictionnaire: () => Dico.viewDictionnaire(arg), frameworks: () => coursFrameworks(), communication: () => Dico.viewCommunication(), 'admin-dico': () => Dico.viewAdminDico() };
+  const views = { tableau, atelier, projets: () => projets(), erreurs: () => erreurs(), memoire: () => Memoire.page(), certificats, meilleurs, github: atelierGitHub, cours: () => cours(Number(arg) || S.suite?.day || 1, id), dictionnaire: () => Dico.viewDictionnaire(arg), frameworks: () => coursFrameworks(), communication: () => Dico.viewCommunication(), 'admin-dico': () => Dico.viewAdminDico(), relecture };
   scrollTo(0, 0);
   try { await views[vue](); } catch (e) { fail(e); }
 }

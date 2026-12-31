@@ -1,7 +1,7 @@
 // Vérification automatique : chaque critère est expliqué, avec une correction proposée.
 // La correction secrète (si elle existe) ne quitte jamais le serveur.
 const vm = require('vm');
-const { passes, stripComments, manque } = require('../public/verifications');
+const { passes, stripComments } = require('../public/verifications');
 const { diagnose, explainJs } = require('../public/diagnostic');
 const { corriger, sansCommentaires } = require('./correction');
 const executeur = require('./executer');
@@ -205,8 +205,7 @@ const FORMES = {
     [/select|order|limit/, 'SELECT colonne FROM table\nWHERE condition\nORDER BY colonne DESC LIMIT 2;'],
   ],
 };
-function forme([, motif, , , regle], lang) {
-  if (regle?.forme) return regle.forme;
+function forme([, motif], lang) {
   if (lang === 'html') {
     const balise = motif.match(/^<\(?([a-z][a-z0-9]*)/)?.[1];
     if (balise) return /^(img|input|link|meta)$/.test(balise) ? `<${balise} attribut="valeur">` : `<${balise}>…</${balise}>`;
@@ -221,7 +220,7 @@ const normal = c => String(c || '').replace(/\r/g, '').replace(/\s+/g, ' ').trim
 /**
  * @returns {Promise<{ok:boolean, criteres:object[], sortie:string[]}>}
  */
-async function verifier({ code, depart = '', checks = [], lang = 'html', solution }) {
+async function verifier({ code, depart = '', checks = [], lang = 'html', solution, executer = true }) {
   const criteres = [];
   let sortie = [];
   const ecrit = normal(stripComments(code, lang)).length > 0 && normal(stripComments(code, lang)) !== normal(stripComments(depart, lang));
@@ -236,22 +235,22 @@ async function verifier({ code, depart = '', checks = [], lang = 'html', solutio
   }
 
   // Les fichiers de l'élève sont déjà recollés dans la page ; seules les bibliothèques en ligne empêchent l'exécution ici.
-  const aDuScript = lang === 'html' && /<script\b[^>]*>[\s\S]*?\S[\s\S]*?<\/script>/i.test(code) && !/<script\b[^>]*\bsrc\s*=\s*["']?(https?:)?\/\//i.test(code);
-  if (aDuScript && !fautes.length) {
+  // Un bloc à la fois : une seule grande expression figeait le serveur sur une page remplie de <script>.
+  const aDuScript = lang === 'html' && [...code.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].some(m => m[1].trim()) && !/<script\b[^>]*\bsrc\s*=\s*["']?(https?:)?\/\//i.test(code);
+  if (aDuScript && executer && !fautes.length) {
     try {
       sortie = await executeur.sortie(code);
       criteres.push({ titre: 'Le JavaScript s’exécute sans planter', ok: true });
     } catch (e) {
-      const message = e.message || 'boucle sans fin';
+      // Le moteur ajoute une trace interne quand la pile déborde : seul le premier message intéresse l'élève.
+      const message = (e.message || 'boucle sans fin').split('\n')[0];
       criteres.push({ titre: 'Ton code plante à l’exécution : ' + message, ok: false, conseil: explainJs(message) });
     }
   }
 
   for (const c of checks) {
-    // Les contrôles de projet précisent ce qui manque ; ceux des leçons disent seulement réussi ou non.
-    const pourquoi = c[4] ? manque(c, code) : null;
-    const ok = c[4] ? !pourquoi : passes(c, code, lang);
-    criteres.push({ titre: c[0], ok, ...(!ok && { ...(pourquoi && { conseil: pourquoi }), forme: forme(c, lang) }) });
+    const ok = passes(c, code, lang);
+    criteres.push({ titre: c[0], ok, ...(!ok && { forme: forme(c, lang) }) });
   }
 
   // Avec la clé des corrections, on compare aussi la structure à la correction secrète.
@@ -263,4 +262,4 @@ async function verifier({ code, depart = '', checks = [], lang = 'html', solutio
   return { ok: criteres.every(c => c.ok), criteres, sortie: sortie.slice(0, 40) };
 }
 
-module.exports = { verifier, sansCommentaires };
+module.exports = { verifier, sansCommentaires, forme, PROPRIETES };
