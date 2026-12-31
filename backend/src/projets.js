@@ -1,95 +1,65 @@
-const ALLOWED_STATUSES = new Set(['draft', 'submitted', 'approved', 'rejected']);
+const express = require('express');
+const { Pool } = require('pg');
+const projetsModule = require('./projets');
 
-function getPool(req) {
-  return req && req.app && typeof req.app.get === 'function'
-    ? req.app.get('pool')
-    : null;
+const creerMemoire =
+  typeof projetsModule === 'function'
+    ? projetsModule
+    : projetsModule && typeof projetsModule.creerMemoire === 'function'
+      ? projetsModule.creerMemoire
+      : null;
+
+if (typeof creerMemoire !== 'function') {
+  throw new Error('Impossible de charger la fonction creerMemoire depuis ./projets');
 }
 
-function isNonEmptyString(val, maxLen = 255) {
-  return typeof val === 'string' && val.trim().length > 0 && val.trim().length <= maxLen;
+const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '512kb' }));
+
+const connectionString = process.env.DATABASE_URL;
+const pool = connectionString
+  ? new Pool({
+      connectionString,
+      ssl:
+        process.env.NODE_ENV === 'production'
+          ? { rejectUnauthorized: false }
+          : undefined,
+    })
+  : null;
+
+app.set('pool', pool);
+
+app.get('/api/public', (_req, res) => {
+  res.status(200).json({ status: 'ok', service: 'academy-dev-api' });
+});
+
+app.post('/api/login', (req, res, next) => {
+  const { email, password } = req.body || {};
+  if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
+    return res.status(400).json({ error: 'Identifiants invalides.' });
+  }
+  return res.status(200).json({ authenticated: true });
+});
+
+// Ligne autour de la gestion mémoire / projet (sécurisée et garantie fonction)
+app.post('/api/projets/memoire', (req, res, next) => {
+  return creerMemoire(req, res, next);
+});
+
+app.use((err, _req, res, _next) => {
+  console.error(err);
+  const status = Number.isInteger(err && err.status) ? err.status : 500;
+  res.status(status).json({
+    error: status < 500 ? err.message : 'Erreur interne du serveur.',
+  });
+});
+
+module.exports = app;
+if (require.main === module) {
+  const port = Number(process.env.PORT) || 3000;
+  app.listen(port, () => {
+    console.log(`Server listening on port ${port}`);
+  });
 }
 
-function sanitizeInput(raw = {}) {
-  const userId = typeof raw.user_id === 'string' ? raw.user_id.trim() : '';
-  const slug = typeof raw.slug === 'string' ? raw.slug.trim() : '';
-  const code = typeof raw.code === 'string' ? raw.code : '';
-  const note = raw.note === undefined || raw.note === null ? null : String(raw.note).slice(0, 2000);
-  const rawStatus = typeof raw.status === 'string' ? raw.status.trim() : 'submitted';
-  const status = ALLOWED_STATUSES.has(rawStatus) ? rawStatus : 'submitted';
-
-  if (!isNonEmptyString(userId, 128)) {
-    throw new Error('Champ user_id invalide ou manquant.');
-  }
-  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(slug)) {
-    throw new Error('Champ slug invalide.');
-  }
-  if (typeof code !== 'string' || code.length === 0 || code.length > 200000) {
-    throw new Error('Champ code invalide ou trop volumineux.');
-  }
-
-  return {
-    user_id: userId,
-    slug,
-    code,
-    note,
-    status,
-  };
-}
-
-async function persistProject(pool, data) {
-  if (!pool || typeof pool.query !== 'function') {
-    return { ...data };
-  }
-
-  const { rows } = await pool.query(
-    `INSERT INTO projects (user_id, slug, code, status, note)
-     VALUES ($1, $2, $3, $4, $5)
-     ON CONFLICT (user_id, slug)
-     DO UPDATE SET
-       code = EXCLUDED.code,
-       status = EXCLUDED.status,
-       note = EXCLUDED.note
-     RETURNING user_id, slug, code, status, note`,
-    [data.user_id, data.slug, data.code, data.status, data.note]
-  );
-
-  return rows[0];
-}
-
-async function creerMemoire(arg1, arg2, arg3) {
-  // Appel via Express (req, res, next)
-  if (arg1 && arg1.body !== undefined && arg2 && typeof arg2.status === 'function') {
-    const req = arg1;
-    const res = arg2;
-    const next = arg3;
-
-    try {
-      const safeData = sanitizeInput(req.body || {});
-      const pool = getPool(req);
-      const projet = await persistProject(pool, safeData);
-      return res.status(201).json({ projet });
-    } catch (err) {
-      const isValidationError =
-        err &&
-        typeof err.message === 'string' &&
-        (err.message.includes('invalide') || err.message.includes('manquant'));
-
-      if (isValidationError) {
-        return res.status(400).json({ error: err.message });
-      }
-      if (typeof next === 'function') {
-        return next(err);
-      }
-      return res.status(500).json({ error: 'Erreur interne du serveur.' });
-    }
-  }
-
-  // Appel direct en fonction JS (payload, pool)
-  const safeData = sanitizeInput(arg1 || {});
-  const pool = arg2 || null;
-  return persistProject(pool, safeData);
-}
-
-module.exports = creerMemoire;
-module.exports.creerMemoire = creerMemoire;
