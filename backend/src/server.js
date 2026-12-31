@@ -1,29 +1,14 @@
-const compte = require('./compte');
-const vocabulaire = require('./vocabulaire');
 const { verifier } = require('./verifier');
-const DOSSIERS = { 3: ['index.html', 'style.css', 'script.js'] };
 
-// Décompte de 2 heures par jour (heure du Bénin). Il ne démarre qu'au clic dans l'éditeur ;
-// « Annuler » le remet à zéro (arrêté). Une fois les 2 heures écoulées, c'est fini pour la journée.
-const DUREE = 7200;
-async function chrono(uid, action) {
-  const jour = "(now() AT TIME ZONE 'Africa/Porto-Novo')::date";
-  const ligne = `user_id=$1 AND jour=${jour}`;
-  await q(`INSERT INTO seances(user_id,jour,restant,reprise) VALUES($1,${jour},${DUREE},NULL) ON CONFLICT DO NOTHING`, [uid]);
-  const reste = 'GREATEST(0, restant - COALESCE(EXTRACT(EPOCH FROM now()-reprise),0))::int';
-  if (action === 'pause') await q(`UPDATE seances SET restant=${reste}, reprise=NULL WHERE ${ligne} AND reprise IS NOT NULL`, [uid]);
-  if (action === 'demarrer') await q(`UPDATE seances SET reprise=now() WHERE ${ligne} AND reprise IS NULL AND restant>0`, [uid]);
-  if (action === 'annuler') await q(`UPDATE seances SET restant=${DUREE}, reprise=NULL WHERE ${ligne} AND ${reste}>0`, [uid]);
-  const [c] = await q(`SELECT ${reste} AS reste, reprise IS NULL AS pause, (reprise IS NULL AND restant=${DUREE}) AS arret FROM seances WHERE ${ligne}`, [uid]);
-  return c;
-}
-const express = require('express');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const path = require('path');
-const crypto = require('crypto');
-const { Pool } = require('pg');
+/**
+ * Vérifie automatiquement un projet soumis par un élève
+ * (carte-membre, portfolio ou application).
+ */
+async function verifierProjet({ slug, code, depart = '', checks = [], nom = '' }) {
+  const texte = String(code || '');
+  const criteres = [];
 
+<<<<<<< HEAD
 const saspay = require('./saspay');
 const anatomies = require('./anatomies');
 // « lecons/index.js » est nommé en entier : sinon Node charge un fichier lecons.json à la place du dossier.
@@ -72,27 +57,32 @@ const h = f => (req, res) => f(req, res).catch(e => {
   if (['42P01', '42703'].includes(e.code)) {
     console.error(e.message);
     return bad(res, 'La base de données n’est pas à jour : exécutez sql/schema.sql dans Neon.', 500);
+=======
+  // 1. Vérification de base : le code ne doit pas être vide ni identique au départ
+  if (!texte.trim() || texte.replace(/\s+/g, '') === String(depart || '').replace(/\s+/g, '')) {
+    return {
+      ok: false,
+      criteres: [
+        {
+          titre: 'Ton projet contient du code personnel',
+          ok: false,
+          conseil: 'Modifie le code de départ avant de soumettre ton projet.',
+        },
+      ],
+    };
+>>>>>>> 9667a3d8d52748c4a27e75b38f9dabcd0799d880
   }
-  console.error(e);
-  res.status(500).json({ error: 'Le serveur a rencontré une erreur. Réessaie dans un instant.' });
-});
-const bad = (res, message, code = 400) => res.status(code).json({ error: message });
-// La session porte une marque du mot de passe : le changer ferme toutes les anciennes sessions.
-const marque = hache => crypto.createHmac('sha256', JWT_SECRET).update(String(hache)).digest('hex').slice(0, 16);
-const token = u => ({ token: jwt.sign({ id: u.id, v: marque(u.password_hash) }, JWT_SECRET, { expiresIn: '7d' }) });
 
-// Adresse du visiteur (donnée par l'hébergeur), gardée seulement sous forme d'empreinte.
-const visiteur = req => {
-  const ip = String(req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket.remoteAddress || '').trim();
-  return marque(ip);
-};
-const essais = async cle => (await q("SELECT count(*)::int n FROM login_fails WHERE email=$1 AND at > now() - interval '15 minutes'", [cle]))[0].n;
-const noterEssai = async cle => {
-  await q("DELETE FROM login_fails WHERE at < now() - interval '1 day'");
-  await q('INSERT INTO login_fails(email) VALUES($1)', [cle]);
-};
-const memberNumber = u => 'CMA-' + new Date(u.created_at).getFullYear() + '-' + String(u.id).padStart(4, '0');
+  // 2. Exécute le vérificateur standard sur les critères fournis
+  if (Array.isArray(checks) && checks.length > 0) {
+    const rapport = await verifier({
+      code: texte,
+      depart,
+      checks,
+      lang: 'html',
+    });
 
+<<<<<<< HEAD
 const auth = f => h(async (req, res) => {
   let id, v;
   try {
@@ -218,22 +208,41 @@ app.post('/api/login', h(async (req, res) => {
     if (!u.email_ok && compte.actif) {
       await compte.envoyerLien(q, u, 'confirmer');
       return bad(res, 'Confirme d’abord ton adresse : ouvre le lien reçu par e-mail (regarde aussi les spams).', 403);
+=======
+    if (rapport && Array.isArray(rapport.criteres)) {
+      criteres.push(...rapport.criteres);
+>>>>>>> 9667a3d8d52748c4a27e75b38f9dabcd0799d880
     }
-    return res.json(token(u));
+  } else {
+    // Fallback si aucun critère spécifique n'est défini pour ce slug
+    const aStructureHtml = /<html|<body|<main|<section|<div/i.test(texte);
+    criteres.push({
+      titre: 'Structure HTML de base présente',
+      ok: aStructureHtml,
+      ...(!aStructureHtml && {
+        conseil: 'Ajoute une structure HTML valide (balises html, body, section ou div).',
+      }),
+    });
   }
-  await noterEssai(email);
-  await noterEssai(ip);
-  bad(res, 'E-mail ou mot de passe incorrect.', 401);
-}));
 
-// La prochaine leçon et où l'élève en est dedans.
-async function suiteDe(uid, st) {
-  const d = days.find(x => !st.done.includes(x.day) && canOpen(x, st));
-  if (!d) return null;
-  const [e] = await q('SELECT lu,quiz,pratique FROM etapes WHERE user_id=$1 AND day=$2', [uid, d.day]);
-  return { day: d.day, title: d.title, phase: d.phase, parties: nbParties(d), lu: 0, quiz: false, pratique: false, ...e };
+  // 3. Vérification spécifique pour la carte de membre : présence du nom (optionnel mais utile)
+  if (slug === 'carte-membre' && nom) {
+    const prenom = nom.trim().split(/\s+/)[0];
+    const contientNom = prenom && texte.toLowerCase().includes(prenom.toLowerCase());
+    criteres.push({
+      titre: `Ton prénom ou nom apparaît sur la carte`,
+      ok: Boolean(contientNom),
+      ...(!contientNom && {
+        conseil: `Pense à afficher ton nom (« ${prenom} ») sur ta carte de membre.`,
+      }),
+    });
+  }
+
+  const ok = criteres.length > 0 && criteres.every((c) => c.ok);
+  return { ok, criteres };
 }
 
+<<<<<<< HEAD
 app.get('/api/me', auth(async (req, res) => {
   const { id, name, email, is_admin, photo } = req.user;
   if (await paiements.bloque(req.user)) {
@@ -497,3 +506,6 @@ app.use((err, req, res, next) => {
 
 if (require.main === module) app.listen(PORT, () => console.log('http://localhost:' + PORT));
 module.exports = app;
+=======
+module.exports = { verifierProjet };
+>>>>>>> 9667a3d8d52748c4a27e75b38f9dabcd0799d880
