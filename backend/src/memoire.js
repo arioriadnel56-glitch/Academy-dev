@@ -120,6 +120,20 @@ module.exports = ({ q, days }) => {
   const bilanSur = (uid, source) => sansBloquer(() => bilan(uid, source));
   const aReviser = uid => sansBloquer(async () => (await lire(uid)).fiches.filter(f => f.aReviser).length).then(n => n || 0);
 
+  // Après une vérification : raté, on retient les erreurs ; réussi, on joint le bilan.
+  async function noterRapport(uid, source, langue, rapport) {
+    if (!rapport.ok) return echec(uid, source, langue, rapport.criteres);
+    rapport.bilan = await bilanSur(uid, source);
+  }
+  const resume = uid => sansBloquer(async () => {
+    const { fiches } = await lire(uid);
+    return { total: fiches.length, aRevoir: fiches.filter(f => f.aReviser).length };
+  }).then(r => r || { total: 0, aRevoir: 0 });
+  const rappels = (uid, d) => sansBloquer(async () => (await lire(uid)).fiches
+    .filter(f => f.langue === d.lang && f.genre !== 'quiz')
+    .sort((a, b) => a.maitrisee - b.maitrisee || b.fois - a.fois).slice(0, 3)
+    .map(({ titre, regle, reflexe, fois }) => ({ titre, regle, reflexe, fois }))).then(r => r || []);
+
   function routes(app, { h, bad, auth, jourOuvert }) {
     app.get('/api/memoire', auth(async (req, res) => {
       const { fiches, enAttente } = await lire(req.user.id);
@@ -174,5 +188,5 @@ module.exports = ({ q, days }) => {
     }));
   }
 
-  return { echec, quizRate, bilan: bilanSur, aReviser, routes };
+  return { echec, quizRate, bilan: bilanSur, aReviser, noterRapport, resume, rappels, routes };
 };

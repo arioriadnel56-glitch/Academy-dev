@@ -30,7 +30,7 @@ const lessons = require('../data/lecons/index.js');
 const atelier = require('../data/atelier');
 const { jours: exercices, projets: criteresProjets } = require('../data/exercices');
 const { verifierProjet } = require('./projets');
-const { creerMemoire } = require('./memoire');
+const creerMemoire = require('./memoire');
 const { creerAcces, premiumActif, droits } = require('./acces');
 
 const { DATABASE_URL, JWT_SECRET, APP_URL, SASPAY_WEBHOOK_SECRET, PORT = 4310 } = process.env;
@@ -56,7 +56,7 @@ const days = rawDays.map(d => {
 });
 // Parties du cours à lire dans l'ordre avant le quiz.
 const nbParties = d => d.detailed ? d.sections.length + (d.errors?.length ? 1 : 0) : 1;
-const memoire = creerMemoire({ db, days });
+const memoire = creerMemoire({ q, days });
 const acces = creerAcces({ db });
 
 const phases = [...new Set(days.map(d => d.phase).filter(Boolean))];
@@ -334,11 +334,10 @@ app.post('/api/days/:day/quiz', jourOuvert(async (req, res, d, st, etape) => {
   const answers = Array.isArray(req.body.answers) ? req.body.answers : [];
   const faux = d.questions.map(([, , good], i) => answers[i] === good ? -1 : i).filter(i => i >= 0);
   if (faux.length) {
-    await memoire.quizRate(req.user.id, d.day, faux, answers);
+    await memoire.quizRate(req.user.id, d, faux, answers);
     return res.json({ ok: false, faux });
   }
   if (!st.done.includes(d.day)) await noter(req.user.id, d.day, { ...etape, quiz: true });
-  await memoire.quizReussi(req.user.id, d.day);
   res.json({ ok: true, faux: [] });
 }));
 
@@ -370,7 +369,7 @@ app.post('/api/days/:day', jourOuvert(async (req, res, d, st, etape) => {
     await certify(req.user.id);
   }
   // Ce qui a manqué devient des fiches ; un jour validé renvoie son bilan.
-  await memoire.verification(req.user.id, d, rapport);
+  await memoire.noterRapport(req.user.id, 'jour-' + d.day, d.lang, rapport);
   if (!await acces.peut(req.user, 'memoire')) delete rapport.bilan;
   res.json(rapport);
 }));
@@ -423,7 +422,8 @@ app.post('/api/projects/:slug', auth(async (req, res) => {
   await q(`INSERT INTO projects(user_id,slug,code,status,note) VALUES($1,$2,$3,$4,$5)
     ON CONFLICT(user_id,slug) DO UPDATE SET code=$3, status=$4, note=$5`, [req.user.id, slug, code, rapport.ok ? 'valide' : 'a_revoir', note]);
   if (rapport.ok) await certify(req.user.id);
-  await memoire.projet(req.user.id, slug, rapport);
+  await memoire.noterRapport(req.user.id, 'projet-' + slug, 'html', rapport);
+  if (!await acces.peut(req.user, 'memoire')) delete rapport.bilan;
   res.json(rapport);
 }));
 
@@ -498,7 +498,7 @@ app.get('/api/verify/:id', h(async (req, res) => {
 compte.routes(app, { q, h, bad, bcrypt, auth, essais, noterEssai, visiteur, lire: acces.lire });
 acces.routes(app, { h, bad, auth, admin, bcrypt, numero: memberNumber, paiementPossible: paiementPossible() });
 vocabulaire.routes(app, { q, h, bad, auth, admin });
-memoire.routes(app, { bad, auth });
+memoire.routes(app, { h, bad, auth, jourOuvert });
 app.get('/api/chrono', auth(async (req, res) => res.json(await chrono(req.user.id))));
 app.post('/api/chrono', auth(async (req, res) => res.json(await chrono(req.user.id, req.body.action))));
 app.use('/api', (req, res) => bad(res, 'Route inconnue.', 404));

@@ -87,7 +87,6 @@ async function pageMemoire(id) {
   const m = await api('memoire');
   if (id !== renderId) return;
   const dues = m.fiches.filter(f => f.aReviser);
-  const anatomie = f => f.jour ? `<a class="btn sec" href="#anatomies/${f.jour}">${aPremium(f.jour) ? '' : '🔒 '}Anatomie du jour ${f.jour}</a>` : '';
   app.innerHTML = `
   <header class="tete"><div><h1>Ma mémoire</h1>
     <p class="doux">Chaque erreur devient une fiche : pourquoi tu as bloqué, la règle, et le réflexe pour ne plus la refaire.</p></div></header>
@@ -116,7 +115,7 @@ async function pageMemoire(id) {
       <label>Avec mes mots <small class="doux">(réécrire la règle aide à la retenir)</small>
         <textarea class="champ" rows="2" maxlength="500">${esc(f.note)}</textarea></label>
       <p class="rangee"><button type="button" class="sec" data-noter>Enregistrer ma phrase</button>
-        <a class="btn sec" href="${memoAdresse(f.sources.at(-1))}">Revoir le travail</a>${anatomie(f)}</p>
+        <a class="btn sec" href="${memoAdresse(f.sources.at(-1))}">Revoir le travail</a></p>
     </details>`).join('')}`}`;
 
   const reviser = $('[data-reviser]');
@@ -149,7 +148,6 @@ function memoBilan(b) {
     ${b.pieges.map(p => `<div class="erreur"><b>${esc(p.signe)}</b><div>${md(p.cause)}<p><b>Pour corriger :</b></p>${md(p.correction)}</div></div>`).join('')}
     <p class="rangee">
       ${b.fiches.length ? '<button type="button" data-garder>Garder ma fiche</button><a class="btn sec" href="#memoire">Toute ma mémoire</a>' : ''}
-      ${jour ? `<a class="btn sec" href="#anatomies/${jour}">${aPremium(jour) ? '' : '🔒 '}Anatomie de la leçon</a>` : ''}
     </p>`;
   const garder = $('[data-garder]', zone);
   if (garder) garder.onclick = () => memoTelecharger(b.fiches, 'À retenir : ' + (b.titre || memoNom(b.source)), `a-retenir-${b.source}.html`);
@@ -168,3 +166,39 @@ async function memoRappels(jour, zone) {
 const memoAlerte = () => S.aReviser ? `<section class="bloc me-alerte">
   <div><h2>${pluriel(S.aReviser, 'fiche')} à réviser</h2><p class="doux">Deux minutes pour ne pas refaire les mêmes erreurs.</p></div>
   <a class="btn" href="#memoire">Réviser</a></section>` : '';
+
+/* ---------- ce que les leçons et le menu utilisent ---------- */
+const Memoire = (() => {
+  // Les planches d'une leçon, écrites « partie:clé » dans anatomies.js.
+  const planches = jour => (JOURS_ANATOMIES[jour] || []).map(x => x.split(':'));
+  // Les anatomies sont réservées aux membres premium.
+  const figures = liste => !liste.length ? ''
+    : S.user.premium || S.user.is_admin ? liste.map(([, cle], i) => Anatomie.figure(cle, i + 1)).join('')
+      : '<p class="doux">🔒 Les anatomies sont réservées aux membres premium.</p>';
+  return {
+    page: () => pageMemoire(renderId),
+    planchesPartie: (jour, partie, total) => figures(planches(jour).filter(([p]) => Math.min(Number(p), total - 1) === partie)),
+    fenetrePlanches(jour) {
+      const d = document.createElement('dialog');
+      d.innerHTML = `${figures(planches(jour)) || '<p>Pas encore de planche pour ce jour.</p>'}<p><button type="button">Fermer</button></p>`;
+      d.querySelector('button').onclick = () => d.close();
+      d.addEventListener('close', () => d.remove());
+      addEventListener('hashchange', () => d.close(), { once: true });
+      document.body.append(d);
+      d.showModal();
+      Anatomie.brancher(d);
+    },
+    rappels: (liste = []) => liste.length ? `<section class="bloc"><h3>À ne pas refaire</h3>${liste.map(r => `<div class="me-rappel"><b>${esc(r.titre)}</b><p>${esc(r.regle)}</p><small>Avant de vérifier : ${esc(r.reflexe)}</small></div>`).join('')}</section>` : '',
+    bilan(zone, jour, b) {
+      if (!zone || !b?.fiches) return;
+      zone.hidden = false;
+      zone.replaceChildren(memoBilan(b));
+    },
+    async bilanDuJour(zone, jour) {
+      try { this.bilan(zone, jour, await api('memoire/bilan/jour-' + jour)); } catch (e) { fail(e); }
+    },
+    signaler(jour, langue, message) {
+      if (['python', 'sql'].includes(langue)) api('memoire/execution/' + jour, { message }).catch(() => {});
+    },
+  };
+})();
