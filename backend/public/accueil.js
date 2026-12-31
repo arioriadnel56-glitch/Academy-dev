@@ -9,6 +9,19 @@ const NIVEAUX_VITRINE = [
   ['76 – 90', 'Projet final et portfolio', 'Concevoir, développer, tester, présenter'],
 ];
 
+// Quand des frais d'inscription sont demandés (réglage de l'administration), la page n'annonce plus la gratuité.
+const AVEC_FRAIS = {
+  parcours: () => 'Une fois l’inscription réglée, les leçons s’ouvrent avec vos réussites. Les anatomies des cours sont une option premium.',
+  niveau: () => 'Inclus',
+  inscription: prix => `Frais d’inscription${prix ? ` : <b>${prix}</b>` : ''}. Vous les réglez juste après la création du compte.`,
+  chiffre: () => '<b>100 %</b>dans le navigateur',
+};
+async function annoncerFrais() {
+  const r = await api('offre').catch(() => null);
+  if (!r?.inscription || !$('#acces')) return;
+  $$('[data-frais]').forEach(e => { e.innerHTML = AVEC_FRAIS[e.dataset.frais](esc(r.inscription.prix)); });
+}
+
 const blocVitrine = (surtitre, titre, texte) => `<article class="v-bloc"><span>${surtitre}</span><h3>${titre}</h3><p>${texte}</p></article>`;
 
 function sectionsVitrine() {
@@ -32,9 +45,9 @@ function sectionsVitrine() {
   <section class="v-section" id="parcours">
     <p class="v-invite">$ cma parcours --jours 90</p>
     <h2>Six niveaux, des bases au projet final</h2>
-    <p class="v-chapeau">Tout le parcours est gratuit. Le paiement sert uniquement à déverrouiller un niveau sans attendre.</p>
+    <p class="v-chapeau" data-frais="parcours">Tout le parcours est gratuit. Le paiement sert à déverrouiller un niveau sans attendre, ou à ouvrir les anatomies des cours (premium).</p>
     <ol class="v-niveaux">
-      ${NIVEAUX_VITRINE.map(([jours, nom, contenu]) => `<li><span>Jours ${jours}<em>Gratuit</em></span><h3>${nom}</h3><p>${contenu}</p></li>`).join('')}
+      ${NIVEAUX_VITRINE.map(([jours, nom, contenu]) => `<li><span>Jours ${jours}<em data-frais="niveau">Gratuit</em></span><h3>${nom}</h3><p>${contenu}</p></li>`).join('')}
     </ol>
   </section>
 
@@ -203,7 +216,7 @@ function accueil(mode = 'register') {
           <div class="v-fenetre" aria-hidden="true"><i></i><i></i><i></i><span>~/cma/${signup ? 'inscription' : 'connexion'}</span></div>
           <div class="v-corps">
             <h2>${signup ? 'Créez votre compte' : 'Reconnectez-vous'}</h2>
-            ${signup ? '<p class="doux petit">C’est gratuit : chaque niveau s’ouvre avec vos réussites.</p>' : ''}
+            ${signup ? '<p class="doux petit" data-frais="inscription">C’est gratuit : chaque niveau s’ouvre avec vos réussites.</p>' : ''}
             <form id="acces">
               ${signup ? '<label>Nom complet<input name="name" autocomplete="name" required></label>' : ''}
               <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
@@ -229,7 +242,7 @@ function accueil(mode = 'register') {
           <li><b data-compte="90">90</b>jours de parcours</li>
           <li><b>2 h</b>par jour</li>
           <li><b data-compte="6">6</b>niveaux</li>
-          <li><b data-compte="100" data-unite=" %">100 %</b>gratuit</li>
+          <li data-frais="chiffre"><b data-compte="100" data-unite=" %">100 %</b>gratuit</li>
         </ul>` : ''}
       </div>
     </div>
@@ -245,6 +258,7 @@ function accueil(mode = 'register') {
     $('#acces input').focus({ preventScroll: true });
   };
   animerVitrine();
+  annoncerFrais();
   if ($('#oubli')) $('#oubli').onclick = e => { e.preventDefault(); motDePasseOublie(); };
 
   $('#acces').onsubmit = async e => {

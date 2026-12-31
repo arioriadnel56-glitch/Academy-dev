@@ -162,7 +162,64 @@ CREATE TABLE IF NOT EXISTS vocab_comm_attempts(
 );
 
 CREATE INDEX IF NOT EXISTS vocab_comm_attempts_user_idx ON vocab_comm_attempts(user_id, created_at DESC);
-CREATE TABLE IF NOT EXISTS erreurs(id BIGSERIAL PRIMARY KEY, user_id INT REFERENCES users(id) ON DELETE CASCADE, day INT, cause TEXT NOT NULL, message TEXT, at TIMESTAMPTZ NOT NULL DEFAULT now());
-CREATE TABLE IF NOT EXISTS abonnements(email TEXT NOT NULL, type TEXT NOT NULL, actif BOOLEAN NOT NULL DEFAULT true, PRIMARY KEY(email,type));
+
+-- ============================================================================
+-- MÉMOIRE DES ERREURS : ce qui a posé problème, et les fiches à réviser.
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS erreurs(
+  user_id INT REFERENCES users(id) ON DELETE CASCADE,
+  source TEXT NOT NULL,            -- « jour-4 » ou « projet-portfolio »
+  cle TEXT NOT NULL,               -- famille d'erreur, consigne ou question précise
+  cause TEXT NOT NULL,             -- fiche explicative (data/causes.js)
+  langue TEXT NOT NULL DEFAULT 'html',
+  titre TEXT NOT NULL,
+  avant TEXT,
+  apres TEXT,
+  conseil TEXT,
+  fois INT NOT NULL DEFAULT 1,
+  premiere TIMESTAMPTZ NOT NULL DEFAULT now(),
+  derniere TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY(user_id, source, cle)
+);
+CREATE TABLE IF NOT EXISTS essais(
+  user_id INT REFERENCES users(id) ON DELETE CASCADE,
+  source TEXT NOT NULL,
+  n INT NOT NULL DEFAULT 0,        -- vérifications ratées
+  PRIMARY KEY(user_id, source)
+);
+CREATE TABLE IF NOT EXISTS revisions(
+  user_id INT REFERENCES users(id) ON DELETE CASCADE,
+  cle TEXT NOT NULL,
+  palier INT NOT NULL DEFAULT 0,
+  revoir TIMESTAMPTZ,
+  note TEXT NOT NULL DEFAULT '',   -- la règle « avec mes mots »
+  PRIMARY KEY(user_id, cle)
+);
+
+-- ============================================================================
+-- PAIEMENTS SYSTEME.IO : frais d'inscription et premium par niveau.
+-- ============================================================================
 CREATE TABLE IF NOT EXISTS reglages(cle TEXT PRIMARY KEY, valeur TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS evenements(at TIMESTAMPTZ NOT NULL DEFAULT now(), recu TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS offres(
+  code TEXT PRIMARY KEY,           -- « inscription », « premium-1 » … « premium-6 »
+  lien TEXT NOT NULL DEFAULT '',   -- page de paiement Systeme.io
+  prix TEXT NOT NULL DEFAULT '',   -- prix affiché à l'élève
+  plan TEXT NOT NULL DEFAULT '',   -- identifiant ou nom du plan tarifaire Systeme.io
+  jours INT NOT NULL DEFAULT 0     -- durée d'accès par paiement ; 0 = jusqu'à annulation
+);
+CREATE TABLE IF NOT EXISTS ventes(
+  ref TEXT PRIMARY KEY,
+  email TEXT NOT NULL,             -- compte qui reçoit l'accès
+  email_achat TEXT NOT NULL,       -- adresse utilisée pour payer
+  offre TEXT,
+  plan_id TEXT,
+  plan_nom TEXT,
+  etape_id TEXT,
+  statut TEXT NOT NULL DEFAULT 'active' CHECK(statut IN('active','annulee')),
+  source TEXT NOT NULL DEFAULT 'systemeio',
+  message_id TEXT,
+  cree TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expire TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS ventes_email ON ventes(email);
+CREATE TABLE IF NOT EXISTS webhook_messages(id TEXT PRIMARY KEY, recu TIMESTAMPTZ NOT NULL DEFAULT now());

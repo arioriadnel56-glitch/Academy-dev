@@ -1,250 +1,170 @@
-// La Mémoire : fiches tirées des erreurs, révisions, bilan du jour et planches d'anatomie.
-const Memoire = (() => {
-  const GROUPES = { html: 'HTML', css: 'CSS', js: 'JavaScript', python: 'Python', sql: 'SQL', quiz: 'Quiz', consigne: 'Consigne', projet: 'Projet' };
-  const date = iso => { const [a, m, j] = String(iso).split('-').map(Number); return new Date(a, m - 1, j).toLocaleDateString('fr', { day: 'numeric', month: 'long' }); };
-  const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+// La mémoire des erreurs : un carnet de fiches, la révision à intervalles et le bilan après validation.
 
-  /* ---------- planches d'un jour ---------- */
-  // Chaque entrée du jour : { cle, partie, numero }.
-  const duJour = jour => (JOURS_ANATOMIES[jour] || []).map((x, i) => {
-    const [a, b] = x.split(':');
-    return b ? { cle: b, partie: Number(a), numero: i + 1 } : { cle: a, partie: 0, numero: i + 1 };
-  });
-  // Les planches à poser sous la partie p d'un cours qui en compte n.
-  const planchesPartie = (jour, p, n) => duJour(jour).filter(x => Math.min(x.partie, n - 1) === p).map(x => Anatomie.figure(x.cle, x.numero)).join('');
-  const planchesJour = jour => duJour(jour).map(x => Anatomie.figure(x.cle, x.numero)).join('');
+const memoNom = source => source.startsWith('jour-') ? `Jour ${source.slice(5)}` : `Projet « ${S.projectsList[source.slice(7)] || source.slice(7)} »`;
+const memoAdresse = source => source.startsWith('jour-') ? '#cours/' + source.slice(5) : source === 'projet-carte-membre' ? '#atelier' : '#projets';
+const pluriel = (n, mot, fin = 's') => `${n} ${mot}${n > 1 ? fin : ''}`;
 
-  function fenetrePlanches(jour) {
-    const d = document.createElement('dialog');
-    d.className = 'fenetre fenetre-planches';
-    d.innerHTML = `<div>${planchesJour(jour)}</div><form method="dialog"><button class="sec">Fermer</button></form>`;
-    document.body.append(d);
-    d.addEventListener('close', () => d.remove());
-    addEventListener('hashchange', () => d.close(), { once: true });
-    d.showModal();
-    Anatomie.brancher(d);
-  }
+// Le contenu d'une fiche : pourquoi on bloque, la règle, avant et après, le réflexe.
+function memoCorps(f) {
+  // Pour un quiz, ce qu'il faut retenir est la bonne réponse elle-même.
+  const coeur = f.genre === 'quiz' ? `
+    <h4>À retenir</h4><p class="me-regle">${esc(f.apres)}</p>
+    ${f.avant ? `<p class="me-faux">${esc(f.avant)}</p>` : ''}
+    <h4>Pour que ça reste</h4><p>${esc(f.regle)}</p>` : `
+    <h4>La règle à retenir</h4><p class="me-regle">${esc(f.regle)}</p>
+    ${f.avant ? `<h4>Ton code</h4><pre class="ex avant">${esc(f.avant)}</pre>` : ''}
+    ${f.apres ? `<h4>La forme juste</h4><pre class="ex apres">${esc(f.apres)}</pre>` : ''}
+    ${f.conseil ? `<p class="petit">${esc(f.conseil)}</p>` : ''}`;
+  return `
+    <h4>Pourquoi tu as bloqué</h4><p>${esc(f.pourquoi)}</p>
+    ${f.genre === 'erreur' && f.message ? `<p class="petit doux">La vérification t’avait dit : « ${esc(f.message)} »</p>` : ''}
+    ${coeur}
+    <h4>Ton réflexe avant de vérifier</h4><p>${esc(f.reflexe)}</p>
+    <p class="me-astuce">💡 ${esc(f.astuce)}</p>`;
+}
 
-  /* ---------- erreurs vues pendant la pratique ---------- */
-  const envoyees = new Set();
-  function signaler(jour, lang, message, ligne, extrait) {
-    const cle = [S?.user?.id, jour, lang, message, extrait].join('|');
-    if (!message || envoyees.has(cle) || envoyees.size > 200) return;
-    envoyees.add(cle);
-    api('memoire/erreur', { jour, lang, message: String(message).slice(-1500), ligne, extrait }).catch(() => envoyees.delete(cle));
-  }
+// Un fichier à garder : il s'ouvre hors connexion et s'imprime (ou s'enregistre en PDF).
+function memoTelecharger(fiches, titre, fichier) {
+  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(titre)}</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;color:#111}h1{font-size:24px}h2{font-size:19px;margin:0 0 6px}h4{margin:14px 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#47554f}p{margin:0 0 8px}article{border:1px solid #ccd5d1;border-radius:12px;padding:18px;margin:0 0 16px;break-inside:avoid}pre{background:#f3f6f4;border-radius:8px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}.me-regle{font-weight:700}.me-note{border-left:4px solid #8b6cf6;padding-left:10px}@media print{button{display:none}}</style></head><body>
+<h1>${esc(titre)}</h1><p>${esc(S.user.name)} · ${new Date().toLocaleDateString('fr')} · Code Master Academy</p>
+<p><button onclick="print()">Imprimer ou enregistrer en PDF</button></p>
+${fiches.map(f => `<article><h2>${esc(f.titre)}</h2>${memoCorps(f)}${f.note ? `<h4>Avec mes mots</h4><p class="me-note">${esc(f.note)}</p>` : ''}</article>`).join('')}
+</body></html>`;
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([html], { type: 'text/html' })), download: fichier });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
 
-  // Rappel affiché avant de pratiquer.
-  const rappels = liste => liste?.length ? `<section class="bloc rappel"><h3>Tes pièges à éviter</h3><ul>${liste.map(r => `<li><b>${esc(r.titre)}</b><span>${esc(r.retenir)}</span></li>`).join('')}</ul></section>` : '';
-
-  /* ---------- une fiche ---------- */
-  function exemple(f) {
-    const e = f.exemple || {}, q = f.quiz;
-    if (q) {
-      return `<dl class="reponses">${q.choisi ? `<dt>Ta réponse</dt><dd class="ko">${esc(q.choisi)}</dd>` : ''}${q.bonne ? `<dt>La bonne réponse</dt><dd class="ok">${esc(q.bonne)}</dd>` : ''}</dl>`;
+/* ---------- la révision : on cherche la réponse avant de retourner la carte ---------- */
+function memoReviser(fiches) {
+  const d = document.createElement('dialog');
+  d.className = 'fenetre me-revision';
+  let i = 0, sues = 0;
+  const recto = () => {
+    const f = fiches[i];
+    if (!f) {
+      d.innerHTML = `<h2>Révision terminée</h2><p>Tu savais ${pluriel(sues, 'fiche')} sur ${fiches.length}.</p>
+        <p class="doux">Les fiches sues reviendront plus tard, à des intervalles de plus en plus longs. Les autres reviennent demain.</p>
+        <div class="rangee"><button type="button" data-stop>Fermer</button></div>`;
+    } else {
+      d.innerHTML = `<p class="doux petit">Fiche ${i + 1} sur ${fiches.length}</p><h2>${esc(f.titre)}</h2>
+        ${f.genre === 'quiz' ? '<p>Quelle est la bonne réponse, et pourquoi ?</p>' : '<p>Quelle est la règle ? Et ton réflexe avant de vérifier ?</p>'}
+        ${f.avant && f.genre !== 'quiz' ? `<pre class="ex avant">${esc(f.avant)}</pre>` : ''}
+        <p class="doux petit">Réponds d’abord dans ta tête, puis retourne la carte.</p>
+        <div class="rangee"><button type="button" data-voir>Retourner la carte</button><button type="button" class="sec" data-stop>Arrêter</button></div>`;
+      $('[data-voir]', d).onclick = verso;
     }
-    return `${e.message ? `<p class="message">${e.ligne ? `Ligne ${Number(e.ligne)} : ` : ''}${esc(e.message)}</p>` : ''}
-      ${e.avant?.trim() ? `<p class="petit">Ton code</p><pre class="ex avant">${esc(e.avant)}</pre>` : ''}
-      ${e.apres ? `<p class="petit">La correction</p><pre class="ex apres">${esc(e.apres)}</pre>` : ''}
-      ${e.forme ? `<p class="petit">La forme à suivre</p><pre class="ex apres">${esc(e.forme)}</pre>` : ''}`;
-  }
-  const explication = f => `
-    <h4>Pourquoi tu as eu cette difficulté</h4><p>${esc(f.pourquoi)}</p>
-    <h4>Comment l’éviter</h4><p>${esc(f.eviter)}</p>
-    <p class="retenir"><b>À retenir</b> ${esc(f.retenir)}</p>`;
-  const etat = f => f.acquise ? '<em class="etat ok">Acquise</em>' : f.aRevoir ? '<em class="etat ko">À revoir aujourd’hui</em>'
-    : `<em class="etat">${f.surmontee ? 'Surmontée · ' : ''}révision le ${date(f.prochaine)}</em>`;
+    $('[data-stop]', d).onclick = () => d.close();
+  };
+  const verso = () => {
+    const f = fiches[i];
+    d.innerHTML = `<p class="doux petit">Fiche ${i + 1} sur ${fiches.length}</p><h2>${esc(f.titre)}</h2>${memoCorps(f)}
+      ${f.note ? `<h4>Avec mes mots</h4><p>${esc(f.note)}</p>` : ''}
+      <div class="rangee me-choix"><button type="button" data-su="1">Je le savais</button><button type="button" class="sec" data-su="0">À revoir</button></div>`;
+    d.scrollTop = 0;
+    $$('[data-su]', d).forEach(b => {
+      b.onclick = async () => {
+        $$('[data-su]', d).forEach(x => { x.disabled = true; });
+        const su = b.dataset.su === '1';
+        try { await api('memoire/revision', { cle: f.cle, su }); } catch (e) { fail(e); }
+        if (su) sues++;
+        i++;
+        recto();
+      };
+    });
+  };
+  document.body.append(d);
+  d.addEventListener('close', () => { d.remove(); if (location.hash === '#memoire') render(); });
+  addEventListener('hashchange', () => d.close(), { once: true });
+  recto();
+  d.showModal();
+}
 
-  function fiche(f) {
-    return `<details class="fiche g-${esc(f.groupe)}" data-id="${esc(f.id)}">
-      <summary><span class="puce">${esc(GROUPES[f.groupe] || 'Code')}</span><b>${esc(f.titre)}</b>
-        <small>${f.jours.length ? 'Jour ' + f.jours.map(Number).join(', ') + ' · ' : ''}${Number(f.fois)} fois ${etat(f)}</small></summary>
-      <div class="dedans"></div></details>`;
-  }
-  // Le contenu n'est construit qu'à l'ouverture : la liste reste légère.
-  function remplir(det, f) {
-    const zone = $('.dedans', det);
-    if (zone.childElementCount) return;
-    zone.innerHTML = `${exemple(f)}${explication(f)}${Anatomie.figure(f.anatomie, 1)}
-      <label class="ma-note">Avec mes mots : ce que je ferai la prochaine fois
-        <textarea class="champ" rows="2" maxlength="400" placeholder="Écrire avec tes propres mots aide à retenir.">${esc(f.note)}</textarea></label>
-      <button type="button" class="sec" data-note>Garder ma note</button>`;
-    $('[data-note]', zone).onclick = async () => {
+/* ---------- le carnet ---------- */
+async function pageMemoire(id) {
+  app.innerHTML = '<p class="doux">Ouverture de ta mémoire…</p>';
+  const m = await api('memoire');
+  if (id !== renderId) return;
+  const dues = m.fiches.filter(f => f.aReviser);
+  const anatomie = f => f.jour ? `<a class="btn sec" href="#anatomies/${f.jour}">${aPremium(f.jour) ? '' : '🔒 '}Anatomie du jour ${f.jour}</a>` : '';
+  app.innerHTML = `
+  <header class="tete"><div><h1>Ma mémoire</h1>
+    <p class="doux">Chaque erreur devient une fiche : pourquoi tu as bloqué, la règle, et le réflexe pour ne plus la refaire.</p></div></header>
+  ${m.enAttente.length ? `<div class="avis">Des fiches t’attendent ailleurs : ${m.enAttente.map(a => `<a href="${memoAdresse(a.source)}">${esc(memoNom(a.source))}</a> (${pluriel(a.n, 'difficulté')})`).join(', ')}. Elles s’ouvrent quand le travail est validé.</div>` : ''}
+  ${!m.fiches.length ? `<div class="bloc ferme"><div class="bouclier" aria-hidden="true">&lt;/&gt;</div><h2>Pas encore de fiche</h2>
+      <p class="doux">Quand tu valides un travail sur lequel tu as buté (quiz ou vérification), tes fiches arrivent ici.</p>
+      <p><a class="btn" href="#tableau">Continuer les leçons</a></p></div>` : `
+  <div class="me-chiffres">
+    <div class="tuile vert"><span>À réviser aujourd’hui</span><b>${m.aReviser}</b></div>
+    <div class="tuile violet"><span>Fiches</span><b>${m.fiches.length}</b></div>
+    <div class="tuile nuit"><span>Maîtrisées</span><b>${m.maitrisees}</b></div>
+  </div>
+  <p class="rangee">
+    ${dues.length ? `<button type="button" data-reviser>Réviser maintenant (${dues.length})</button>` : '<span class="etat ok">Rien à réviser aujourd’hui</span>'}
+    <button type="button" class="sec" data-carnet>Garder mon carnet</button>
+  </p>
+  ${m.fiches.map((f, i) => `
+    <details class="bloc me-fiche" data-i="${i}">
+      <summary>
+        <span class="me-titre">${esc(f.titre)}</span>
+        <span class="me-meta">${f.maitrisee ? '<span class="etat ok">Maîtrisée</span>' : f.aReviser ? '<span class="etat ko">À réviser</span>' : ''}
+          <small>${f.sources.map(memoNom).map(esc).join(', ')} · ${f.fois > 1 ? `vu ${f.fois} fois` : 'vu 1 fois'}</small></span>
+      </summary>
+      ${f.genre !== 'quiz' && f.piege !== f.titre ? `<p class="doux petit">${esc(f.piege)}</p>` : ''}
+      ${memoCorps(f)}
+      <label>Avec mes mots <small class="doux">(réécrire la règle aide à la retenir)</small>
+        <textarea class="champ" rows="2" maxlength="500">${esc(f.note)}</textarea></label>
+      <p class="rangee"><button type="button" class="sec" data-noter>Enregistrer ma phrase</button>
+        <a class="btn sec" href="${memoAdresse(f.sources.at(-1))}">Revoir le travail</a>${anatomie(f)}</p>
+    </details>`).join('')}`}`;
+
+  const reviser = $('[data-reviser]');
+  if (reviser) reviser.onclick = () => memoReviser(dues);
+  const carnet = $('[data-carnet]');
+  if (carnet) carnet.onclick = () => memoTelecharger(m.fiches, 'Mon carnet : ce que je ne veux plus oublier', 'mon-carnet-memoire.html');
+  $$('.me-fiche').forEach(d => {
+    const f = m.fiches[Number(d.dataset.i)];
+    $('[data-noter]', d).onclick = async () => {
       try {
-        f.note = $('textarea', zone).value.trim();
-        await api('memoire/note', { id: f.id, note: f.note });
-        toast('Note gardée.');
+        const note = $('textarea', d).value;
+        await api('memoire/note', { cle: f.cle, note });
+        f.note = note;
+        toast('Ta phrase est enregistrée sur la fiche.');
       } catch (e) { fail(e); }
     };
-    Anatomie.brancher(zone);
-  }
-  function brancherFiches(racine, fiches, ouvrirPremiere) {
-    $$('details.fiche', racine).forEach((det, i) => {
-      const f = fiches.find(x => x.id === det.dataset.id);
-      det.addEventListener('toggle', () => det.open && remplir(det, f));
-      if (ouvrirPremiere && i === 0) { det.open = true; remplir(det, f); }
-    });
-  }
+  });
+}
 
-  /* ---------- aide-mémoire à garder ---------- */
-  function telecharger(nom, titre, fiches, planches = []) {
-    const planche = cle => {
-      const a = ANATOMIES[cle];
-      if (!a) return '';
-      return `<h4>Anatomie : ${esc(a.t)}</h4>${a.c ? `<pre>${esc(a.c.replace(/[⟦⟧]/g, ''))}</pre>` : ''}<ol>${a.p.map(([n, r, c]) => `<li><b>${esc(n)}</b>${c ? ` <code>${esc(c)}</code>` : ''} : ${esc(r)}</li>`).join('')}</ol><p><b>À retenir :</b> ${esc(a.r)}</p>`;
-    };
-    const corps = fiches.map(f => `<section><h2>${esc(f.titre)}</h2>${exemple(f)}
-      <p><b>Pourquoi :</b> ${esc(f.pourquoi)}</p><p><b>Comment l’éviter :</b> ${esc(f.eviter)}</p><p class="r"><b>À retenir :</b> ${esc(f.retenir)}</p>
-      ${f.note ? `<p><b>Ma note :</b> ${esc(f.note)}</p>` : ''}${planche(f.anatomie)}</section>`).join('')
-      + (planches.length ? `<section><h2>Les planches du jour</h2>${planches.map(planche).join('')}</section>` : '');
-    const page = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(titre)}</title>
-<style>body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;color:#14213d}h1{font-size:24px}h2{font-size:19px;margin-top:0}h4{margin:14px 0 4px}section{border:1px solid #c9cede;border-radius:12px;padding:16px;margin:16px 0}pre{background:#f1f2f6;padding:10px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}.r{background:#fff4cc;padding:8px 10px;border-radius:8px}dt{font-weight:700}@media print{section{break-inside:avoid}}</style></head>
-<body><h1>${esc(titre)}</h1><p>${esc(S.user.name)} · Code Master Academy · ${new Date().toLocaleDateString('fr')}</p>${corps || '<p>Rien à noter pour le moment.</p>'}</body></html>`;
-    const lien = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([page], { type: 'text/html' })), download: nom });
-    lien.click();
-    setTimeout(() => URL.revokeObjectURL(lien.href), 5000);
-  }
+/* ---------- le bilan, juste après la validation ---------- */
+function memoBilan(b) {
+  const zone = document.createElement('section');
+  zone.className = 'bloc me-bilan';
+  const jour = b.source.startsWith('jour-') ? Number(b.source.slice(5)) : null;
+  const phrase = b.essais ? `Validé après ${pluriel(b.essais, 'vérification')} ratée${b.essais > 1 ? 's' : ''}. Voici ce qu’il faut garder.`
+    : b.fiches.length ? 'Validé. Voici les points sur lesquels tu as hésité.'
+      : 'Du premier coup, bravo.' + (b.pieges.length ? ' Garde quand même en tête les pièges classiques de cette leçon.' : '');
+  zone.innerHTML = `<h2>Ton bilan</h2><p>${phrase}</p>
+    ${b.fiches.map((f, i) => `<details class="me-fiche" ${i ? '' : 'open'}><summary><span class="me-titre">${esc(f.titre)}</span><span class="me-meta"><small>${pluriel(f.ici, 'fois', '')}</small></span></summary>${memoCorps(f)}</details>`).join('')}
+    ${b.pieges.map(p => `<div class="erreur"><b>${esc(p.signe)}</b><div>${md(p.cause)}<p><b>Pour corriger :</b></p>${md(p.correction)}</div></div>`).join('')}
+    <p class="rangee">
+      ${b.fiches.length ? '<button type="button" data-garder>Garder ma fiche</button><a class="btn sec" href="#memoire">Toute ma mémoire</a>' : ''}
+      ${jour ? `<a class="btn sec" href="#anatomies/${jour}">${aPremium(jour) ? '' : '🔒 '}Anatomie de la leçon</a>` : ''}
+    </p>`;
+  const garder = $('[data-garder]', zone);
+  if (garder) garder.onclick = () => memoTelecharger(b.fiches, 'À retenir : ' + (b.titre || memoNom(b.source)), `a-retenir-${b.source}.html`);
+  return zone;
+}
 
-  /* ---------- bilan d'un jour validé ---------- */
-  function bilan(zone, jour, fiches) {
-    const planches = duJour(jour).map(x => x.cle);
-    const points = [...new Set([...fiches.map(f => f.retenir), ...planches.map(c => ANATOMIES[c]?.r)].filter(Boolean))];
-    zone.innerHTML = `<section class="bloc bilan">
-      <h2>Ton bilan du jour ${Number(jour)}</h2>
-      <p>${fiches.length ? `Tu as rencontré ${pluriel(fiches.length, 'difficulté')}, et tu as réussi. Voici ce qu’il faut garder pour ne pas les refaire.` : 'Aucune erreur enregistrée sur ce jour. Voici l’essentiel à garder.'}</p>
-      <div class="a-retenir"><h3>${pluriel(points.length, 'point')} à retenir</h3><ul>${points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
-      ${fiches.length ? `<h3>Tes fiches</h3><div class="fiches">${fiches.map(fiche).join('')}</div>` : planchesJour(jour)}
-      <p class="rangee"><button type="button" data-garder>Enregistrer mon aide-mémoire</button><a class="btn sec" href="#memoire">Ouvrir ma Mémoire</a></p>
-    </section>`;
-    brancherFiches(zone, fiches, true);
-    Anatomie.brancher(zone);
-    $('[data-garder]', zone).onclick = () => telecharger(`aide-memoire-jour-${Number(jour)}.html`, `Aide-mémoire du jour ${Number(jour)}`, fiches, planches);
-  }
-  // Retrouver le bilan d'un jour déjà validé.
-  async function bilanDuJour(zone, jour) {
-    try { bilan(zone, jour, (await api('memoire/jour/' + jour)).fiches); } catch (e) { fail(e); }
-  }
+// Pendant la pratique : les erreurs à ne pas refaire dans ce langage.
+async function memoRappels(jour, zone) {
+  const liste = await api('memoire/rappels/' + jour).catch(() => []);
+  if (!liste.length || !zone.isConnected) return;
+  zone.hidden = false;
+  zone.innerHTML = `<h3>À ne pas refaire</h3>${liste.map(r => `<div class="me-rappel"><b>${esc(r.titre)}</b><p>${esc(r.regle)}</p><small>Avant de vérifier : ${esc(r.reflexe)}</small></div>`).join('')}`;
+}
 
-  /* ---------- la page « Mémoire » ---------- */
-  async function page(onglet = 'fiches') {
-    const id = renderId;
-    app.innerHTML = '<p class="doux">Chargement de ta mémoire…</p>';
-    const { fiches } = await api('memoire');
-    if (id !== renderId) return;
-    const aRevoir = fiches.filter(f => f.aRevoir), acquises = fiches.filter(f => f.acquise);
-    app.innerHTML = `
-      <header class="tete"><div><h1>Ta mémoire</h1><p class="doux">Tes erreurs, expliquées et gardées pour ne plus les refaire.</p></div></header>
-      <div class="memoire-chiffres">
-        <div><b>${fiches.length}</b><span>${fiches.length > 1 ? 'fiches' : 'fiche'}</span></div>
-        <div class="${aRevoir.length ? 'urgent' : ''}"><b>${aRevoir.length}</b><span>à revoir aujourd’hui</span></div>
-        <div><b>${acquises.length}</b><span>${acquises.length > 1 ? 'acquises' : 'acquise'}</span></div>
-      </div>
-      <div class="rangee onglets-memoire" role="tablist">${[['fiches', 'Mes fiches'], ['reviser', 'Réviser'], ['planches', 'Anatomies']].map(([k, n]) => `<button type="button" role="tab" data-onglet="${k}" aria-selected="${k === onglet}" class="${k === onglet ? '' : 'sec'}">${n}</button>`).join('')}</div>
-      <div id="zone-memoire"></div>`;
-    const zone = $('#zone-memoire');
-    const montrer = k => {
-      $$('[data-onglet]').forEach(b => { const actif = b.dataset.onglet === k; b.className = actif ? '' : 'sec'; b.setAttribute('aria-selected', actif); });
-      ({ fiches: () => liste(zone, fiches), reviser: () => reviser(zone, fiches), planches: () => atlas(zone) })[k]();
-    };
-    $$('[data-onglet]').forEach(b => { b.onclick = () => montrer(b.dataset.onglet); });
-    montrer(onglet);
-  }
-
-  function liste(zone, fiches) {
-    if (!fiches.length) {
-      zone.innerHTML = `<div class="bloc"><h3>Ta mémoire est encore vide</h3><p>Elle se remplit toute seule : une réponse de quiz fausse, une erreur dans ton code ou un point oublié à la vérification devient une fiche expliquée.</p><a class="btn" href="#cours">Continuer les leçons</a></div>`;
-      return;
-    }
-    const groupes = [...new Set(fiches.map(f => f.groupe))];
-    zone.innerHTML = `
-      <div class="rangee filtres"><button type="button" data-g="" class="actif">Toutes</button>${groupes.map(g => `<button type="button" data-g="${esc(g)}">${esc(GROUPES[g] || g)}</button>`).join('')}</div>
-      <div class="fiches"></div>
-      <p class="rangee"><button type="button" class="sec" data-garder>Enregistrer tout mon aide-mémoire</button></p>`;
-    const boite = $('.fiches', zone);
-    const afficher = g => {
-      const vues = fiches.filter(f => !g || f.groupe === g);
-      boite.innerHTML = vues.map(fiche).join('');
-      brancherFiches(boite, vues);
-    };
-    $$('[data-g]', zone).forEach(b => { b.onclick = () => { $$('[data-g]', zone).forEach(x => x.classList.toggle('actif', x === b)); afficher(b.dataset.g); }; });
-    $('[data-garder]', zone).onclick = () => telecharger('mon-aide-memoire.html', 'Mon aide-mémoire', fiches);
-    afficher('');
-  }
-
-  const question = f => f.quiz ? 'Quelle est la bonne réponse, et pourquoi ?'
-    : f.groupe === 'consigne' ? 'Comment écris-tu ce point, sans regarder ?'
-      : f.groupe === 'projet' ? 'Que doit faire ton projet pour remplir ce point ?'
-        : 'Pourquoi cette erreur arrive-t-elle, et comment l’éviter ?';
-
-  function reviser(zone, fiches) {
-    const dues = fiches.filter(f => f.aRevoir), autres = fiches.filter(f => !f.acquise);
-    if (!autres.length) {
-      zone.innerHTML = `<div class="bloc"><h3>${fiches.length ? 'Tout est acquis, bravo' : 'Rien à réviser pour le moment'}</h3><p>Les fiches à revoir apparaîtront ici : le lendemain, puis après 3, 7, 14 et 30 jours.</p></div>`;
-      return;
-    }
-    if (!dues.length) {
-      zone.innerHTML = `<div class="bloc"><h3>Rien à revoir aujourd’hui</h3><p>Prochaine révision le ${date(autres.map(f => f.prochaine).sort()[0])}. Revoir un peu chaque jour fixe mieux que tout apprendre d’un coup.</p><button type="button" class="sec" data-libre>M’entraîner quand même</button></div>`;
-      $('[data-libre]', zone).onclick = () => seance(zone, autres);
-      return;
-    }
-    seance(zone, dues);
-  }
-
-  function seance(zone, paquet) {
-    let k = 0, sues = 0;
-    const suivante = () => {
-      if (!zone.isConnected) return;
-      if (k >= paquet.length) {
-        zone.innerHTML = `<div class="bloc"><h3>Séance terminée</h3><p>${sues} sur ${paquet.length} retenue${sues > 1 ? 's' : ''}. Les autres reviennent demain.</p><button type="button" data-retour>Voir mes fiches</button></div>`;
-        $('[data-retour]', zone).onclick = () => page('fiches');
-        return;
-      }
-      const f = paquet[k], e = f.exemple || {};
-      zone.innerHTML = `<section class="bloc carte-revision">
-        <p class="doux petit">Fiche ${k + 1} sur ${paquet.length} · ${esc(GROUPES[f.groupe] || 'Code')}</p>
-        <h3>${esc(f.titre)}</h3>
-        ${e.message ? `<p class="message">${esc(e.message)}</p>` : ''}
-        ${e.avant?.trim() ? `<pre class="ex avant">${esc(e.avant)}</pre>` : ''}
-        <p class="la-question">${question(f)}</p>
-        <p class="doux petit">Dis ta réponse à voix haute avant de regarder.</p>
-        <p><button type="button" data-voir>Voir la réponse</button></p>
-      </section>`;
-      $('[data-voir]', zone).onclick = () => {
-        const carte = $('.carte-revision', zone);
-        $('[data-voir]', zone).parentElement.remove();
-        carte.insertAdjacentHTML('beforeend', `${exemple(f)}${explication(f)}${f.note ? `<p class="petit"><b>Ta note :</b> ${esc(f.note)}</p>` : ''}${Anatomie.figure(f.anatomie, 1)}
-          <p class="rangee"><button type="button" data-su="1">Je m’en souvenais</button><button type="button" class="sec" data-su="">Pas encore</button></p>`);
-        Anatomie.brancher(carte);
-        $$('[data-su]', carte).forEach(b => {
-          b.onclick = async () => {
-            $$('[data-su]', carte).forEach(x => { x.disabled = true; });
-            try {
-              const r = await api('memoire/revoir', { id: f.id, su: !!b.dataset.su });
-              Object.assign(f, { niveau: r.niveau, prochaine: r.prochaine, aRevoir: false, acquise: r.niveau >= 5 });
-              if (b.dataset.su) sues++;
-              k++;
-              suivante();
-              scrollTo(0, 0);
-            } catch (err) { fail(err); $$('[data-su]', carte).forEach(x => { x.disabled = false; }); }
-          };
-        });
-      };
-    };
-    suivante();
-  }
-
-  // Toutes les planches des jours ouverts.
-  function atlas(zone) {
-    const jours = S.days.filter(d => d.open);
-    const depart = jours.some(d => d.day === S.suite?.day) ? S.suite.day : jours.at(-1)?.day || 1;
-    zone.innerHTML = `<label class="choix-jour">Les planches du jour
-      <select>${jours.map(d => `<option value="${d.day}" ${d.day === depart ? 'selected' : ''}>Jour ${d.day} · ${esc(d.title)}</option>`).join('')}</select></label>
-      <div class="atlas"></div>`;
-    const choix = $('select', zone), boite = $('.atlas', zone);
-    const afficher = () => { boite.innerHTML = planchesJour(Number(choix.value)); Anatomie.brancher(boite); };
-    choix.onchange = afficher;
-    afficher();
-  }
-
-  return { page, bilan, bilanDuJour, signaler, rappels, planchesPartie, fenetrePlanches };
-})();
+// Sur la vue d'ensemble, quand des fiches sont à revoir.
+const memoAlerte = () => S.aReviser ? `<section class="bloc me-alerte">
+  <div><h2>${pluriel(S.aReviser, 'fiche')} à réviser</h2><p class="doux">Deux minutes pour ne pas refaire les mêmes erreurs.</p></div>
+  <a class="btn" href="#memoire">Réviser</a></section>` : '';

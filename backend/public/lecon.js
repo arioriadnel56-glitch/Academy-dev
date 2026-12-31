@@ -52,7 +52,9 @@ function rapportEnFenetre(rapport) {
   d.addEventListener('close', () => d.remove());
   addEventListener('hashchange', () => d.close(), { once: true });
   d.showModal();
-  return montrerRapport($('div', d), rapport);
+  return montrerRapport($('div', d), rapport).then(() => {
+    if (rapport.ok && rapport.bilan && d.isConnected) $('div', d).append(memoBilan(rapport.bilan));
+  });
 }
 
 /* ---------- la leçon ---------- */
@@ -113,6 +115,7 @@ async function cours(n, id) {
             const libre = etape.quiz || i <= etape.lu;
             return `<button type="button" data-p="${i}" class="${i === p ? 'actif' : ''} ${i < lues ? 'fait' : ''}" ${libre ? '' : 'disabled'}><i>${i < lues ? '✓' : libre ? i + 1 : '🔒'}</i><span>${esc(t)}</span></button>`;
           }).join('')}
+          <a class="an-lien" href="#anatomies/${d.day}">${aPremium(d.day) ? '' : '🔒 '}Anatomie de cette leçon</a>
         </nav>
         <div class="cours">
           ${p === 0 ? `<div class="avis"><b>À la fin de cette leçon :</b> ${esc(d.goal)}</div>` : ''}
@@ -124,11 +127,10 @@ async function cours(n, id) {
               </form>
               ${etape.quiz ? `<div class="avis ok">${d.done ? 'Jour déjà validé' : 'Cours terminé, quiz réussi'}. Les bonnes réponses sont cochées.</div><p class="rangee"><button type="button" data-pratique>Passer à la pratique →</button>${d.detailed ? '<button type="button" class="sec" data-resume>Garder le résumé</button>' : ''}</p>` : ''}
             </section>`
-            : `<section class="bloc"><h2>${esc(parties[p].titre)}</h2>${parties[p].html}${Memoire.planchesPartie(d.day, p, d.detailed ? d.sections.length : 1)}</section>
+            : `<section class="bloc"><h2>${esc(parties[p].titre)}</h2>${parties[p].html}</section>
             <p class="rangee fin">${p > 0 ? '<button type="button" class="sec" data-avant>← Précédent</button>' : ''}<button type="button" data-apres>${p < etape.lu || etape.quiz ? 'Suivant →' : 'J’ai compris, continuer →'}</button></p>`}
         </div>
       </div>`;
-      Anatomie.brancher(scene);
       $$('[data-p]', scene).forEach(b => { b.onclick = () => { p = Number(b.dataset.p); dessiner(); }; });
       const avant = $('[data-avant]', scene), apres = $('[data-apres]', scene);
       if (avant) avant.onclick = () => { p--; dessiner(); scrollTo(0, 0); };
@@ -179,11 +181,10 @@ async function cours(n, id) {
     scene.innerHTML = `
     <div class="pratique">
       <aside class="consigne">
-        ${Memoire.rappels(d.rappels)}
         <section class="bloc"><h3>Ta mission</h3>${md(d.exercise)}${d.checks ? `<p class="petit doux">Ton code devra :</p><ul class="objectifs">${d.checks.map(c => `<li>${esc(c[0])}</li>`).join('')}</ul>` : ''}
           ${d.fichiersRequis ? `<p class="petit doux">Ton dossier doit contenir : ${d.fichiersRequis.map(esc).join(', ')}.</p>` : ''}</section>
         ${pas.length ? '<section class="bloc" id="guide"></section>' : ''}
-        <button type="button" class="sec voir-planches">Voir l’anatomie du jour</button>
+        <section class="bloc" id="rappels" hidden></section>
       </aside>
       <div class="etabli"><div id="editeur"></div>
         <p class="fin"><button type="button" id="fini">J’ai terminé, vérifier mon code →</button></p></div>
@@ -200,7 +201,7 @@ async function cours(n, id) {
       if (plus) plus.onclick = () => { k++; store.set(cleEtapes, k); guide(); };
     };
     guide();
-    $('.voir-planches', scene).onclick = () => Memoire.fenetrePlanches(d.day);
+    memoRappels(d.day, $('#rappels'));
     editeur = studio($('#editeur'), { code: d.saved || d.code, draftKey: brouillon, lang: d.lang, donnees: d.donnees, onValider: () => $('#fini')?.click() });
     $('#fini').onclick = async () => {
       try {
@@ -221,14 +222,18 @@ async function cours(n, id) {
         <h2>${d.done ? 'Jour déjà validé' : 'Prêt pour la vérification ?'}</h2>
         <p class="doux">La vérification est automatique et t’indique quoi corriger.</p></div></div>
       <p class="actions"><button type="button" id="valider" class="grand-bouton">Valider mon code</button></p>
-      <div id="bilan">${d.done ? '<p><button type="button" class="sec" data-bilan>Revoir mon bilan du jour</button></p>' : ''}</div>
+      <div id="bilan">${d.done ? '<p><button type="button" class="sec" data-bilan>Voir mon bilan et mes fiches</button></p>' : ''}</div>
     </div>`;
-    const revoir = $('[data-bilan]', scene);
-    if (revoir) revoir.onclick = () => Memoire.bilanDuJour($('#bilan'), d.day);
+    const voirBilan = $('[data-bilan]');
+    if (voirBilan) voirBilan.onclick = async () => {
+      voirBilan.disabled = true;
+      try { const b = await api('memoire/bilan/jour-' + d.day); $('#bilan').replaceChildren(memoBilan(b)); } catch (e) { voirBilan.disabled = false; fail(e); }
+    };
     const corriger = (ligne, fichier) => { aller(1); editeur.allerLigne(ligne, fichier); };
     const bouton = $('#valider'), actions = $('.actions'), zone = $('#resultat');
     bouton.onclick = async () => {
       bouton.disabled = true;
+      $('#bilan').replaceChildren();
       zone.innerHTML = '<div class="analyse"><div class="rotation"></div><h2>Analyse de ton code…</h2></div>';
       try {
         const espace = await chargerEspace(brouillon, d.saved || d.code, d.lang);
@@ -237,7 +242,7 @@ async function cours(n, id) {
         let rapport, execution;
         if (d.lang === 'python' || d.lang === 'sql') execution = await executerHorsPage(d.lang, build.source, d.donnees, { fichiers: build.tous, chemin: build.chemin });
         if (execution?.err && !execution.indisponible) {
-          Memoire.signaler(d.day, d.lang, erreurCourte(execution));
+          api('memoire/execution/' + d.day, { message: erreurCourte(execution) }).catch(() => {});
           rapport = { ok: false, criteres: [{ titre: 'Ton code s’arrête sur une erreur', ok: false, conseil: erreurCourte(execution) }] };
         } else {
           rapport = situer(await api(`days/${d.day}`, { code: build.code, fichiers: build.fichiers }), build);
@@ -250,7 +255,6 @@ async function cours(n, id) {
         await montrerRapport(zone, rapport, { corriger });
         if (!bouton.isConnected) return;
         if (rapport.ok) {
-          Memoire.bilan($('#bilan'), d.day, rapport.bilan || []);
           const nouveau = !d.done;
           d.done = true;
           etapes(2);
@@ -259,6 +263,7 @@ async function cours(n, id) {
           const suivant = S.days.find(x => x.day === d.day + 1);
           actions.innerHTML = `${nouveau ? `<span class="badge-gagne">J${d.day}</span><b>Badge obtenu. Tu as ${S.badges} badge${S.badges > 1 ? 's' : ''}.</b>` : ''}
             ${suivant?.open ? `<a class="btn grand-bouton" href="#cours/${suivant.day}">Jour suivant →</a>` : '<a class="btn grand-bouton" href="#tableau">Vue d’ensemble</a>'}`;
+          if (rapport.bilan && $('#bilan')) $('#bilan').replaceChildren(memoBilan(rapport.bilan));
         } else {
           actions.innerHTML = '<button type="button" class="grand-bouton" data-retour>← Retourner corriger</button>';
           $('[data-retour]', actions).onclick = () => aller(1);
