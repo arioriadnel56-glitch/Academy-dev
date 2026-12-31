@@ -4,7 +4,7 @@
   "scripts": {
     "start": "node -r dotenv/config src/server.js",
     "db": "psql \"$DATABASE_URL\" -f sql/schema.sql",
-    "test": "node test/verifier-demarrage.js && node test/verifier-github.js && node test/verifier-cours.js && node test/verifier-correction.js && node test/verifier-terminal.js && node test/verifier-dictionnaire.js && node test/verifier-projets.js && node test/verifier-memoire.js"
+    "test": "node test/verifier-demarrage.js && node test/verifier-github.js && node test/verifier-courriel.js && node test/verifier-cours.js && node test/verifier-correction.js && node test/verifier-terminal.js && node test/verifier-dictionnaire.js && node test/verifier-projets.js && node test/verifier-memoire.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -12,6 +12,7 @@
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
     "linkedom": "^0.18.15",
+    "nodemailer": "10.6.7",
     "pg": "^8.13.1",
     "quickjs-emscripten": "^0.32.0"
   },

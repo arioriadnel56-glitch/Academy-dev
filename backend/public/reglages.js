@@ -35,6 +35,8 @@ async function reglages() {
       ${interrupteur('paiement', 'Paiement en ligne (SasPay)', d.paiementPossible ? 'Allumé : un élève peut payer pour ouvrir un niveau, sans passer par toi.' : 'Les clés SasPay ne sont pas configurées : le bouton de paiement reste caché.', d.reglages.paiement)}
       <form id="contact" style="margin-top:16px"><label>Comment te contacter (affiché aux élèves)<input name="contact" maxlength="200" placeholder="Exemple : WhatsApp +229 …"></label>
         <button class="sec">Enregistrer le contact</button></form>
+      <form id="groupe" style="margin-top:16px"><label>Lien du groupe WhatsApp de la communauté<input name="groupe" type="url" maxlength="200" placeholder="https://chat.whatsapp.com/…"></label>
+        <button class="sec">Enregistrer le groupe</button></form>
     </section>
     <section class="bloc"><h2>Fonctionnalités</h2>
       <p class="doux petit">Pour chacune : ouverte à tous, réservée au premium, ou désactivée. Toi, tu gardes toujours l’accès. Les leçons et le tableau de bord restent ouverts.</p>
@@ -49,6 +51,11 @@ async function reglages() {
   </div>`;
   const page = $('#reglages'), champ = $('#chercher input');
   $('#contact input').value = d.reglages.contact;
+  $('#groupe input').value = d.reglages.groupe || '';
+  $('#groupe').onsubmit = async e => {
+    e.preventDefault();
+    try { await api('admin/reglages', { groupe: e.target.elements.groupe.value }); toast('Lien du groupe enregistré.'); } catch (err) { fail(err); }
+  };
 
   const demandes = () => { $('#demandes', page).innerHTML = d.demandes.map(ligneDemande).join('') || '<p class="doux">Aucune demande.</p>'; };
   let derniere = 0;
@@ -97,7 +104,8 @@ async function reglages() {
         toast(action === 'activer' ? 'Premium activé.' : 'Premium retiré.');
       } else if (action === 'code') {
         const r = await api('admin/code', { user_id });
-        montrerCode('Code pour ' + r.name, 'Donne-le seulement à cette personne, après avoir vérifié que c’est bien elle. Il marche une seule fois, pendant 24 heures, avec l’adresse ' + r.email + '.', r.code);
+        montrerCode('Code pour ' + r.name, 'Vérifie que c’est bien cette personne. Le code marche une seule fois, pendant 24 heures, avec l’adresse ' + r.email + '.', r.code,
+          r.envoiPret && { texte: 'Envoyer à son e-mail', faire: () => api('admin/envoyer-code', { user_id, code: r.code }) });
       } else {
         await api('admin/ignorer', { user_id, type: action === 'ignorer-mdp' ? 'mdp' : 'premium' });
       }

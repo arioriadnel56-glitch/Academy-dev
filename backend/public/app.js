@@ -196,6 +196,8 @@ function tableau() {
         </details>`).join('')}
     </div>
     <aside>
+      ${S.groupe ? `<div class="bloc"><h3>La communauté</h3><p>Rejoins les autres apprenants sur WhatsApp.</p>
+        <a class="btn" href="${esc(S.groupe)}" target="_blank" rel="noopener">Rejoindre le groupe</a></div>` : ''}
       ${S.memoire?.total ? `<div class="bloc carte-rappel">
         <h3>Ta mémoire</h3>
         <p>${S.memoire.aRevoir ? `<b>${S.memoire.aRevoir} fiche${S.memoire.aRevoir > 1 ? 's' : ''} à revoir</b> aujourd’hui, tirée${S.memoire.aRevoir > 1 ? 's' : ''} de tes propres erreurs.` : `${S.memoire.total} fiche${S.memoire.total > 1 ? 's' : ''} gardée${S.memoire.total > 1 ? 's' : ''}. Rien à revoir aujourd’hui.`}</p>
@@ -345,7 +347,7 @@ async function envoyerProjet(slug, build) {
 
 function atelier() {
   if (ferme('carte-membre')) { app.innerHTML = ecranFerme('Atelier : ta carte de développeur', 'carte-membre'); return; }
-  const { steps, starter } = S.atelier;
+  const { steps, starter, plan } = S.atelier;
   const sent = S.projects.find(p => p.slug === 'carte-membre');
   const banner = !sent ? '' : {
     soumis: '<div class="avis">Ta carte attend une relecture. Tu peux la vérifier maintenant avec le bouton en bas.</div>',
@@ -359,6 +361,10 @@ function atelier() {
   <div class="pratique">
     <aside class="consigne">
       <details class="bloc"><summary><b>Voir la carte à obtenir</b></summary><img class="cartes-img" src="modele-carte.png" alt="Modèle : recto avec photo et informations, verso avec QR code"></details>
+      <details class="bloc" open><summary><b>Comprendre la carte avant de commencer</b></summary>
+        <ol>${plan.logique.map(t => `<li>${esc(t)}</li>`).join('')}</ol><h3>Les couleurs</h3>
+        ${plan.couleurs.map(([c, t]) => `<p class="rangee"><span style="width:26px;height:26px;border-radius:6px;border:1px solid #8886;background:${c}"></span><code>${c}</code> <span>${esc(t)}</span></p>`).join('')}
+      </details>
       ${steps.map((s, i) => `
         <details class="etape" name="etape">
           <summary><i>${i + 1}</i>${esc(s.title)}</summary>
@@ -367,6 +373,7 @@ function atelier() {
             <ol>${s.todo.map(t => `<li>${esc(t)}</li>`).join('')}</ol>
             <p class="petit doux">La forme à suivre, à adapter :</p>
             <pre class="ex"><code>${esc(s.sample)}</code></pre>
+            <details><summary><b>Anatomie : chaque partie expliquée</b></summary><ul>${s.anatomie.map(([c, t]) => `<li style="margin-bottom:8px"><code style="overflow-wrap:anywhere">${esc(c)}</code><br>${esc(t)}</li>`).join('')}</ul></details>
             <div class="erreur"><b>Piège fréquent</b><div>${esc(s.pitfall)}</div></div>
             ${checkList(s.checks)}
           </div>

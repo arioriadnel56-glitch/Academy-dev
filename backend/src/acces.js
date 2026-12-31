@@ -7,7 +7,7 @@ const FONCTIONS = {
 };
 const ETATS = ['tous', 'premium', 'ferme'];
 const DUREES = [0, 1, 3, 12]; // en mois ; 0 = sans date de fin
-const DEFAUT = { inscriptions: true, paiement: false, contact: '' };
+const DEFAUT = { inscriptions: true, paiement: false, contact: '', groupe: '' };
 
 // La base se met à jour toute seule au premier appel (rien à exécuter dans Neon).
 const MIGRATION = [
@@ -127,6 +127,11 @@ function creerAcces({ db }) {
       if (typeof c.inscriptions === 'boolean') r.inscriptions = c.inscriptions;
       if (typeof c.paiement === 'boolean') r.paiement = c.paiement;
       if (typeof c.contact === 'string') r.contact = c.contact.trim().slice(0, 200);
+      if (typeof c.groupe === 'string') {
+        const lien = c.groupe.trim().slice(0, 200);
+        if (lien && !/^https:\/\/chat\.whatsapp\.com\/[\w?=&-]+$/.test(lien)) return bad(res, 'Colle le lien d’invitation WhatsApp : https://chat.whatsapp.com/…');
+        r.groupe = lien;
+      }
       for (const [nom, etat] of Object.entries(c.fonctions || {})) {
         if (Object.hasOwn(FONCTIONS, nom) && ETATS.includes(etat)) r.fonctions[nom] = etat;
       }
@@ -160,7 +165,25 @@ function creerAcces({ db }) {
       const [u] = await q(`UPDATE users SET mdp_code_hash=$2, mdp_code_fin=now() + interval '24 hours', mdp_demande=NULL
         WHERE id=$1 RETURNING name,email`, [id, await bcrypt.hash(code, 10)]);
       if (!u) return bad(res, 'Membre inconnu.', 404);
-      res.json({ code: compte.formater(code), name: u.name, email: u.email });
+      res.json({ code: compte.formater(code), name: u.name, email: u.email, envoiPret: require('./courriel').pret() });
+    }));
+
+    // Envoi demandé par l'administrateur. Seul le code en cours de ce membre peut partir.
+    app.post('/api/admin/envoyer-code', admin(async (req, res) => {
+      const id = membre(req, res);
+      if (!id) return;
+      const courriel = require('./courriel');
+      if (!courriel.pret()) return bad(res, 'Ajoute GMAIL_USER et GMAIL_APP_PASSWORD dans Vercel.', 503);
+      const [u] = await q('SELECT name,email,mdp_code_hash, mdp_code_fin > now() AS valable FROM users WHERE id=$1', [id]);
+      const code = compte.normaliser(req.body.code);
+      if (!u?.valable || !await bcrypt.compare(code, u.mdp_code_hash)) return bad(res, 'Ce code n’est plus valable. Génères-en un nouveau.');
+      try {
+        await courriel.envoyerCode({ email: u.email, nom: u.name, code: compte.formater(code) });
+      } catch (e) {
+        console.error('E-mail non envoyé :', e.message);
+        return bad(res, 'L’e-mail n’est pas parti. Vérifie le mot de passe d’application Gmail, ou copie le code.', 502);
+      }
+      res.json({ ok: true });
     }));
 
     app.post('/api/admin/ignorer', admin(async (req, res) => {

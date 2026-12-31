@@ -1,4 +1,4 @@
-// Atelier « carte de développeur » : l'élève écrit chaque ligne. Aucune solution n'est envoyée au navigateur.
+// Atelier « carte de développeur » : l'élève écrit chaque ligne. Le code est montré et expliqué étape par étape ; le collage est bloqué.
 const starter = `<!doctype html>
 <html lang="fr">
 <head>
@@ -130,4 +130,57 @@ steps.forEach((s, i) => {
   s.checks = s.checks.map(([consigne, motif, min = 1]) => [consigne, motif, min, 'gi', { zone: /new QRCode/.test(motif) ? 'js' : ZONES[i] }]);
 });
 
-module.exports = { starter, steps };
+// Anatomie : chaque morceau de code de l'étape, expliqué pour avancer sans aide.
+const anatomies = [
+  [['<main class="cartes">', 'La grande boîte qui contient les deux faces. class="cartes" sert à les placer côte à côte à l’étape 8.'],
+   ['<article class="carte recto">', 'La face avant. Deux classes : « carte » (forme commune aux deux faces) et « recto » (mise en page de l’avant).'],
+   ['<header>', 'La bande du haut.'], ['<strong>', 'Le nom de l’académie, mis en valeur.'],
+   ['&lt; et &gt;', 'Écrivent les signes < et > à l’écran sans que le navigateur les prenne pour une balise.'],
+   ['<span>', 'Un petit texte à droite : le type de carte.'],
+   ['</header></article></main>', 'On ferme la dernière boîte ouverte en premier.']],
+  [['<img>', 'Affiche une image. Cette balise n’a pas de fermeture.'], ['class="photo"', 'Le nom que le CSS utilisera pour donner sa taille et sa bordure à la photo.'],
+   ['src="{{PHOTO}}"', 'L’adresse de l’image. {{PHOTO}} est remplacé automatiquement par ta photo.'], ['alt="Photo de …"', 'La description lue si l’image ne s’affiche pas.']],
+  [['<dl>', 'Une liste « libellé : valeur ».'], ['<div>', 'Regroupe un libellé et sa valeur : ce sera une case de la grille.'],
+   ['<dt> / <dd>', 'dt = le libellé (Nom), dd = la valeur (ton nom).'], ['ordre des 6 cases', 'Nom, Prénoms, Né(e) le, Lieu, Spécialité, N° membre : elles se rangent 2 par ligne.'],
+   ['{{NUMERO}} et {{DATE}}', 'Remplacés automatiquement par ton numéro et la date de conception.'], ['<footer>', 'La ligne du bas : un texte à gauche, la date à droite.']],
+  [['* { box-sizing: border-box; }', '* vise tout. La bordure et l’espace intérieur sont comptés dans la largeur.'],
+   ['body { margin; font-family }', 'margin : espace autour de la page. font-family : la police, avec des polices de secours.'],
+   ['width: min(100%, 428px)', 'Prend la plus petite des deux : la carte ne dépasse jamais l’écran.'], ['aspect-ratio: 85.6 / 53.98', 'Proportions d’une vraie carte bancaire : la hauteur se calcule seule.'],
+   ['border-radius: 14px', 'Coins arrondis.'], ['overflow: hidden', 'Coupe ce qui sort des coins.'],
+   ['container-type: inline-size', 'Permet d’utiliser cqw : 1cqw = 1 % de la largeur de la carte. Tout grandit et rétrécit ensemble.']],
+  [['display: grid', 'Range les éléments en grille.'], ['grid-template-columns: 30% 1fr', 'Deux colonnes : la photo (30 %), les informations (le reste).'],
+   ['grid-template-rows: auto 1fr auto', 'Trois lignes : en-tête, milieu qui prend la place libre, pied.'], ['column-gap: 3%', 'Espace entre les colonnes.'],
+   ['grid-column: 1 / -1', 'L’élément traverse toutes les colonnes (en-tête et pied).'], ['height / padding / margin', 'height : hauteur. padding : espace dedans. margin : espace dehors.'],
+   ['display: flex ; align-items: center ; justify-content: space-between', 'Aligne sur une ligne, centre en hauteur, pousse un élément à gauche et l’autre à droite.'],
+   ['font-size ; line-height ; text-align ; max-width', 'Taille du texte, hauteur de ligne, alignement, largeur maximale.'],
+   ['width: calc(100% - 4cqw)', 'Calcule la largeur de la photo : sa colonne moins la marge de gauche.'], ['aspect-ratio: 7 / 9 ; object-fit: cover', 'Format photo d’identité ; l’image remplit le cadre sans se déformer.'],
+   ['margin-left: 4cqw', 'Décale la photo du bord gauche.'], ['align-self: center', 'Centre cet élément en hauteur dans sa case.'], ['border-radius: 2cqw', 'Coins de la photo.'],
+   ['grid-template-columns: 1fr 1fr ; gap', 'Dans dl : deux colonnes égales, gap = espace entre les cases.'], ['font-weight: 700', 'Valeurs en gras.'],
+   ['border-top: 1px solid #14213d33', 'Trait fin au-dessus du pied. Les deux derniers chiffres (33) règlent la transparence.']],
+  [[':root { --encre; --accent; --or }', 'Tes trois couleurs, rangées dans des variables : bleu nuit, bleu vif, or.'], ['var(--encre)', 'Réutilise une variable. Change-la une fois, tout suit.'],
+   ['color', 'Couleur du texte.'], ['background (3 couches)', 'Séparées par des virgules : deux dessins de cercles répétés (les fines lignes de sécurité), puis un dégradé blanc vers bleu clair.'],
+   ['repeating-radial-gradient(circle at x y, …)', 'x y = centre des cercles ; « transparent 0 6px, couleur 6px 7px » = 6 px vides puis 1 px de trait.'], ['linear-gradient(150deg, …)', 'Dégradé en diagonale.'],
+   ['box-shadow', 'Ombre : décalage, flou, couleur (deux ombres ici).'], ['border-bottom', 'Le trait or sous l’en-tête.'], ['border', 'Le cadre bleu de la photo. background : couleur derrière elle.'], ['dt { color }', 'Libellés en gris bleuté.']],
+  [['<article class="carte verso">', 'La face arrière, même forme que le recto.'], ['<div class="bande">', 'La bande foncée.'], ['<div class="corps"> et <p>', 'Le texte à gauche, le QR code à droite. <br> passe à la ligne.'],
+   ['<div id="qr">', 'Boîte vide : le script y dessine le QR code. id = nom unique.'], ['<div class="signature">', 'La signature officielle : <img src="signature-cma.svg"> puis son libellé.'],
+   ['<script src="…qrcode.min.js">', 'Charge la bibliothèque qui fabrique les QR codes. Elle doit venir AVANT ton script.'],
+   ['new QRCode(document.getElementById("qr"), { text, width, height })', 'Crée le code dans la boîte « qr ». text = {{LIEN}}, l’adresse de vérification.'],
+   ['.verso { display: grid; grid-template-rows: auto 1fr auto }', 'Bande en haut, corps au milieu, signature en bas.'], ['.bande { height; margin-top; background }', 'Épaisseur, position et couleur de la bande.'],
+   ['.corps { display: flex; gap; align-items; padding }', 'Texte et QR sur une ligne.'], ['flex: 1 ; margin: 0 ; font-size ; line-height', 'Le texte prend toute la place libre.'],
+   ['#qr …', '# vise un id. Fond blanc et marge pour que le téléphone lise le code ; border-radius arrondit le fond ; width et height: auto fixent la taille.'], ['.signature img { display: block; width; height: auto }', 'La signature sur sa propre ligne, sans déformation.']],
+  [['display: flex ; flex-wrap: wrap', 'Les deux faces côte à côte ; la seconde passe en dessous si la place manque.'], ['gap ; justify-content: center', 'Espace entre les faces, ensemble centré.'],
+   ['@media (max-width: 600px)', 'Règle appliquée seulement sur petit écran : marge réduite.'], ['@media print', 'Règle pour l’impression : margin 0, largeur réelle de 85.6mm, sans ombre (box-shadow: none).'],
+   ['print-color-adjust: exact', 'Oblige l’imprimante à garder les couleurs de fond (-webkit-print-color-adjust fait pareil pour Chrome et Safari).']],
+];
+anatomies.forEach((a, i) => { steps[i].anatomie = a; });
+
+// La logique d'ensemble, à lire avant de commencer.
+const plan = {
+  logique: ['Le HTML d’abord (étapes 1 à 3) : ce qu’il y a sur la carte, de haut en bas.', 'La forme ensuite (étape 4) : taille et coins.',
+    'La place de chaque chose (étape 5), puis les couleurs (étape 6).', 'Le verso et le QR code (étape 7), enfin le téléphone et l’impression (étape 8).',
+    'Après chaque ligne, regarde l’aperçu. Si rien ne change, vérifie l’orthographe, le ; et l’accolade fermante.'],
+  couleurs: [['#14213d', 'Bleu nuit : texte, en-tête, bande'], ['#2f4be0', 'Bleu vif : cadre de la photo'], ['#e8a63a', 'Or : trait sous l’en-tête'],
+    ['#56648a', 'Gris bleu : libellés'], ['#dfe5f5', 'Bleu pâle : fond de la photo'], ['#eef2ff', 'Bleu très clair : bas du dégradé'], ['#ffffff', 'Blanc : texte de l’en-tête, fond']],
+};
+
+module.exports = { plan, starter, steps };

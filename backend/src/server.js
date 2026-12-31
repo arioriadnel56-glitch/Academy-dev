@@ -247,6 +247,7 @@ app.get('/api/me', auth(async (req, res) => {
     acces: acquis,
     paiement: reglages.paiement && paiementPossible(),
     contact: reglages.contact,
+    groupe: reglages.groupe,
     price: PRICE,
     ...st,
     days: days.map(d => ({ day: d.day, phase: d.phase, title: d.title, detailed: !!d.detailed, open: canOpen(d, st) })),
