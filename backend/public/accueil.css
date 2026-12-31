@@ -39,6 +39,10 @@ body:has(.vitrine) #outils{display:none}
 .vitrine button.sec{background:#0b110dcc}
 .v-corps p:last-of-type{margin-bottom:10px}
 
+/* inscriptions fermées par l'administrateur : plus de formulaire d'inscription */
+.v-carte.v-ferme :is(form,.v-accord){display:none}
+.v-carte.v-ferme .v-corps>p.doux{margin-bottom:14px}
+
 /* ---------- sections ---------- */
 .v-section{padding:clamp(56px,6vw,80px) var(--marge)}
 .vitrine .v-section h2{font-size:clamp(26px,3.2vw,40px);letter-spacing:-.025em;margin-bottom:12px;text-wrap:balance}

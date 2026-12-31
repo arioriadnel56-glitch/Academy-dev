@@ -15,7 +15,7 @@ let renderId = 0;
 
 const SILHOUETTE = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 90"><rect width="70" height="90" fill="#dfe5f5"/><circle cx="35" cy="34" r="16" fill="#9aa7cc"/><path d="M8 90c2-22 12-32 27-32s25 10 27 32" fill="#9aa7cc"/></svg>');
 const CARD_CERT = 'Projet : Ma carte de développeur';
-const STATUS = { soumis: ['En vérification', ''], valide: ['Validé', 'ok'], a_revoir: ['À corriger', 'ko'] };
+const STATUS = { soumis: ['En relecture', ''], valide: ['Validé', 'ok'], a_revoir: ['À corriger', 'ko'] };
 
 /* ---------- outils ---------- */
 async function api(path, body) {
@@ -25,7 +25,6 @@ async function api(path, body) {
     body: body && JSON.stringify(body),
   });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 402 && S && !S.bloque) setTimeout(render); // accès suspendu : écran des frais d’inscription
   if (!r.ok) throw Object.assign(new Error(j.error || 'Connexion au serveur impossible.'), { status: r.status });
   return j;
 }
@@ -80,15 +79,10 @@ function colorize(code){
 /* ---------- listes de contrôle ---------- */
 const checkList = checks => `<ul class="controles">${checks.map(c => `<li>${esc(c[0])}</li>`).join('')}</ul>`;
 const tickList = (ul, checks, code) => checks.map((c, i) => {
-  const li = ul.children[i], pourquoi = c[4] ? manque(c, code) : null, ok = c[4] ? !pourquoi : passes(c, code);
-  li.classList.toggle('ok', ok);
-  li.querySelector('small')?.remove();
-  // La raison n'apparaît que si l'élève a déjà écrit quelque chose qui y ressemble.
-  if (pourquoi && new RegExp(c[1], 'i').test(code)) li.insertAdjacentHTML('beforeend', `<small>${esc(pourquoi)}</small>`);
+  const ok = passes(c, code);
+  ul.children[i].classList.toggle('ok', ok);
   return ok;
 }).every(Boolean);
-// Le verdict du serveur, point par point.
-const aCorriger = note => `<div class="avis ko"><b>Pas encore validé. Voici ce qui manque :</b><ul>${String(note || 'Relis les étapes.').split(/\n| ; /).filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`;
 
 /* ---------- vue d'ensemble ---------- */
 // Heure du téléphone ou de l'ordinateur : « Bonjour » de 5 h à 17 h 59, « Bonsoir » ensuite.
@@ -150,10 +144,10 @@ function tableau() {
 
   app.innerHTML = `
   <header class="tete">
-    <div><h1>${salut()} ${esc(S.user.name.split(' ')[0])}</h1><p class="doux">${suite ? `Jour ${suite.day} sur 90 · ${esc(suite.phase)}` : 'Toutes les leçons ouvertes sont terminées'}</p></div>
+    <div><h1>${salut()} ${esc(S.user.name.split(' ')[0])}</h1><p class="doux">${suite ? `Jour ${suite.day} sur 90 · ${esc(suite.phase)}` : 'Toutes les leçons ouvertes sont terminées'}${S.user.premium ? ` · <span class="etat premium">Premium${S.user.premium_fin ? ' jusqu’au ' + new Date(S.user.premium_fin).toLocaleDateString('fr') : ''}</span>` : ''}</p></div>
     ${suite ? `<a class="btn" href="#cours/${suite.day}">${S.done.length || suite.lu ? 'Continuer la leçon' : 'Commencer'} →</a>` : ''}
   </header>
-  ${memoAlerte()}
+  ${S.user.secours ? '' : `<div class="avis carte-secours rangee"><span><b>Crée ton code de secours.</b> Sans lui, en cas de mot de passe perdu, tu devras passer par l’équipe.</span><button type="button" class="sec" data-secours>Créer mon code</button></div>`}
 
   <section class="bloc flux">
     <h2>${suite ? esc(suite.title) : 'Bravo, tu es à jour'}</h2>
@@ -168,7 +162,7 @@ function tableau() {
       <div class="tuiles">
         <div class="tuile violet"><span>Badges</span><b>${S.badges}</b></div>
         <div class="tuile vert"><span>${esc(courant.name)}</span><b>${courant.faits}<small> / ${courant.jours.length}</small></b><div class="jauge"><span style="width:${100 * courant.faits / courant.jours.length}%"></span></div></div>
-        <div class="tuile nuit"><span>Certificats</span><b>${S.certificates.length}</b></div>
+        ${droit('certificats') === 'ok' ? `<div class="tuile nuit"><span>Certificats</span><b>${S.certificates.length}</b></div>` : ''}
       </div>
     </div>
   </section>
@@ -195,23 +189,85 @@ function tableau() {
           <summary><h2>Niveau ${level.i + 1} : ${esc(level.name)}</h2><span class="etat ${level.open ? 'ok' : ''}">${level.open ? `${level.faits} sur ${level.jours.length}` : 'Verrouillé'}</span></summary>
           ${level.open ? '' : `<p class="doux petit">Il faut ${level.need} badges pour l’ouvrir. Tu en as ${S.badges}.</p>
             <progress max="${level.need}" value="${S.badges}" aria-label="Badges vers ce niveau"></progress>
-            <p style="margin-top:10px"><button class="sec" data-pay="${level.i}">Débloquer pour ${S.price.toLocaleString('fr')} FCFA</button></p>`}
+            <p class="rangee" style="margin-top:10px">${boutonPremium()}${S.paiement ? `<button class="sec" data-pay="${level.i}">Débloquer pour ${S.price.toLocaleString('fr')} FCFA</button>` : ''}</p>`}
           <div class="jours">${level.jours.map(d => d.open
             ? `<a href="#cours/${d.day}" class="${S.done.includes(d.day) ? 'fait' : d.day === suite?.day ? 'suite' : ''}" title="${esc(d.title)}">${d.day}</a>`
             : `<span title="${esc(d.title)} (verrouillé)">${d.day}</span>`).join('')}</div>
         </details>`).join('')}
     </div>
     <aside>
-      <div class="bloc">
+      ${S.memoire?.total ? `<div class="bloc carte-rappel">
+        <h3>Ta mémoire</h3>
+        <p>${S.memoire.aRevoir ? `<b>${S.memoire.aRevoir} fiche${S.memoire.aRevoir > 1 ? 's' : ''} à revoir</b> aujourd’hui, tirée${S.memoire.aRevoir > 1 ? 's' : ''} de tes propres erreurs.` : `${S.memoire.total} fiche${S.memoire.total > 1 ? 's' : ''} gardée${S.memoire.total > 1 ? 's' : ''}. Rien à revoir aujourd’hui.`}</p>
+        <a class="btn sec" href="#memoire">${S.memoire.aRevoir ? 'Réviser' : 'Voir mes fiches'}</a>
+      </div>` : ''}
+      ${droit('atelier') === 'ferme' ? '' : `<div class="bloc">
         <h3>Ta carte de développeur</h3>
         <p><span class="etat ${kind}">${label}</span></p>
         <img class="cartes-img" src="modele-carte.png" alt="Modèle de la carte">
-        <p style="margin-top:14px"><a class="btn sec" href="#atelier">${ferme('carte-membre') ? '🔒 ' : ''}Ouvrir l’atelier</a></p>
-      </div>
+        <p style="margin-top:14px"><a class="btn sec" href="#atelier">${droit('atelier') !== 'ok' || ferme('carte-membre') ? '🔒 ' : ''}Ouvrir l’atelier</a></p>
+      </div>`}
       ${S.done.length ? `<div class="bloc"><h3>Tes badges</h3><div class="badges">${S.done.map(n => `<span title="Badge du jour ${n}">J${n}</span>`).join('')}</div></div>` : ''}
     </aside>
   </div>`;
   $$('[data-pay]').forEach(b => { b.onclick = () => payDialog(Number(b.dataset.pay)); });
+  brancherPremium();
+  $$('#app [data-secours]').forEach(b => { b.onclick = demanderSecours; });
+}
+
+/* ---------- premium, accès réglés par l'équipe, code de secours ---------- */
+// « ok », « premium » (réservé) ou « ferme ». Le serveur refuse aussi de son côté.
+const droit = k => S.acces?.[SOUS_PAGES[k] || k] || 'ok';
+const boutonPremium = () => S.user.premium ? ''
+  : S.user.premium_demande ? '<span class="etat">Demande envoyée à l’équipe</span>'
+  : '<button type="button" data-premium>Demander le premium</button>';
+function brancherPremium() {
+  $$('#app [data-premium]').forEach(b => {
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        const r = await api('premium/demande', {});
+        S.user.premium_demande = true;
+        $$('#app [data-premium]').forEach(x => { x.outerHTML = boutonPremium(); });
+        toast('Demande envoyée.' + (r.contact ? ' Contact : ' + r.contact : ''));
+      } catch (e) { b.disabled = false; fail(e); }
+    };
+  });
+}
+
+function ecranAcces(vue) {
+  const reserve = droit(vue) === 'premium';
+  app.innerHTML = `<h1>${TABS[vue]}</h1><div class="bloc ferme"><div class="bouclier" aria-hidden="true">🔒</div>
+    <h2>${reserve ? 'Réservé aux membres premium' : 'Désactivé pour le moment'}</h2>
+    <p class="doux">${reserve ? 'C’est l’équipe qui active le premium sur ton compte.' : 'L’équipe a fermé cette partie pour le moment.'}${reserve && S.contact ? '<br>Contact : ' + esc(S.contact) : ''}</p>
+    <p class="rangee" style="justify-content:center">${reserve ? boutonPremium() : ''}<a class="btn sec" href="#tableau">Revenir à l’accueil</a></p></div>`;
+  brancherPremium();
+}
+
+// Créer ou remplacer son code de secours : le mot de passe est redemandé.
+function demanderSecours() {
+  $('#plus').hidden = true;
+  const d = document.createElement('dialog');
+  d.innerHTML = `<h2>Code de secours</h2><p class="doux petit">Il te permet de choisir un nouveau mot de passe si tu oublies le tien. Créer un code remplace l’ancien.</p>
+    <form><label>Ton mot de passe actuel<input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="avis ko" role="alert" hidden></p>
+    <div class="rangee"><button>Créer mon code</button><button type="button" class="sec" data-no>Annuler</button></div></form>`;
+  document.body.append(d);
+  d.addEventListener('close', () => d.remove());
+  $('[data-no]', d).onclick = () => d.close();
+  $('form', d).onsubmit = async e => {
+    e.preventDefault();
+    const bouton = $('form button', d), info = $('.avis', d);
+    bouton.disabled = true;
+    try {
+      const r = await api('secours', { password: e.target.elements.password.value });
+      d.close();
+      S.user.secours = true;
+      $('.carte-secours')?.remove();
+      montrerSecours(r.secours);
+    } catch (err) { info.textContent = err.message; info.hidden = false; bouton.disabled = false; }
+  };
+  d.showModal();
 }
 
 function payDialog(level) {
@@ -263,6 +319,15 @@ const ecranFerme = (titre, slug) => `<h1>${titre}</h1><div class="bloc ferme"><d
   <progress max="${S.prerequis[slug]}" value="${S.done.length}" aria-label="Progression vers ce projet"></progress>
   <p><a class="btn" href="#tableau">Continuer les leçons</a></p></div>`;
 
+// Ce qui manquait au dernier envoi, une ligne par point.
+const aCorriger = note => `<div class="avis ko"><b>À corriger :</b><ul class="manques">${String(note || 'Relis les étapes.').split('\n').map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+// Les coches sont un aperçu : voici ce que le serveur fait vraiment au moment de valider.
+const CONTROLE_SERVEUR = {
+  'carte-membre': 'Le serveur vérifie que chaque règle agit vraiment sur ta carte, que le QR code se crée et que la carte porte le nom de ton compte.',
+  portfolio: 'Le serveur ne compte que ce qui est visible et réellement appliqué : texte en commentaire, élément caché, image introuvable, lien vide ou règle CSS inutilisée sont refusés.',
+  application: 'Le serveur essaie ton application : il remplit le formulaire, l’envoie, cherche la saisie dans ta liste ou ton tableau et dans localStorage, puis recharge la page.',
+};
+
 async function envoyerProjet(slug, build) {
   try {
     if (!build) throw new Error('Crée d’abord un fichier index.html.');
@@ -277,8 +342,11 @@ function atelier() {
   if (ferme('carte-membre')) { app.innerHTML = ecranFerme('Atelier : ta carte de développeur', 'carte-membre'); return; }
   const { steps, starter } = S.atelier;
   const sent = S.projects.find(p => p.slug === 'carte-membre');
-  const banner = sent?.status === 'valide' ? '<div class="avis ok">Ta carte est validée. Retrouve-la dans <a href="#certificats">Certificats</a>.</div>'
-    : sent?.status === 'a_revoir' ? aCorriger(sent.note) : '';
+  const banner = !sent ? '' : {
+    soumis: '<div class="avis">Ta carte attend une relecture. Tu peux la vérifier maintenant avec le bouton en bas.</div>',
+    valide: '<div class="avis ok">Ta carte est validée. Retrouve-la dans <a href="#certificats">Certificats</a>.</div>',
+    a_revoir: aCorriger(sent.note),
+  }[sent.status];
   app.innerHTML = `
   <header class="tete"><div><h1>Atelier : ta carte de développeur</h1>
     <p class="doux">Huit étapes, dans l’ordre. Chaque étape ouvre la suivante, et tu écris chaque ligne toi-même.</p></div></header>
@@ -306,7 +374,7 @@ function atelier() {
         <span id="phone" class="etat"></span>
       </div>
       <div id="editeur"></div>
-      <p id="reste" class="petit doux" aria-live="polite"></p>
+      <p class="doux petit">${CONTROLE_SERVEUR['carte-membre']} Les coches ne sont qu’un aperçu.</p>
       <p class="fin"><button type="button" id="send">Vérifier et valider ma carte</button></p>
     </div>
   </div>`;
@@ -336,9 +404,6 @@ function atelier() {
       }
       avant = premier;
       send.disabled = premier >= 0 || sent?.status === 'valide';
-      const tous = steps.flatMap((s, i) => s.checks.map(c => ({ i, c }))).filter(({ c }) => manque(c, code));
-      $('#reste').textContent = tous.length && sent?.status !== 'valide'
-        ? `Pour activer le bouton, il reste ${tous.length} point${tous.length > 1 ? 's' : ''}. Étape ${tous[0].i + 1} : ${tous[0].c[0]}. ${manque(tous[0].c, code)}` : '';
       clearTimeout(timer);
       timer = setTimeout(async () => {
         const badge = $('#phone');
@@ -369,6 +434,9 @@ function atelier() {
     const width = await phoneWidth(fillCard(editor.apercu, S.user, cardLink()));
     if (width > 320) rapportEnFenetre({ ok: false, criteres: [{ titre: `Sur téléphone, la carte dépasse de ${width - 320} px`, ok: false, conseil: 'Vérifie width: 100%, max-width et box-sizing: border-box.' }] });
     else if (await envoyerProjet('carte-membre', editor.construire(), editor) && location.hash === '#atelier') return atelier();
+    // La liste des manques reste affichée au-dessus de l’éditeur, même la fenêtre fermée.
+    const envoi = S.projects.find(p => p.slug === 'carte-membre');
+    if (send.isConnected && envoi?.status === 'a_revoir') { $('#app .avis')?.remove(); $('#app .pratique').insertAdjacentHTML('beforebegin', aCorriger(envoi.note)); }
     send.disabled = false;
   };
 }
@@ -387,16 +455,16 @@ function projets(slug = 'portfolio') {
   const others = Object.entries(S.projectsList).filter(([k]) => k !== 'carte-membre');
   const sent = S.projects.find(p => p.slug === slug);
   const [label, kind] = sent ? STATUS[sent.status] : ['Pas encore envoyé', ''];
-  const onglets = `<p class="rangee">${others.map(([k, t]) => `<button type="button" class="${k === slug ? '' : 'sec'}" data-slug="${k}">${ferme(k) ? '🔒 ' : ''}${esc(t)}</button>`).join('')}<a class="btn sec" href="#atelier">${ferme('carte-membre') ? '🔒 ' : ''}Ma carte de développeur</a></p>`;
+  const onglets = `<p class="rangee">${others.map(([k, t]) => `<button type="button" class="${k === slug ? '' : 'sec'}" data-slug="${k}">${ferme(k) ? '🔒 ' : ''}${esc(t)}</button>`).join('')}${droit('atelier') === 'ferme' ? '' : `<a class="btn sec" href="#atelier">${droit('atelier') !== 'ok' || ferme('carte-membre') ? '🔒 ' : ''}Ma carte de développeur</a>`}</p>`;
   if (ferme(slug)) {
     app.innerHTML = ecranFerme('Projets', slug).replace('</h1>', '</h1>' + onglets);
   } else {
     app.innerHTML = `
     <header class="tete"><div><h1>Projets</h1><p><span class="etat ${kind}">${label}</span></p></div></header>
     ${onglets}
-    ${sent?.status === 'a_revoir' ? aCorriger(sent.note) : ''}
+    ${sent?.note ? aCorriger(sent.note) : ''}
     <div class="pratique">
-      <aside class="consigne"><section class="bloc"><h3>Pour valider ce projet</h3><ul class="controles">${S.criteres[slug].map(c => `<li>${esc(c[0])}</li>`).join('')}</ul></section></aside>
+      <aside class="consigne"><section class="bloc"><h3>Pour valider ce projet</h3><ul class="controles">${S.criteres[slug].map(c => `<li>${esc(c[0])}</li>`).join('')}</ul><p class="doux petit">${CONTROLE_SERVEUR[slug]} Les coches ne sont qu’un aperçu.</p></section></aside>
       <div class="etabli"><div id="editeur"></div><p class="fin"><button type="button" id="send">Vérifier et valider mon projet</button></p></div>
     </div>`;
     const list = $('.consigne .controles');
@@ -452,6 +520,34 @@ function certificats() {
   }
 }
 
+/* ---------- relecture (équipe) ---------- */
+async function relecture() {
+  app.innerHTML = '<h1>Projets à relire</h1><div id="list"><p class="doux">Chargement…</p></div>';
+  const rows = await api('admin/projects');
+  const list = $('#list');
+  if (!list) return;
+  list.innerHTML = rows.length ? '' : '<div class="bloc">Aucun projet en attente.</div>';
+  for (const p of rows) {
+    const block = document.createElement('section');
+    block.className = 'bloc';
+    block.innerHTML = `<h2>${esc(p.name)} : ${esc(p.title)}</h2><p class="doux petit">${esc(p.numero)}</p>
+      <div class="studio"><pre class="ex" style="max-height:420px"><code>${esc(p.code)}</code></pre><iframe class="apercu" style="height:420px" sandbox="allow-scripts" title="Rendu"></iframe></div>
+      <label>Commentaire pour l’élève (obligatoire pour demander une correction)<textarea class="champ" rows="2"></textarea></label>
+      <div class="rangee"><button data-ok>Valider</button><button class="sec" data-no>Demander une correction</button></div>`;
+    list.append(block);
+    $('iframe', block).srcdoc = fillCard(Fichiers.sansRenvois(p.code), p, location.origin + '/?verifier=en-attente');
+    const review = async approve => {
+      try {
+        await api('admin/review', { user_id: p.user_id, slug: p.slug, approve, note: $('textarea', block).value });
+        block.remove();
+        toast(approve ? 'Projet validé.' : 'Correction demandée.');
+      } catch (err) { fail(err); }
+    };
+    $('[data-ok]', block).onclick = () => review(true);
+    $('[data-no]', block).onclick = () => review(false);
+  }
+}
+
 /* ---------- vérification publique ---------- */
 async function verification(id) {
   menu.innerHTML = '';
@@ -471,24 +567,26 @@ async function verification(id) {
 }
 
 /* ---------- navigation ---------- */
-const TABS = { tableau: 'Vue d’ensemble', cours: 'Leçon', anatomies: 'Anatomies', memoire: 'Ma mémoire', atelier: 'Atelier carte', projets: 'Projets', erreurs: 'Erreurs', certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', dictionnaire: 'Dictionnaire', frameworks: 'Frameworks', communication: 'Communication', 'admin-dico': 'Gestion Dico', 'admin-paiements': 'Paiements' };
+const TABS = { tableau: 'Vue d’ensemble', cours: 'Leçon', atelier: 'Atelier carte', projets: 'Projets', erreurs: 'Erreurs', memoire: 'Mémoire', certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', dictionnaire: 'Dictionnaire', frameworks: 'Frameworks', communication: 'Communication', reglages: 'Réglages', relecture: 'Relecture', 'admin-dico': 'Gestion Dico' };
+const ADMIN_TABS = ['reglages', 'relecture', 'admin-dico'];
 // Pages rangées à l'intérieur d'une section : pas d'entrée propre dans le menu.
 const SOUS_PAGES = { frameworks: 'dictionnaire', communication: 'dictionnaire' };
 const ICONES = {
   tableau: '<path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/>',
   cours: '<path d="M12 6c-2-2-6-2-9-1v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zv14"/>',
-  anatomies: '<path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/>',
-  memoire: '<path d="M6 3h12v18l-6-4-6 4zM9 9l2 2 4-4"/>',
-  'admin-paiements': '<path d="M3 6h18v12H3zM3 10h18M7 15h4"/>',
   dictionnaire: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 1 2-2h13M9 8h6M9 12h4"/>',
   frameworks: '<path d="M12 3l8 4.5-8 4.5-8-4.5L12 3zM4 12l8 4.5 8-4.5M4 16.5L12 21l8-4.5"/>',
   communication: '<path d="M4 5h16v11H9l-5 4V5zM8 9h8M8 12h5"/>',
   atelier: '<path d="M3 5h18v14H3zM7 10h4M7 14h8"/>',
   projets: '<path d="M3 7h7l2 2h9v10H3z"/>',
   erreurs: '<path d="M12 4l9 16H3zM12 10v4M12 17v.5"/>',
+  memoire: '<path d="M6 3h12v18l-6-4-6 4zM9 8h6M9 11h4"/>',
   certificats: '<path d="M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM9 14l-2 7 5-3 5 3-2-7"/>',
   github: '<path d="M6 4v12M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8c0 5-6 5-12 8"/>',
   meilleurs: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 20h8"/>',
+  relecture: '<path d="M4 12l5 5L20 6"/>',
+  reglages: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/>',
+  secours: '<path d="M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 12l8-8M16 7l3 3"/>',
   'admin-dico': '<path d="M12 3l8 4v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4zM9 12l2 2 4-4"/>',
   sortir: '<path d="M10 4H4v16h6M15 8l4 4-4 4M19 12H9"/>',
   plus: '<path d="M5 12h.5M12 12h.5M19 12h.5"/>',
@@ -505,12 +603,15 @@ function deconnexion() {
 // Barre de gauche sur ordinateur, barre du bas sur téléphone.
 function coque(view) {
   const jour = S.suite?.day || 90;
-  const ADMIN_TABS = ['admin-dico', 'admin-paiements'];
-  const cles = Object.keys(TABS).filter(k => !SOUS_PAGES[k] && (!ADMIN_TABS.includes(k) || S.user.is_admin));
+  // Ce que l'équipe a désactivé disparaît du menu ; le réservé garde un cadenas.
+  const cles = Object.keys(TABS).filter(k => !SOUS_PAGES[k] && (ADMIN_TABS.includes(k) ? S.user.is_admin : droit(k) !== 'ferme'));
   const section = SOUS_PAGES[view] || view;
-  const verrou = k => (k === 'atelier' && ferme('carte-membre')) || (k === 'projets' && ferme('portfolio'));
-  const lien = (k, nom = TABS[k]) => `<a href="#${k === 'cours' ? 'cours/' + jour : k}" ${k === section ? 'aria-current="page"' : ''}>${icone(k)}<span>${nom}</span>${verrou(k) ? '<em aria-label="verrouillé">🔒</em>' : ''}</a>`;
-  const sortir = `<button type="button" data-sortir>${icone('sortir')}<span>Se déconnecter</span></button>`;
+  const verrou = k => (!ADMIN_TABS.includes(k) && droit(k) === 'premium') || (k === 'atelier' && ferme('carte-membre')) || (k === 'projets' && ferme('portfolio'));
+  const aRevoir = S.memoire?.aRevoir || 0;
+  const pastille = k => k === 'memoire' && aRevoir ? `<em class="compte" aria-label="${aRevoir} à revoir">${aRevoir}</em>`
+    : k === 'reglages' && S.demandes ? `<em class="compte" aria-label="${S.demandes} demandes en attente">${S.demandes}</em>` : '';
+  const lien = (k, nom = TABS[k]) => `<a href="#${k === 'cours' ? 'cours/' + jour : k}" ${k === section ? 'aria-current="page"' : ''}>${icone(k)}<span>${nom}</span>${verrou(k) ? '<em aria-label="verrouillé">🔒</em>' : ''}${pastille(k)}</a>`;
+  const sortir = `<button type="button" data-secours>${icone('secours')}<span>Code de secours</span></button><button type="button" data-sortir>${icone('sortir')}<span>Se déconnecter</span></button>`;
   const etudiantCles = cles.filter(k => !ADMIN_TABS.includes(k));
   const adminCles = cles.filter(k => ADMIN_TABS.includes(k));
   const legal = '<p class="liens-legaux"><a href="licence.html" target="_blank" rel="noopener">Licence</a> · <a href="cookies.html" target="_blank" rel="noopener">Cookies</a></p>';
@@ -519,14 +620,16 @@ function coque(view) {
     + sortir;
   $('#membre').innerHTML = `<div class="carte-membre"><span>Membre</span><b>${S.done.length}<small> / 90 jours</small></b><p>${esc(S.user.numero)}</p></div>
     <div class="moi">${S.user.photo ? `<img src="${esc(S.user.photo)}" alt="">` : `<i>${esc(S.user.name[0].toUpperCase())}</i>`}<span><b>${esc(S.user.name)}</b><small>${S.badges} badge${S.badges > 1 ? 's' : ''}</small></span></div>${legal}`;
-  const bas = ['tableau', 'cours', 'atelier', 'projets'];
+  const bas = ['tableau', 'cours', 'atelier', 'projets'].filter(k => cles.includes(k));
   const courts = { tableau: 'Accueil', atelier: 'Atelier' };
   $('#bas').innerHTML = bas.map(k => lien(k, courts[k])).join('') + `<button type="button" id="voir-plus" aria-expanded="false" ${bas.includes(section) ? '' : 'class="actif"'}>${icone('plus')}<span>Plus</span></button>`;
   const plus = $('#plus');
   plus.hidden = true;
   plus.innerHTML = cles.filter(k => !bas.includes(k)).map(k => lien(k)).join('') + sortir + legal;
+  $('#voir-plus').classList.toggle('a-voir', aRevoir > 0 || !!S.demandes);
   $('#voir-plus').onclick = e => { plus.hidden = !plus.hidden; e.currentTarget.setAttribute('aria-expanded', !plus.hidden); };
   $$('[data-sortir]').forEach(b => { b.onclick = deconnexion; });
+  $$('#menu [data-secours], #plus [data-secours]').forEach(b => { b.onclick = demanderSecours; });
 }
 
 /* ---------- les meilleurs de l'académie ---------- */
@@ -541,9 +644,9 @@ async function meilleurs() {
     <label>Ma photo<input type="file" accept="image/*" id="photo"></label>
     <label>Lien vers mon réseau (LinkedIn, GitHub…)<input name="lien" type="url" value="${esc(me.lien || '').replace(/"/g, '&quot;')}"></label>
     <label><input type="checkbox" name="public_profile" ${me.public_profile ? 'checked' : ''}> J’accepte que mon nom, ma photo et mon lien soient affichés ici</label>
-    <label><input type="checkbox" name="contact_ok" ${me.contact_ok ? 'checked' : ''}> J’accepte d’être contacté par e-mail pour une collaboration</label>
+    <label><input type="checkbox" name="contact_ok" ${me.contact_ok ? 'checked' : ''}> J’accepte que l’équipe me contacte, par le lien de mon réseau, pour une collaboration</label>
     <button>Enregistrer</button></form>` : `<div class="bloc"><p>Encore ${90 - S.done.length} jours pour entrer dans ce classement.</p></div>`}
-  ${talents ? `<section class="bloc"><h2>À contacter (admin)</h2>${talents.map(t => `<p><b>${esc(t.name)}</b> · <a href="mailto:${esc(t.email)}?subject=Collaboration">${esc(t.email)}</a> ${lienSur(t.lien)}</p>`).join('') || '<p>Aucun diplômé disponible.</p>'}</section>` : ''}`;
+  ${talents ? `<section class="bloc"><h2>À contacter (admin)</h2>${talents.map(t => `<p><b>${esc(t.name)}</b> · ${lienSur(t.lien) || '<span class="doux">aucun lien renseigné</span>'}</p>`).join('') || '<p>Aucun diplômé disponible.</p>'}</section>` : ''}`;
   if (!me.diplome) return;
   $('#photo').onchange = async e => {
     try { await api('photo', { photo: await resizePhoto(e.target.files[0]) }); S = await api('me'); toast('Photo enregistrée.'); } catch (err) { fail(err); }
@@ -559,7 +662,6 @@ async function render() {
   const id = ++renderId;
   listeners.clear();
   const query = new URLSearchParams(location.search);
-  if (query.get('reinit') || query.get('confirmer')) return lienEmail(query);
   if (query.get('verifier')) return verification(query.get('verifier'));
   if (!token) return accueil();
   try {
@@ -580,12 +682,12 @@ async function render() {
     return;
   }
   if (id !== renderId) return;
-  if (S.bloque) return ecranPaiement();
   const [view = 'tableau', arg] = location.hash.slice(1).split('/');
-  const vue = TABS[view] && (view !== 'admin-paiements' || S.user.is_admin) ? view : 'tableau';
+  const vue = TABS[view] && (S.user.is_admin || !ADMIN_TABS.includes(view)) ? view : 'tableau';
   coque(vue);
-  const views = { tableau, atelier, projets: () => projets(), erreurs: () => erreurs(), certificats, meilleurs, github: atelierGitHub, cours: () => cours(Number(arg) || S.suite?.day || 1, id), dictionnaire: () => Dico.viewDictionnaire(arg), frameworks: () => coursFrameworks(), communication: () => Dico.viewCommunication(), 'admin-dico': () => Dico.viewAdminDico(), anatomies: () => arg ? pageAnatomie(Number(arg), id) : pageAnatomies(id), memoire: () => pageMemoire(id), 'admin-paiements': () => adminPaiements(id) };
   scrollTo(0, 0);
+  if (!ADMIN_TABS.includes(vue) && droit(vue) !== 'ok') return ecranAcces(vue);
+  const views = { reglages, tableau, atelier, projets: () => projets(), erreurs: () => erreurs(), memoire: () => Memoire.page(), certificats, meilleurs, github: atelierGitHub, cours: () => cours(Number(arg) || S.suite?.day || 1, id), dictionnaire: () => Dico.viewDictionnaire(arg), frameworks: () => coursFrameworks(), communication: () => Dico.viewCommunication(), 'admin-dico': () => Dico.viewAdminDico(), relecture };
   try { await views[vue](); } catch (e) { fail(e); }
 }
 // Met à jour le tableau de bord déjà affiché, sans recharger la page.
@@ -594,7 +696,6 @@ async function actualiser() {
   if (!surTableau()) return;
   const neuf = await api('me').catch(() => null);
   if (!neuf || !surTableau()) return;
-  if (neuf.bloque) return render();
   if (JSON.stringify(neuf) === JSON.stringify(S) && $('.tete h1').textContent.startsWith(salut())) return;
   S = neuf;
   coque('tableau');

@@ -1,51 +1,171 @@
-// Paiements Systeme.io : frais d'inscription et abonnements premium par niveau.
-const crypto = require('crypto');
-const jwt = require('jsonwebtoken');
-const anatomies = require('../data/anatomies');
-module.exports = ({ app, q, h, bad, auth, admin }) => {
-  const lire = async c => (await q('SELECT valeur FROM reglages WHERE cle=$1', [c]))[0]?.valeur;
-  const ecrire = (c, v) => q('INSERT INTO reglages(cle,valeur) VALUES($1,$2) ON CONFLICT(cle) DO UPDATE SET valeur=$2', [c, v]);
-  const cle = async () => (await lire('cle_webhook')) || (await ecrire('cle_webhook', crypto.randomBytes(24).toString('hex')), lire('cle_webhook'));
-  const offres = async () => JSON.parse(await lire('offres') || '[]');
-  async function droits(id) {
-    const [u] = await q('SELECT email,is_admin,created_at FROM users WHERE id=$1', [id]);
-    if (!u) return { types: [], offres: [] };
-    const types = (await q('SELECT type FROM abonnements WHERE email=$1 AND actif', [u.email.toLowerCase()])).map(r => r.type);
-    const liste = await offres(), inscription = liste.find(o => o.type === 'inscription');
-    const depuis = await lire('inscription_depuis');
-    return { admin: u.is_admin, types, offres: liste, inscription,
-      doitPayer: !!inscription && !u.is_admin && !types.includes('inscription') && u.created_at > new Date(depuis) };
-  }
-  app.use('/api/days', (req, res, next) => {
-    let id;
-    try { id = jwt.verify((req.headers.authorization || '').slice(7), process.env.JWT_SECRET).id; } catch { return next(); }
-    droits(id).then(d => d.doitPayer ? bad(res, 'Paie les frais d’inscription avec la même adresse e-mail pour ouvrir les leçons : ' + d.inscription.lien, 402) : next()).catch(next);
-  });
-  app.post('/api/webhooks/systeme', h(async (req, res) => {
-    if (req.query.cle !== await cle()) return bad(res, 'Clé invalide.', 401);
-    const b = req.body || {}, d = b.data || b;
-    const email = String(d.customer?.email || d.contact?.email || '').toLowerCase();
-    const plan = String(d.offer_price_plan?.id ?? d.price_plan?.id ?? d.pricePlan?.id ?? '');
-    const offre = (await offres()).find(o => o.plan === plan);
-    const annule = /cancel|refund/i.test(String(b.type || req.headers['x-webhook-event'] || ''));
-    await q('INSERT INTO evenements(recu) VALUES($1)', [`${b.type || '?'} · ${email || 'sans e-mail'} · offre ${plan || '?'} · ${offre ? offre.type : 'non reconnue'}`]);
-    if (email && offre) await q('INSERT INTO abonnements(email,type,actif) VALUES($1,$2,$3) ON CONFLICT(email,type) DO UPDATE SET actif=$3', [email, offre.type, !annule]);
-    res.json({ ok: true });
-  }));
-  app.get('/api/admin/systeme', admin(async (req, res) => res.json({
-    url: `${process.env.APP_URL || ''}/api/webhooks/systeme?cle=${await cle()}`,
-    offres: (await offres()).map(o => `${o.type} | ${o.plan} | ${o.lien}`).join('\n'),
-    evenements: await q("SELECT to_char(at,'DD/MM HH24:MI') AS quand, recu FROM evenements ORDER BY at DESC LIMIT 15") })));
-  app.post('/api/admin/systeme', admin(async (req, res) => {
-    const liste = String(req.body.offres || '').split('\n').map(l => l.split('|').map(x => x.trim()))
-      .filter(([type, plan, lien]) => /^(inscription|premium[1-6])$/.test(type) && plan && /^https:\/\//.test(lien || '')).map(([type, plan, lien]) => ({ type, plan, lien }));
-    await ecrire('offres', JSON.stringify(liste));
-    if (liste.some(o => o.type === 'inscription') && !await lire('inscription_depuis')) await ecrire('inscription_depuis', new Date().toISOString());
-    res.json({ message: `${liste.length} offre(s) enregistrée(s).` });
-  }));
-  app.get('/api/anatomies', auth(async (req, res) => {
-    const d = await droits(req.user.id);
-    res.json(anatomies.map(a => d.admin || d.types.includes('premium' + a.niveau) ? { ...a, ouvert: true }
-      : { id: a.id, niveau: a.niveau, titre: a.titre, lien: d.offres.find(o => o.type === 'premium' + a.niveau)?.lien }));
-  }));
+// Réglages de l'administrateur : inscriptions, premium, fonctionnalités et paiement en ligne.
+const compte = require('./compte');
+
+const FONCTIONS = {
+  atelier: 'Atelier carte', projets: 'Projets', erreurs: 'Erreurs', memoire: 'Mémoire',
+  certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', dictionnaire: 'Dictionnaire',
 };
+const ETATS = ['tous', 'premium', 'ferme'];
+const DUREES = [0, 1, 3, 12]; // en mois ; 0 = sans date de fin
+const DEFAUT = { inscriptions: true, paiement: false, contact: '' };
+
+// La base se met à jour toute seule au premier appel (rien à exécuter dans Neon).
+const MIGRATION = [
+  'CREATE TABLE IF NOT EXISTS reglages(cle TEXT PRIMARY KEY, valeur TEXT NOT NULL)',
+  'ALTER TABLE users ADD COLUMN IF NOT EXISTS premium BOOLEAN NOT NULL DEFAULT false',
+  'ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_fin TIMESTAMPTZ',
+  'ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_demande TIMESTAMPTZ',
+  'ALTER TABLE users ADD COLUMN IF NOT EXISTS secours_hash TEXT',
+  'ALTER TABLE users ADD COLUMN IF NOT EXISTS mdp_demande TIMESTAMPTZ',
+  'ALTER TABLE users ADD COLUMN IF NOT EXISTS mdp_code_hash TEXT',
+  'ALTER TABLE users ADD COLUMN IF NOT EXISTS mdp_code_fin TIMESTAMPTZ',
+];
+
+const premiumActif = u => !!u?.premium && (!u.premium_fin || new Date(u.premium_fin) > new Date());
+
+// « ok » si ce membre peut s'en servir, sinon pourquoi : « premium » ou « ferme ».
+function etatPour(reglages, user, nom) {
+  const etat = reglages.fonctions[nom] || 'tous';
+  if (user.is_admin || etat === 'tous' || (etat === 'premium' && premiumActif(user))) return 'ok';
+  return etat;
+}
+const droits = (reglages, user) => Object.fromEntries(Object.keys(FONCTIONS).map(k => [k, etatPour(reglages, user, k)]));
+
+function creerAcces({ db }) {
+  const q = async (sql, params) => (await db.query(sql, params)).rows;
+
+  let pret;
+  const migrer = () => pret ||= (async () => {
+    const [{ n }] = await q(`SELECT count(*)::int n FROM information_schema.columns WHERE table_schema = current_schema()
+      AND ((table_name='users' AND column_name IN ('premium','premium_fin','premium_demande','secours_hash','mdp_demande','mdp_code_hash','mdp_code_fin'))
+        OR (table_name='reglages' AND column_name='valeur'))`);
+    if (n === 8) return;
+    const client = await db.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(774411)');
+      for (const sql of MIGRATION) await client.query(sql);
+      await client.query('COMMIT');
+    } catch (e) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw e;
+    } finally { client.release(); }
+  })().catch(e => { pret = null; throw e; });
+
+  async function lire() {
+    const [r] = await q("SELECT valeur FROM reglages WHERE cle='general'");
+    let v = {};
+    try { v = JSON.parse(r?.valeur || '{}'); } catch { /* réglage illisible : valeurs par défaut */ }
+    return { ...DEFAUT, ...v, fonctions: { ...v.fonctions } };
+  }
+  const ecrire = reglages => q(`INSERT INTO reglages(cle,valeur) VALUES('general',$1)
+    ON CONFLICT(cle) DO UPDATE SET valeur=$1`, [JSON.stringify(reglages)]);
+
+  const peut = async (user, nom) => etatPour(await lire(), user, nom) === 'ok';
+
+  // Le serveur refuse lui-même : cacher un bouton ne suffit pas.
+  function garder(app, { bad, auth }) {
+    const garde = nom => (req, res, next) => {
+      const fonction = typeof nom === 'function' ? nom(req) : nom;
+      if (!fonction) return next();
+      return auth(async () => {
+        const etat = etatPour(await lire(), req.user, fonction);
+        if (etat === 'ok') return next();
+        bad(res, etat === 'premium' ? 'Cette fonctionnalité est réservée aux membres premium.' : 'Cette fonctionnalité est désactivée pour le moment.', 403);
+      })(req, res);
+    };
+    app.all('/api/projects/:slug', garde(req => req.params.slug === 'carte-membre' ? 'atelier' : 'projets'));
+    app.all('/api/espaces/:cle', garde(req => req.params.cle === 'carte' ? 'atelier' : req.params.cle.startsWith('projet-') ? 'projets' : null));
+    // Les erreurs continuent d'être notées pendant les leçons, même si la page Mémoire est réservée.
+    app.use('/api/memoire', garde(req => req.path.toLowerCase() === '/erreur' ? null : 'memoire'));
+    app.use('/api/vocab', garde('dictionnaire'));
+    app.use('/api/leaders', garde('meilleurs'));
+  }
+
+  function routes(app, { h, bad, auth, admin, bcrypt, numero, paiementPossible }) {
+    app.get('/api/public', h(async (req, res) => {
+      const r = await lire();
+      res.json({ inscriptions: r.inscriptions, contact: r.contact });
+    }));
+
+    app.post('/api/premium/demande', auth(async (req, res) => {
+      if (!premiumActif(req.user)) await q('UPDATE users SET premium_demande=now() WHERE id=$1', [req.user.id]);
+      const { contact } = await lire();
+      res.json({ ok: true, contact });
+    }));
+
+    /* ---------- réservé à l'administrateur ---------- */
+    const CHAMPS = 'id,name,email,is_admin,created_at,premium,premium_fin,premium_demande,mdp_demande';
+    const fiche = u => ({
+      id: u.id, name: u.name, email: u.email, admin: u.is_admin, numero: numero(u),
+      premium: premiumActif(u), premium_fin: u.premium_fin, premium_demande: u.premium_demande, mdp_demande: u.mdp_demande,
+    });
+    const membre = (req, res) => {
+      const id = Number(req.body.user_id);
+      if (Number.isInteger(id) && id > 0 && id < 2147483647) return id;
+      bad(res, 'Membre inconnu.', 404);
+      return null;
+    };
+    async function tableau(res) {
+      const reglages = await lire();
+      const demandes = await q(`SELECT ${CHAMPS} FROM users WHERE premium_demande IS NOT NULL OR mdp_demande IS NOT NULL
+        ORDER BY LEAST(COALESCE(premium_demande,'infinity'), COALESCE(mdp_demande,'infinity')) LIMIT 100`);
+      const [comptes] = await q(`SELECT count(*)::int total,
+        count(*) FILTER (WHERE premium AND (premium_fin IS NULL OR premium_fin > now()))::int premium FROM users`);
+      res.json({ reglages, fonctions: FONCTIONS, demandes: demandes.map(fiche), comptes, paiementPossible });
+    }
+    app.get('/api/admin/reglages', admin(async (req, res) => tableau(res)));
+
+    app.post('/api/admin/reglages', admin(async (req, res) => {
+      const r = await lire(), c = req.body;
+      if (typeof c.inscriptions === 'boolean') r.inscriptions = c.inscriptions;
+      if (typeof c.paiement === 'boolean') r.paiement = c.paiement;
+      if (typeof c.contact === 'string') r.contact = c.contact.trim().slice(0, 200);
+      for (const [nom, etat] of Object.entries(c.fonctions || {})) {
+        if (Object.hasOwn(FONCTIONS, nom) && ETATS.includes(etat)) r.fonctions[nom] = etat;
+      }
+      await ecrire(r);
+      await tableau(res);
+    }));
+
+    app.get('/api/admin/membres', admin(async (req, res) => {
+      const cherche = '%' + String(req.query.q || '').trim().slice(0, 80).replace(/[\\%_]/g, '\\$&') + '%';
+      const rows = await q(`SELECT ${CHAMPS} FROM users WHERE name ILIKE $1 OR email ILIKE $1 ORDER BY created_at DESC LIMIT 30`, [cherche]);
+      res.json(rows.map(fiche));
+    }));
+
+    // Activer, prolonger ou retirer le premium d'un membre.
+    app.post('/api/admin/premium', admin(async (req, res) => {
+      const id = membre(req, res);
+      if (!id) return;
+      const actif = req.body.actif === true, mois = Number(req.body.duree || 0);
+      if (actif && !DUREES.includes(mois)) return bad(res, 'Choisis une durée.');
+      const [u] = await q(`UPDATE users SET premium=$2, premium_demande=NULL,
+        premium_fin=CASE WHEN $2 AND $3::int > 0 THEN now() + make_interval(months => $3::int) END WHERE id=$1 RETURNING ${CHAMPS}`, [id, actif, mois]);
+      if (!u) return bad(res, 'Membre inconnu.', 404);
+      res.json(fiche(u));
+    }));
+
+    // Code de mot de passe à remettre en main propre : affiché une seule fois, valable 24 heures.
+    app.post('/api/admin/code', admin(async (req, res) => {
+      const id = membre(req, res);
+      if (!id) return;
+      const code = compte.nouveauCode(8);
+      const [u] = await q(`UPDATE users SET mdp_code_hash=$2, mdp_code_fin=now() + interval '24 hours', mdp_demande=NULL
+        WHERE id=$1 RETURNING name,email`, [id, await bcrypt.hash(code, 10)]);
+      if (!u) return bad(res, 'Membre inconnu.', 404);
+      res.json({ code: compte.formater(code), name: u.name, email: u.email });
+    }));
+
+    app.post('/api/admin/ignorer', admin(async (req, res) => {
+      const id = membre(req, res);
+      if (!id) return;
+      await q(`UPDATE users SET ${req.body.type === 'mdp' ? 'mdp_demande' : 'premium_demande'}=NULL WHERE id=$1`, [id]);
+      res.json({ ok: true });
+    }));
+  }
+
+  return { migrer, lire, peut, garder, routes };
+}
+
+module.exports = { creerAcces, premiumActif, etatPour, droits, FONCTIONS };

@@ -25,11 +25,13 @@ const crypto = require('crypto');
 const { Pool } = require('pg');
 
 const saspay = require('./saspay');
-const anatomies = require('./anatomies');
 // « lecons/index.js » est nommé en entier : sinon Node charge un fichier lecons.json à la place du dossier.
 const lessons = require('../data/lecons/index.js');
 const atelier = require('../data/atelier');
 const { jours: exercices, projets: criteresProjets } = require('../data/exercices');
+const { verifierProjet } = require('./projets');
+const { creerMemoire } = require('./memoire');
+const { creerAcces, premiumActif, droits } = require('./acces');
 
 const { DATABASE_URL, JWT_SECRET, APP_URL, SASPAY_WEBHOOK_SECRET, PORT = 4310 } = process.env;
 if (!DATABASE_URL || !JWT_SECRET) throw new Error('DATABASE_URL et JWT_SECRET requis (.env)');
@@ -54,6 +56,8 @@ const days = rawDays.map(d => {
 });
 // Parties du cours à lire dans l'ordre avant le quiz.
 const nbParties = d => d.detailed ? d.sections.length + (d.errors?.length ? 1 : 0) : 1;
+const memoire = creerMemoire({ db, days });
+const acces = creerAcces({ db });
 
 const phases = [...new Set(days.map(d => d.phase).filter(Boolean))];
 const PROJECTS = {
@@ -64,12 +68,9 @@ const PROJECTS = {
 // Un projet s'ouvre après ce nombre de jours validés (à ajuster ici).
 const PREREQUIS = { 'carte-membre': 15, portfolio: 15, application: 30 };
 
-const paiements = require('./systemeio')({ q, secretSession: JWT_SECRET, appUrl: APP_URL, niveaux: phases });
-const memoire = require('./memoire')({ q, days });
-
 /* ---------- outils ---------- */
 const h = f => (req, res) => f(req, res).catch(e => {
-  if (['42P01', '42703'].includes(e.code)) {
+  if (['42P01', '42703', '42501'].includes(e.code)) {
     console.error(e.message);
     return bad(res, 'La base de données n’est pas à jour : exécutez sql/schema.sql dans Neon.', 500);
   }
@@ -100,16 +101,12 @@ const auth = f => h(async (req, res) => {
   } catch {
     return bad(res, 'Connecte-toi pour continuer.', 401);
   }
-  const [u] = await q('SELECT id,name,email,is_admin,photo,created_at,password_hash FROM users WHERE id=$1', [id]);
+  const [u] = await q('SELECT id,name,email,is_admin,photo,created_at,password_hash,premium,premium_fin,premium_demande,secours_hash IS NOT NULL AS secours FROM users WHERE id=$1', [id]);
   if (!u) return bad(res, 'Compte introuvable.', 401);
   // Les sessions ouvertes avant cette mise à jour n'ont pas de marque : elles expirent d'elles-mêmes en 7 jours.
   if (v && v !== marque(u.password_hash)) return bad(res, 'Le mot de passe a changé. Connecte-toi à nouveau.', 401);
   delete u.password_hash;
   req.user = u;
-  // Frais d'inscription non payés : seul l'écran de paiement reste accessible.
-  if (!['/api/me', '/api/pay-check'].includes(req.path) && await paiements.bloque(u)) {
-    return bad(res, 'Règle d’abord les frais d’inscription pour accéder à la plateforme.', 402);
-  }
   await f(req, res);
 });
 const admin = f => auth(async (req, res) => req.user.is_admin ? f(req, res) : bad(res, 'Accès réservé à l’équipe.', 403));
@@ -119,10 +116,12 @@ async function state(uid) {
   const [{ n }] = await q("SELECT count(*)::int n FROM projects WHERE user_id=$1 AND status='valide' AND slug NOT LIKE 'jour-%'", [uid]);
   const paid = (await q('SELECT level FROM payments WHERE user_id=$1 AND paid', [uid])).map(r => r.level);
   const badges = done.length + n;
-  // Un niveau s'ouvre avec 80 % des badges des leçons précédentes, ou par paiement.
+  const [moi] = await q('SELECT premium,premium_fin FROM users WHERE id=$1', [uid]);
+  const premium = premiumActif(moi);
+  // Un niveau s'ouvre avec 80 % des badges des leçons précédentes, par le premium, ou par paiement.
   const levels = phases.map((name, i) => {
     const need = Math.ceil(days.filter(d => phases.indexOf(d.phase) < i).length * 0.8);
-    return { name, need, open: badges >= need || paid.includes(i) };
+    return { name, need, open: premium || badges >= need || paid.includes(i) };
   });
   return { done, badges, levels };
 }
@@ -161,6 +160,7 @@ async function settle(rows) {
   return paid;
 }
 const PENDING = "NOT paid AND status='PENDING'";
+const paiementPossible = () => saspay.configured() && !!APP_URL;
 
 /* ---------- application ---------- */
 const app = express();
@@ -183,47 +183,47 @@ app.post('/api/webhooks/saspay', express.raw({ type: '*/*', limit: '100kb' }), h
   res.json({ ok: true });
 }));
 
-paiements.webhook(app, { h, bad });
-
 app.use(express.json({ limit: '250kb' }), express.static(path.join(__dirname, '../public')));
+
+// La base reçoit les colonnes du premium et des codes avant le premier appel.
+app.use('/api', (req, res, next) => h(async () => { await acces.migrer(); next(); })(req, res));
+acces.garder(app, { bad, auth });
 
 /* ---------- comptes ---------- */
 app.post('/api/register', h(async (req, res) => {
   const name = String(req.body.name || '').trim().slice(0, 80);
   const email = String(req.body.email || '').trim().toLowerCase();
   const password = String(req.body.password || '');
+  if (!(await acces.lire()).inscriptions) return bad(res, 'Les inscriptions sont fermées pour le moment.', 403);
   if (name.length < 2) return bad(res, 'Écris ton nom complet.');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad(res, 'Cette adresse e-mail n’est pas valide.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad(res, 'Cette adresse n’est pas valide.');
   if (password.length < 8) return bad(res, 'Le mot de passe doit avoir au moins 8 caractères.');
   // Frein aux créations de comptes en série (large, pour qu'une salle de classe puisse s'inscrire).
   const cle = 'inscr:' + visiteur(req);
   if (await essais(cle) >= 40) return bad(res, 'Trop d’inscriptions depuis cette connexion. Réessaie dans 15 minutes.', 429);
   await noterEssai(cle);
-  const [u] = await q('INSERT INTO users(name,email,password_hash,email_ok) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id,email,password_hash',
-    [name, email, await bcrypt.hash(password, 12), !compte.actif]);
-  if (!u) return bad(res, 'Un compte existe déjà avec cet e-mail. Connecte-toi.');
-  if (!compte.actif) return res.json(token(u));
-  const parti = await compte.envoyerLien(q, u, 'confirmer');
-  res.json({ message: parti ? 'Compte créé. Ouvre le lien reçu par e-mail pour l’activer (regarde aussi les spams).' : 'Compte créé, mais l’e-mail n’est pas parti. Réessaie de te connecter dans quelques minutes.' });
+  const secours = compte.nouveauCode(12);
+  const [u] = await q('INSERT INTO users(name,email,password_hash,secours_hash) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id,email,password_hash',
+    [name, email, await bcrypt.hash(password, 12), await bcrypt.hash(secours, 10)]);
+  if (!u) return bad(res, 'Un compte existe déjà avec cette adresse. Connecte-toi.');
+  res.json({ ...token(u), secours: compte.formater(secours) });
 }));
 
 app.post('/api/login', h(async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase().slice(0, 200);
   // En 15 minutes : 8 essais ratés sur un compte, ou 50 depuis la même connexion, et on bloque.
   const ip = 'ip:' + visiteur(req);
-  if (await essais(email) >= 8 || await essais(ip) >= 50) return bad(res, 'Trop d’essais. Réessaie dans 15 minutes.', 429);
-  const [u] = await q('SELECT id,email,email_ok,password_hash FROM users WHERE email=$1', [email]);
+  // Une adresse ne doit pas pouvoir se faire passer pour une autre clé de blocage (ip:, code:…).
+  const cle = email.includes(':') ? 'login ' + email : email;
+  if (await essais(cle) >= 8 || await essais(ip) >= 50) return bad(res, 'Trop d’essais. Réessaie dans 15 minutes.', 429);
+  const [u] = await q('SELECT id,email,password_hash FROM users WHERE email=$1', [email]);
   if (u && await bcrypt.compare(String(req.body.password || ''), u.password_hash)) {
-    await q('DELETE FROM login_fails WHERE email=$1', [email]);
-    if (!u.email_ok && compte.actif) {
-      await compte.envoyerLien(q, u, 'confirmer');
-      return bad(res, 'Confirme d’abord ton adresse : ouvre le lien reçu par e-mail (regarde aussi les spams).', 403);
-    }
+    await q('DELETE FROM login_fails WHERE email=$1', [cle]);
     return res.json(token(u));
   }
-  await noterEssai(email);
+  await noterEssai(cle);
   await noterEssai(ip);
-  bad(res, 'E-mail ou mot de passe incorrect.', 401);
+  bad(res, 'Adresse ou mot de passe incorrect.', 401);
 }));
 
 // La prochaine leçon et où l'élève en est dedans.
@@ -236,26 +236,32 @@ async function suiteDe(uid, st) {
 
 app.get('/api/me', auth(async (req, res) => {
   const { id, name, email, is_admin, photo } = req.user;
-  if (await paiements.bloque(req.user)) {
-    return res.json({ bloque: true, user: { id, name, email, is_admin }, offre: (await paiements.offres()).inscription });
-  }
-  await jugerEnAttente(id);
   const st = await state(id);
+  const reglages = await acces.lire();
+  const acquis = droits(reglages, req.user);
   res.json({
-    user: { id, name, email, is_admin, photo, numero: memberNumber(req.user) },
+    user: {
+      id, name, email, is_admin, photo, numero: memberNumber(req.user),
+      premium: premiumActif(req.user), premium_fin: req.user.premium_fin, premium_demande: !!req.user.premium_demande, secours: req.user.secours,
+    },
+    acces: acquis,
+    paiement: reglages.paiement && paiementPossible(),
+    contact: reglages.contact,
     price: PRICE,
     ...st,
-    premium: await paiements.premium(req.user),
-    offresPremium: (await paiements.offres()).premium,
-    aReviser: await memoire.aReviser(id),
     days: days.map(d => ({ day: d.day, phase: d.phase, title: d.title, detailed: !!d.detailed, open: canOpen(d, st) })),
     projectsList: PROJECTS,
     prerequis: PREREQUIS,
     criteres: criteresProjets,
     activite: (await q('SELECT done_at FROM progress WHERE user_id=$1', [id])).map(r => r.done_at),
     suite: await suiteDe(id, st),
+    memoire: acquis.memoire === 'ok' ? await memoire.resume(id) : { total: 0, aRevoir: 0 },
     projects: await q('SELECT slug,status,code,note FROM projects WHERE user_id=$1', [id]),
-    certificates: await q('SELECT id,title,issued_at FROM certificates WHERE user_id=$1 ORDER BY issued_at', [id]),
+    // Page réservée ou fermée : seul le certificat de la carte part, pour que son QR code reste vérifiable.
+    certificates: (await q('SELECT id,title,issued_at FROM certificates WHERE user_id=$1 ORDER BY issued_at', [id]))
+      .filter(c => acquis.certificats === 'ok' || c.title === 'Projet : ' + PROJECTS['carte-membre']),
+    // Demandes qui attendent une réponse de l'administrateur.
+    demandes: is_admin ? (await q('SELECT count(*)::int n FROM users WHERE premium_demande IS NOT NULL OR mdp_demande IS NOT NULL'))[0].n : undefined,
     atelier,
   });
 }));
@@ -308,6 +314,7 @@ app.get('/api/days/:day', jourOuvert(async (req, res, d, st, etape) => {
     etape,
     fichiersRequis: DOSSIERS[d.day],
     questions: questions.map(([question, choices]) => [question, choices]),
+    rappels: await acces.peut(req.user, 'memoire') ? await memoire.rappels(req.user.id, d) : [],
     // Les bonnes réponses ne partent qu'une fois le quiz réussi.
     bonnes: etape.quiz ? questions.map(([, , bonne]) => bonne) : undefined,
   });
@@ -327,10 +334,11 @@ app.post('/api/days/:day/quiz', jourOuvert(async (req, res, d, st, etape) => {
   const answers = Array.isArray(req.body.answers) ? req.body.answers : [];
   const faux = d.questions.map(([, , good], i) => answers[i] === good ? -1 : i).filter(i => i >= 0);
   if (faux.length) {
-    if (!st.done.includes(d.day)) await memoire.quizRate(req.user.id, d, faux, answers);
+    await memoire.quizRate(req.user.id, d.day, faux, answers);
     return res.json({ ok: false, faux });
   }
   if (!st.done.includes(d.day)) await noter(req.user.id, d.day, { ...etape, quiz: true });
+  await memoire.quizReussi(req.user.id, d.day);
   res.json({ ok: true, faux: [] });
 }));
 
@@ -360,8 +368,10 @@ app.post('/api/days/:day', jourOuvert(async (req, res, d, st, etape) => {
   if (rapport.ok) {
     await q('INSERT INTO progress(user_id,day,code) VALUES($1,$2,$3) ON CONFLICT(user_id,day) DO UPDATE SET code=$3', [req.user.id, d.day, code]);
     await certify(req.user.id);
-    rapport.bilan = await memoire.bilan(req.user.id, 'jour-' + d.day);
-  } else await memoire.echec(req.user.id, 'jour-' + d.day, d.lang, rapport.criteres);
+  }
+  // Ce qui a manqué devient des fiches ; un jour validé renvoie son bilan.
+  await memoire.verification(req.user.id, d, rapport);
+  if (!await acces.peut(req.user, 'memoire')) delete rapport.bilan;
   res.json(rapport);
 }));
 
@@ -384,41 +394,6 @@ app.post('/api/espaces/:cle', auth(async (req, res) => {
 }));
 
 /* ---------- projets : validés automatiquement ---------- */
-// Le serveur juge seul : il vérifie, enregistre le verdict et délivre le certificat. Personne n'a à relire.
-async function juger(uid, slug, code) {
-  const carte = slug === 'carte-membre';
-  const rapport = await verifier({
-    code,
-    depart: carte ? atelier.starter : '',
-    checks: carte ? atelier.steps.flatMap(s => s.checks) : criteresProjets[slug],
-    lang: 'html',
-  });
-  // Un projet personnel ne peut pas être la copie de celui d'un autre (les cartes suivent toutes le même modèle).
-  if (rapport.ok && !carte) {
-    const [copie] = await q(`SELECT 1 FROM projects WHERE slug=$1 AND user_id<>$2 AND status='valide'
-      AND lower(regexp_replace(code, '\\s+', '', 'g'))=$3 LIMIT 1`, [slug, uid, code.replace(/\s+/g, '').toLowerCase()]);
-    if (copie) {
-      rapport.ok = false;
-      rapport.criteres.push({ titre: 'Ce projet est identique à celui d’un autre membre', ok: false, conseil: 'Écris le tien : ton nom, tes textes, tes couleurs, tes fonctions.' });
-    }
-  }
-  rapport.criteres.sort((a, b) => a.ok - b.ok); // ce qui manque d'abord
-  const note = rapport.ok ? null : rapport.criteres.filter(c => !c.ok)
-    .map(c => c.conseil && !c.ligne ? `${c.titre} → ${c.conseil}` : c.titre).join('\n').slice(0, 4000);
-  await q(`INSERT INTO projects(user_id,slug,code,status,note) VALUES($1,$2,$3,$4,$5)
-    ON CONFLICT(user_id,slug) DO UPDATE SET code=$3, status=$4, note=$5`, [uid, slug, code, rapport.ok ? 'valide' : 'a_revoir', note]);
-  if (rapport.ok) {
-    await certify(uid);
-    rapport.bilan = await memoire.bilan(uid, 'projet-' + slug);
-  } else await memoire.echec(uid, 'projet-' + slug, 'html', rapport.criteres);
-  return rapport;
-}
-// Projets envoyés avant la validation automatique et restés « en relecture » : jugés à la prochaine visite.
-async function jugerEnAttente(uid) {
-  for (const p of await q("SELECT slug,code FROM projects WHERE user_id=$1 AND status='soumis'", [uid])) {
-    if (Object.hasOwn(PROJECTS, p.slug)) await juger(uid, p.slug, p.code).catch(e => console.error(e));
-  }
-}
 app.post('/api/projects/:slug', auth(async (req, res) => {
   const { slug } = req.params;
   const code = String(req.body.code || '').slice(0, 100000);
@@ -427,7 +402,29 @@ app.post('/api/projects/:slug', auth(async (req, res) => {
   if (done.length < PREREQUIS[slug]) return bad(res, `Ce projet s’ouvre après ${PREREQUIS[slug]} jours validés.`, 403);
   const [ancien] = await q('SELECT status FROM projects WHERE user_id=$1 AND slug=$2', [req.user.id, slug]);
   if (ancien?.status === 'valide') return bad(res, 'Ce projet est déjà validé.');
-  res.json(await juger(req.user.id, slug, code));
+  const carte = slug === 'carte-membre';
+  // Le serveur lit la page et s'en sert lui-même : personne n'a besoin de relire.
+  const rapport = await verifierProjet({
+    slug,
+    code,
+    depart: carte ? atelier.starter : '',
+    checks: carte ? atelier.steps.flatMap(s => s.checks) : criteresProjets[slug],
+    nom: req.user.name,
+  });
+  if (rapport.ok) {
+    const [copie] = await q(`SELECT 1 FROM projects WHERE slug=$1 AND user_id<>$2 AND status='valide'
+      AND md5(regexp_replace(code,'\\s','','g'))=md5(regexp_replace($3::text,'\\s','','g')) LIMIT 1`, [slug, req.user.id, code]);
+    if (copie) {
+      rapport.ok = false;
+      rapport.criteres.unshift({ titre: 'Ce projet est la copie de celui d’un autre membre', ok: false, conseil: 'Envoie ton propre travail : écris ton code, tes textes et tes couleurs.' });
+    }
+  }
+  const note = rapport.ok ? null : rapport.criteres.filter(c => !c.ok).map(c => (c.conseil ? `${c.titre} : ${c.conseil}` : c.titre)).join('\n').slice(0, 3000);
+  await q(`INSERT INTO projects(user_id,slug,code,status,note) VALUES($1,$2,$3,$4,$5)
+    ON CONFLICT(user_id,slug) DO UPDATE SET code=$3, status=$4, note=$5`, [req.user.id, slug, code, rapport.ok ? 'valide' : 'a_revoir', note]);
+  if (rapport.ok) await certify(req.user.id);
+  await memoire.projet(req.user.id, slug, rapport);
+  res.json(rapport);
 }));
 
 /* ---------- paiement ---------- */
@@ -435,7 +432,8 @@ app.post('/api/pay/:level', auth(async (req, res) => {
   const i = Number(req.params.level);
   const st = await state(req.user.id);
   if (!st.levels[i] || st.levels[i].open) return bad(res, 'Ce niveau est déjà ouvert ou n’existe pas.');
-  if (!saspay.configured() || !APP_URL) return bad(res, 'Le paiement n’est pas encore activé.', 503);
+  if (!(await acces.lire()).paiement) return bad(res, 'Le paiement en ligne est désactivé. Demande le premium à l’équipe.', 403);
+  if (!paiementPossible()) return bad(res, 'Le paiement n’est pas encore activé.', 503);
   const c = await saspay.createCheckout({
     amount: PRICE,
     description: 'Code Master Academy, niveau ' + (i + 1),
@@ -456,7 +454,7 @@ app.post('/api/pay-check', auth(async (req, res) => {
   res.json({ paid, pending: n });
 }));
 
-/* ---------- diplômés ---------- */
+/* ---------- relecture ---------- */
 // Diplômés : les 90 jours validés. Rien n'est publié ni contacté sans leur accord.
 const DIPLOME = '(SELECT count(*) FROM progress p WHERE p.user_id=u.id)=90';
 app.get('/api/leaders', auth(async (req, res) => {
@@ -470,7 +468,22 @@ app.post('/api/leaders', auth(async (req, res) => {
   res.json({ ok: true });
 }));
 app.get('/api/admin/talents', admin(async (req, res) => {
-  res.json(await q(`SELECT u.name,u.email,u.lien FROM users u WHERE u.contact_ok AND ${DIPLOME} ORDER BY u.name`));
+  res.json(await q(`SELECT u.name,u.lien FROM users u WHERE u.contact_ok AND ${DIPLOME} ORDER BY u.name`));
+}));
+
+app.get('/api/admin/projects', admin(async (req, res) => {
+  const rows = await q(`SELECT p.user_id,p.slug,p.code,u.name,u.photo,u.id,u.created_at
+    FROM projects p JOIN users u ON u.id=p.user_id WHERE p.status='soumis'`);
+  res.json(rows.map(({ id, created_at, ...r }) => ({ ...r, numero: memberNumber({ id, created_at }), title: PROJECTS[r.slug] })));
+}));
+
+app.post('/api/admin/review', admin(async (req, res) => {
+  const { user_id, slug, approve, note } = req.body;
+  if (!approve && !String(note || '').trim()) return bad(res, 'Explique à l’élève ce qu’il doit corriger.');
+  await q('UPDATE projects SET status=$1, note=$2 WHERE user_id=$3 AND slug=$4',
+    [approve ? 'valide' : 'a_revoir', approve ? null : String(note).slice(0, 600), user_id, slug]);
+  if (approve) await certify(user_id);
+  res.json({ ok: true });
 }));
 
 /* ---------- vérification publique ---------- */
@@ -482,11 +495,10 @@ app.get('/api/verify/:id', h(async (req, res) => {
   res.json({ name: c.name, title: c.title, issued_at: c.issued_at, numero: memberNumber(c) });
 }));
 
-compte.routes(app, { q, h, bad, bcrypt });
-memoire.routes(app, { h, bad, auth, jourOuvert });
-anatomies.routes(app, { bad, auth, days, niveaux: phases, paiements });
-paiements.routes(app, { h, bad, admin });
+compte.routes(app, { q, h, bad, bcrypt, auth, essais, noterEssai, visiteur, lire: acces.lire });
+acces.routes(app, { h, bad, auth, admin, bcrypt, numero: memberNumber, paiementPossible: paiementPossible() });
 vocabulaire.routes(app, { q, h, bad, auth, admin });
+memoire.routes(app, { bad, auth });
 app.get('/api/chrono', auth(async (req, res) => res.json(await chrono(req.user.id))));
 app.post('/api/chrono', auth(async (req, res) => res.json(await chrono(req.user.id, req.body.action))));
 app.use('/api', (req, res) => bad(res, 'Route inconnue.', 404));

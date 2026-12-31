@@ -1,55 +1,66 @@
-// Confirmation et mot de passe oublié : les liens partent d'une simple adresse Gmail (mot de passe d'application).
+// Mot de passe perdu, sans aucun e-mail : code de secours personnel, ou code remis par l'administrateur.
+// L'adresse seule ne suffit jamais : sinon n'importe qui pourrait prendre le compte d'un autre.
 const crypto = require('crypto');
-const nodemailer = require('nodemailer');
-const { GMAIL_USER, GMAIL_APP_PASSWORD, APP_URL } = process.env;
-const actif = !!(GMAIL_USER && GMAIL_APP_PASSWORD && APP_URL);
-const hacher = j => crypto.createHash('sha256').update(String(j)).digest('hex');
 
-const GENRES = {
-  confirmer: [1440, 'Confirme ton adresse', 'Pour activer ton compte, ouvre ce lien (valable 24 heures) :'],
-  reinit: [60, 'Nouveau mot de passe', 'Pour choisir un nouveau mot de passe, ouvre ce lien (valable 1 heure). Si tu n’as rien demandé, ignore ce message.'],
-};
-// Au plus un e-mail de chaque sorte toutes les 2 minutes par compte.
-async function envoyerLien(q, u, genre) {
-  const [minutes, sujet, texte] = GENRES[genre];
-  const recent = await q("SELECT 1 FROM jetons WHERE user_id=$1 AND genre=$2 AND expire > now() + make_interval(mins => $3) - interval '2 minutes'", [u.id, genre, minutes]);
-  if (recent.length) return true;
-  const jeton = crypto.randomBytes(32).toString('hex');
-  await q('DELETE FROM jetons WHERE user_id=$1 AND genre=$2', [u.id, genre]);
-  await q('INSERT INTO jetons(hash,user_id,genre,expire) VALUES($1,$2,$3,now() + make_interval(mins => $4))', [hacher(jeton), u.id, genre, minutes]);
-  try {
-    const boite = nodemailer.createTransport({ service: 'gmail', auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD.replace(/\s/g, '') } });
-    await boite.sendMail({ from: `"Code Master Academy" <${GMAIL_USER}>`, to: u.email, subject: sujet + ' · Code Master Academy',
-      text: `Bonjour,\n\n${texte}\n${APP_URL}/?${genre}=${jeton}\n` });
-    return true;
-  } catch (e) {
-    console.error('Envoi Gmail impossible :', e.message);
-    await q('DELETE FROM jetons WHERE hash=$1', [hacher(jeton)]);
-    return false;
-  }
-}
+// Sans O/0 ni I/1, pour éviter les confusions en recopiant.
+const SIGNES = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const nouveauCode = n => Array.from({ length: n }, () => SIGNES[crypto.randomInt(SIGNES.length)]).join('');
+const formater = code => code.match(/.{1,4}/g).join('-');
+const normaliser = saisie => String(saisie || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
 
-function routes(app, { q, h, bad, bcrypt }) {
+function routes(app, { q, h, bad, bcrypt, auth, essais, noterEssai, visiteur, lire }) {
+  // Comparé quand il n'y a rien à comparer : la réponse met le même temps dans tous les cas.
+  let leurre;
+  const faux = () => leurre ||= bcrypt.hash(nouveauCode(12), 10);
+
+  // 1. La personne donne son adresse : une demande apparaît chez l'administrateur.
   app.post('/api/oubli', h(async (req, res) => {
-    if (!actif) return bad(res, 'La récupération de mot de passe n’est pas encore activée.', 503);
-    const [u] = await q('SELECT id,email FROM users WHERE email=$1', [String(req.body.email || '').trim().toLowerCase()]);
-    if (u) await envoyerLien(q, u, 'reinit');
-    res.json({ message: 'Si un compte existe avec cette adresse, un e-mail vient de partir. Regarde aussi les spams.' });
+    const email = String(req.body.email || '').trim().toLowerCase().slice(0, 200);
+    const cle = 'oubli:' + visiteur(req);
+    if (await essais(cle) >= 10) return bad(res, 'Trop de demandes. Réessaie dans 15 minutes.', 429);
+    await noterEssai(cle);
+    await q('UPDATE users SET mdp_demande=now() WHERE email=$1', [email]);
+    const { contact } = await lire();
+    // Même réponse que le compte existe ou non.
+    res.json({ contact, message: 'Demande enregistrée. Contacte l’administration pour recevoir ton code, puis saisis-le ci-dessous.' });
   }));
-  app.post('/api/confirmer', h(async (req, res) => {
-    const [j] = await q("DELETE FROM jetons WHERE hash=$1 AND genre='confirmer' AND expire > now() RETURNING user_id", [hacher(req.body.jeton)]);
-    if (!j) return bad(res, 'Ce lien n’est plus valable. Connecte-toi pour en recevoir un autre.');
-    await q('UPDATE users SET email_ok=true WHERE id=$1', [j.user_id]);
-    res.json({ message: 'Adresse confirmée. Tu peux te connecter.' });
-  }));
+
+  // 2. Avec un code (le sien, ou celui de l'administrateur), elle choisit un nouveau mot de passe.
   app.post('/api/reinit', h(async (req, res) => {
-    const mdp = String(req.body.password || '');
+    const email = String(req.body.email || '').trim().toLowerCase().slice(0, 200);
+    const code = normaliser(req.body.code), mdp = String(req.body.password || '');
     if (mdp.length < 8) return bad(res, 'Le mot de passe doit avoir au moins 8 caractères.');
-    const [j] = await q("DELETE FROM jetons WHERE hash=$1 AND genre='reinit' AND expire > now() RETURNING user_id", [hacher(req.body.jeton)]);
-    if (!j) return bad(res, 'Ce lien n’est plus valable. Demande un nouvel e-mail.');
-    const [u] = await q('UPDATE users SET password_hash=$1, email_ok=true WHERE id=$2 RETURNING email', [await bcrypt.hash(mdp, 12), j.user_id]);
-    await q('DELETE FROM login_fails WHERE email=$1', [u.email]);
-    res.json({ message: 'Mot de passe changé. Tu peux te connecter.' });
+    const cle = 'code:' + email, ip = 'ip:' + visiteur(req);
+    if (await essais(cle) >= 6 || await essais(ip) >= 50) return bad(res, 'Trop d’essais. Réessaie dans 15 minutes.', 429);
+    const [u] = await q('SELECT id,secours_hash,mdp_code_hash, mdp_code_fin > now() AS valable FROM users WHERE email=$1', [email]);
+    const donne = await bcrypt.compare(code, u?.valable && u.mdp_code_hash || await faux());
+    const secours = await bcrypt.compare(code, u?.secours_hash || await faux());
+    if (!u || !(donne || secours)) {
+      await noterEssai(cle);
+      await noterEssai(ip);
+      return bad(res, 'Adresse ou code incorrect, ou code expiré.');
+    }
+    // Les deux codes sont usés d'un coup : un nouveau code de secours est donné.
+    const suivant = nouveauCode(12);
+    await q(`UPDATE users SET password_hash=$2, secours_hash=$3, mdp_code_hash=NULL, mdp_code_fin=NULL, mdp_demande=NULL WHERE id=$1`,
+      [u.id, await bcrypt.hash(mdp, 12), await bcrypt.hash(suivant, 10)]);
+    await q('DELETE FROM login_fails WHERE email IN ($1,$2)', [email, cle]);
+    res.json({ message: 'Mot de passe changé. Tu peux te connecter.', secours: formater(suivant) });
+  }));
+
+  // Connecté : créer (ou remplacer) son code de secours, après avoir redonné son mot de passe.
+  app.post('/api/secours', auth(async (req, res) => {
+    const cle = 'secours:' + req.user.id;
+    if (await essais(cle) >= 8) return bad(res, 'Trop d’essais. Réessaie dans 15 minutes.', 429);
+    const [u] = await q('SELECT password_hash FROM users WHERE id=$1', [req.user.id]);
+    if (!await bcrypt.compare(String(req.body.password || ''), u.password_hash)) {
+      await noterEssai(cle);
+      return bad(res, 'Mot de passe incorrect.');
+    }
+    const code = nouveauCode(12);
+    await q('UPDATE users SET secours_hash=$2 WHERE id=$1', [req.user.id, await bcrypt.hash(code, 10)]);
+    res.json({ secours: formater(code) });
   }));
 }
-module.exports = { actif, envoyerLien, routes };
+
+module.exports = { routes, nouveauCode, formater, normaliser };

@@ -33,6 +33,16 @@ CREATE TABLE IF NOT EXISTS jetons(hash TEXT PRIMARY KEY, user_id INT REFERENCES 
 CREATE TABLE IF NOT EXISTS etapes(user_id INT REFERENCES users(id) ON DELETE CASCADE, day INT CHECK(day BETWEEN 1 AND 90),
   lu INT NOT NULL DEFAULT 0, quiz BOOLEAN NOT NULL DEFAULT false, pratique BOOLEAN NOT NULL DEFAULT false, PRIMARY KEY(user_id,day));
 
+-- Réglages de l'administrateur, premium et codes de mot de passe (le serveur les ajoute aussi tout seul).
+CREATE TABLE IF NOT EXISTS reglages(cle TEXT PRIMARY KEY, valeur TEXT NOT NULL);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS premium BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_fin TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_demande TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS secours_hash TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mdp_demande TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mdp_code_hash TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS mdp_code_fin TIMESTAMPTZ;
+
 -- Dossiers et fichiers de travail de chaque élève (un espace par leçon ou projet).
 CREATE TABLE IF NOT EXISTS espaces(
   user_id INT REFERENCES users(id) ON DELETE CASCADE,
@@ -162,64 +172,3 @@ CREATE TABLE IF NOT EXISTS vocab_comm_attempts(
 );
 
 CREATE INDEX IF NOT EXISTS vocab_comm_attempts_user_idx ON vocab_comm_attempts(user_id, created_at DESC);
-
--- ============================================================================
--- MÉMOIRE DES ERREURS : ce qui a posé problème, et les fiches à réviser.
--- ============================================================================
-CREATE TABLE IF NOT EXISTS erreurs(
-  user_id INT REFERENCES users(id) ON DELETE CASCADE,
-  source TEXT NOT NULL,            -- « jour-4 » ou « projet-portfolio »
-  cle TEXT NOT NULL,               -- famille d'erreur, consigne ou question précise
-  cause TEXT NOT NULL,             -- fiche explicative (data/causes.js)
-  langue TEXT NOT NULL DEFAULT 'html',
-  titre TEXT NOT NULL,
-  avant TEXT,
-  apres TEXT,
-  conseil TEXT,
-  fois INT NOT NULL DEFAULT 1,
-  premiere TIMESTAMPTZ NOT NULL DEFAULT now(),
-  derniere TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY(user_id, source, cle)
-);
-CREATE TABLE IF NOT EXISTS essais(
-  user_id INT REFERENCES users(id) ON DELETE CASCADE,
-  source TEXT NOT NULL,
-  n INT NOT NULL DEFAULT 0,        -- vérifications ratées
-  PRIMARY KEY(user_id, source)
-);
-CREATE TABLE IF NOT EXISTS revisions(
-  user_id INT REFERENCES users(id) ON DELETE CASCADE,
-  cle TEXT NOT NULL,
-  palier INT NOT NULL DEFAULT 0,
-  revoir TIMESTAMPTZ,
-  note TEXT NOT NULL DEFAULT '',   -- la règle « avec mes mots »
-  PRIMARY KEY(user_id, cle)
-);
-
--- ============================================================================
--- PAIEMENTS SYSTEME.IO : frais d'inscription et premium par niveau.
--- ============================================================================
-CREATE TABLE IF NOT EXISTS reglages(cle TEXT PRIMARY KEY, valeur TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS offres(
-  code TEXT PRIMARY KEY,           -- « inscription », « premium-1 » … « premium-6 »
-  lien TEXT NOT NULL DEFAULT '',   -- page de paiement Systeme.io
-  prix TEXT NOT NULL DEFAULT '',   -- prix affiché à l'élève
-  plan TEXT NOT NULL DEFAULT '',   -- identifiant ou nom du plan tarifaire Systeme.io
-  jours INT NOT NULL DEFAULT 0     -- durée d'accès par paiement ; 0 = jusqu'à annulation
-);
-CREATE TABLE IF NOT EXISTS ventes(
-  ref TEXT PRIMARY KEY,
-  email TEXT NOT NULL,             -- compte qui reçoit l'accès
-  email_achat TEXT NOT NULL,       -- adresse utilisée pour payer
-  offre TEXT,
-  plan_id TEXT,
-  plan_nom TEXT,
-  etape_id TEXT,
-  statut TEXT NOT NULL DEFAULT 'active' CHECK(statut IN('active','annulee')),
-  source TEXT NOT NULL DEFAULT 'systemeio',
-  message_id TEXT,
-  cree TIMESTAMPTZ NOT NULL DEFAULT now(),
-  expire TIMESTAMPTZ
-);
-CREATE INDEX IF NOT EXISTS ventes_email ON ventes(email);
-CREATE TABLE IF NOT EXISTS webhook_messages(id TEXT PRIMARY KEY, recu TIMESTAMPTZ NOT NULL DEFAULT now());

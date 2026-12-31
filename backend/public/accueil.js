@@ -9,19 +9,6 @@ const NIVEAUX_VITRINE = [
   ['76 – 90', 'Projet final et portfolio', 'Concevoir, développer, tester, présenter'],
 ];
 
-// Quand des frais d'inscription sont demandés (réglage de l'administration), la page n'annonce plus la gratuité.
-const AVEC_FRAIS = {
-  parcours: () => 'Une fois l’inscription réglée, les leçons s’ouvrent avec vos réussites. Les anatomies des cours sont une option premium.',
-  niveau: () => 'Inclus',
-  inscription: prix => `Frais d’inscription${prix ? ` : <b>${prix}</b>` : ''}. Vous les réglez juste après la création du compte.`,
-  chiffre: () => '<b>100 %</b>dans le navigateur',
-};
-async function annoncerFrais() {
-  const r = await api('offre').catch(() => null);
-  if (!r?.inscription || !$('#acces')) return;
-  $$('[data-frais]').forEach(e => { e.innerHTML = AVEC_FRAIS[e.dataset.frais](esc(r.inscription.prix)); });
-}
-
 const blocVitrine = (surtitre, titre, texte) => `<article class="v-bloc"><span>${surtitre}</span><h3>${titre}</h3><p>${texte}</p></article>`;
 
 function sectionsVitrine() {
@@ -38,16 +25,16 @@ function sectionsVitrine() {
     <div class="v-regles">
       <p><b>2 h chrono</b>Le temps démarre au premier clic dans l’éditeur. À la fin, il se verrouille.</p>
       <p><b>Pas de copier-coller</b>Le collage est bloqué : le code que vous validez, c’est vous qui l’écrivez.</p>
-      <p><b>80 % des badges</b>Ils ouvrent le niveau suivant, gratuitement. Pour ne pas attendre, vous pouvez payer et déverrouiller le niveau de votre choix.</p>
+      <p><b>80 % des badges</b>Ils ouvrent le niveau suivant, gratuitement. Pour ne pas attendre, demandez le premium à l’équipe.</p>
     </div>
   </section>
 
   <section class="v-section" id="parcours">
     <p class="v-invite">$ cma parcours --jours 90</p>
     <h2>Six niveaux, des bases au projet final</h2>
-    <p class="v-chapeau" data-frais="parcours">Tout le parcours est gratuit. Le paiement sert à déverrouiller un niveau sans attendre, ou à ouvrir les anatomies des cours (premium).</p>
+    <p class="v-chapeau">Tout le parcours est gratuit. Le premium sert seulement à avancer sans attendre.</p>
     <ol class="v-niveaux">
-      ${NIVEAUX_VITRINE.map(([jours, nom, contenu]) => `<li><span>Jours ${jours}<em data-frais="niveau">Gratuit</em></span><h3>${nom}</h3><p>${contenu}</p></li>`).join('')}
+      ${NIVEAUX_VITRINE.map(([jours, nom, contenu]) => `<li><span>Jours ${jours}<em>Gratuit</em></span><h3>${nom}</h3><p>${contenu}</p></li>`).join('')}
     </ol>
   </section>
 
@@ -216,10 +203,10 @@ function accueil(mode = 'register') {
           <div class="v-fenetre" aria-hidden="true"><i></i><i></i><i></i><span>~/cma/${signup ? 'inscription' : 'connexion'}</span></div>
           <div class="v-corps">
             <h2>${signup ? 'Créez votre compte' : 'Reconnectez-vous'}</h2>
-            ${signup ? '<p class="doux petit" data-frais="inscription">C’est gratuit : chaque niveau s’ouvre avec vos réussites.</p>' : ''}
+            ${signup ? '<p class="doux petit">C’est gratuit : chaque niveau s’ouvre avec vos réussites.</p>' : ''}
             <form id="acces">
               ${signup ? '<label>Nom complet<input name="name" autocomplete="name" required></label>' : ''}
-              <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+              <label>Adresse e-mail<input name="email" type="email" autocomplete="email" required></label>
               <label>Mot de passe ${signup ? '(8 caractères minimum)' : ''}<input name="password" type="password" minlength="${signup ? 8 : 1}" autocomplete="${signup ? 'new-password' : 'current-password'}" required></label>
               <p class="avis ko" role="alert" hidden></p>
               <button>${signup ? 'Créer mon compte →' : 'Se connecter →'}</button>
@@ -242,7 +229,7 @@ function accueil(mode = 'register') {
           <li><b data-compte="90">90</b>jours de parcours</li>
           <li><b>2 h</b>par jour</li>
           <li><b data-compte="6">6</b>niveaux</li>
-          <li data-frais="chiffre"><b data-compte="100" data-unite=" %">100 %</b>gratuit</li>
+          <li><b data-compte="100" data-unite=" %">100 %</b>gratuit</li>
         </ul>` : ''}
       </div>
     </div>
@@ -258,8 +245,22 @@ function accueil(mode = 'register') {
     $('#acces input').focus({ preventScroll: true });
   };
   animerVitrine();
-  annoncerFrais();
   if ($('#oubli')) $('#oubli').onclick = e => { e.preventDefault(); motDePasseOublie(); };
+
+  // L'administrateur peut fermer les inscriptions : le serveur refuse, et la page le dit.
+  if (signup) {
+    const carte = $('#inscription');
+    api('public').then(r => {
+      if (r.inscriptions || !carte.isConnected) return;
+      carte.classList.add('v-ferme');
+      $('.v-corps h2', carte).textContent = 'Inscriptions fermées';
+      $('.v-corps>p.doux', carte).textContent = 'Les nouvelles inscriptions sont suspendues pour le moment.'
+        + (r.contact ? ' Contact : ' + r.contact : '');
+      $('[data-rejoindre]')?.remove();
+      const appel = $('.v-appel>p');
+      if (appel) appel.textContent = 'Les inscriptions sont fermées pour le moment.';
+    }).catch(() => {});
+  }
 
   $('#acces').onsubmit = async e => {
     e.preventDefault();
@@ -267,12 +268,12 @@ function accueil(mode = 'register') {
     button.disabled = true;
     try {
       const r = await api(mode, Object.fromEntries(new FormData(e.target)));
-      if (!r.token) { info.textContent = r.message; info.className = 'avis ok'; info.hidden = false; return; }
       token = r.token;
       store.set('t', token);
       S = null;
       scrollTo(0, 0);
       location.hash === '#tableau' ? render() : (location.hash = '#tableau');
+      if (r.secours) montrerSecours(r.secours);
     } catch (err) {
       info.textContent = err.message;
       info.className = 'avis ko';
