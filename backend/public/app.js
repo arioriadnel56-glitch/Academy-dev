@@ -291,7 +291,12 @@ const cardLink = () => {
   const cert = S.certificates.find(c => c.title === CARD_CERT);
   return location.origin + '/?verifier=' + (cert ? cert.id : 'en-attente');
 };
+// Date de conception : celle de la validation de la carte, sinon aujourd'hui. Pas d'expiration.
+const dateCarte = () => new Date(S?.certificates?.find(c => c.title === CARD_CERT)?.issued_at || Date.now()).toLocaleDateString('fr');
 const fillCard = (code, { photo, numero }, link) => code
+  // Les cartes écrites avant ce changement n'affichent plus leur expiration.
+  .replace(/(\s*·\s*)?(<span>)?Expire le [\d/.]+(<\/span>)?/g, '')
+  .replaceAll('{{DATE}}', dateCarte())
   .replaceAll('{{PHOTO}}', photo || SILHOUETTE)
   .replaceAll('{{NUMERO}}', numero)
   .replaceAll('{{LIEN}}', link);
@@ -558,7 +563,14 @@ async function verification(id) {
   } else {
     try {
       const c = await api('verify/' + encodeURIComponent(id));
-      html = `<article class="diplome"><p><span class="etat ok">Authentique</span></p><h1>${esc(c.name)}</h1><p class="doux">Membre ${esc(c.numero)}</p><h3>${esc(c.title)}</h3><p>Délivré par Code Master Academy le ${new Date(c.issued_at).toLocaleDateString('fr')}</p><p class="petit doux">Ce document n’est pas une pièce d’identité de l’État.</p></article>`;
+      const jour = d => new Date(d).toLocaleDateString('fr');
+      const phases = [...new Set(c.parcours.map(l => l.phase))];
+      html = `<article class="diplome"><p><span class="etat ok">Authentique</span></p>
+        ${c.photo ? `<img src="${esc(c.photo)}" alt="Photo du titulaire" style="width:110px;border-radius:10px">` : ''}
+        <h1>${esc(c.name)}</h1><p class="doux">Membre ${esc(c.numero)}</p><h3>${esc(c.title)}</h3><p>Délivré par Code Master Academy le ${jour(c.issued_at)}</p><p class="petit doux">Ce document n’est pas une pièce d’identité de l’État.</p></article>
+        <section class="bloc"><h2>Parcours suivi</h2><p><b>${c.parcours.length}</b> jours validés sur ${c.total}</p>
+        ${phases.map(p => `<h3>${esc(p)}</h3><ul>${c.parcours.filter(l => l.phase === p).map(l => `<li>Jour ${l.day} : ${esc(l.title)} <small class="doux">(${jour(l.date)})</small></li>`).join('')}</ul>`).join('')}
+        <h3>Projets et certificats</h3><ul>${c.certificats.map(x => `<li>${esc(x.title)} <small class="doux">(${jour(x.issued_at)})</small></li>`).join('')}</ul></section>`;
     } catch (e) {
       html = `<div class="bloc"><span class="etat ko">Introuvable</span><h1 style="margin-top:12px">Vérification impossible</h1><p>${esc(e.message)}</p></div>`;
     }

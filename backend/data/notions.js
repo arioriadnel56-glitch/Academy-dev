@@ -28,7 +28,7 @@ module.exports = {
     'mets les cartes dans <main class="cartes">',
     'crée <article class="carte recto">',
     'ajoute un <header> qui contient « Code Master Academy »',
-    'ajoute un <footer> avec « Expire le »',
+    'ajoute un <footer> avec « Conçue le {{DATE}} »',
     'crée <article class="carte verso">',
     'ajoute <div id="qr">',
   ],
@@ -458,6 +458,6 @@ module.exports = {
     'affiche ton numéro avec {{NUMERO}}',
     'écris la mention « pas une pièce d’identité de l’État »',
     'crée le code avec new QRCode et {{LIEN}}',
-    'ajoute la ligne « Signature »',
+    'ajoute la signature officielle signature-cma.svg',
   ],
 };

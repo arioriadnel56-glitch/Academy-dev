@@ -5,116 +5,118 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ma carte de développeur</title>
   <style>
-    * { box-sizing: border-box; }
-    :root { --encre: #14213d; --accent: #2f4be0; --or: #e8a63a; }
-    body { margin: 20px; font-family: "Segoe UI", Roboto, Arial, sans-serif; background: transparent; }
-    .cartes { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; }
-    .carte {
-      width: min(100%, 428px);
-      aspect-ratio: 85.6 / 53.98;
-      border-radius: 14px;
-      overflow: hidden;
-      container-type: inline-size;
-      position: relative;
-      color: var(--encre);
-      background:
-        repeating-radial-gradient(circle at 108% -12%, transparent 0 6px, #2f4be016 6px 7px),
-        repeating-radial-gradient(circle at -12% 115%, transparent 0 7px, #e8a63a1f 7px 8px),
-        linear-gradient(150deg, #ffffff, #eef2ff);
-      box-shadow: 0 1px 2px #14213d33, 0 14px 34px #14213d26;
-    }
-    /* cqw se mesure sur la carte : on l'emploie sur ses enfants, jamais sur la carte elle-même. */
-    .recto {
-      display: grid;
-      grid-template-columns: 30% 1fr;
-      grid-template-rows: auto 1fr auto;
-      column-gap: 3%;
-    }
-    .recto header {
-      grid-column: 1 / -1;
-      height: 13.5cqw;
-      padding: 0 4cqw;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--encre);
-      color: white;
-      border-bottom: 1.1cqw solid var(--or);
-    }
-    .recto header strong { font-size: 4.1cqw; }
-    .recto header span { font-size: 2.6cqw; text-align: right; max-width: 42%; line-height: 1.2; }
-    .photo {
-      width: calc(100% - 4cqw);
-      margin-left: 4cqw;
-      aspect-ratio: 7 / 9;
-      object-fit: cover;
-      align-self: center;
-      border-radius: 2cqw;
-      border: .5cqw solid var(--accent);
-      background: #dfe5f5;
-    }
-    dl {
-      margin: 0 3cqw 0 0;
-      align-self: center;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.7cqw 2cqw;
-    }
-    dt { font-size: 2.2cqw; color: #56648a; }
-    dd { margin: 0; font-size: 3.3cqw; font-weight: 700; line-height: 1.2; }
-    footer {
-      grid-column: 1 / -1;
-      margin: 0 4cqw;
-      font-size: 2.3cqw;
-      border-top: 1px solid #14213d33;
-      padding: 1.6cqw 0 2.6cqw;
-      display: flex;
-      justify-content: space-between;
-    }
-    .verso { display: grid; grid-template-rows: auto 1fr auto; }
-    .bande { height: 12cqw; margin-top: 5cqw; background: var(--encre); }
-    .corps { display: flex; gap: 4cqw; align-items: center; padding: 0 5cqw; }
-    .corps p { font-size: 3cqw; line-height: 1.45; margin: 0; flex: 1; }
-    #qr { background: white; padding: 1.5cqw; border-radius: 1.5cqw; }
-    #qr img, #qr canvas { width: 22cqw; height: auto; }
-    .signature { margin: 0 5cqw 4cqw; font-size: 2.3cqw; border-top: 1px dashed #56648a; width: 40%; padding-top: 1cqw; }
-    @media (max-width: 600px) { body { margin: 10px; } }
-    @media print {
-      body { margin: 0; }
-      .carte { width: 85.6mm; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-    }
+* { box-sizing: border-box; }
+body { margin: 20px; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+.carte {
+  width: min(100%, 428px);
+  aspect-ratio: 85.6 / 53.98;
+  border-radius: 14px;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.recto {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  grid-template-rows: auto 1fr auto;
+  column-gap: 3%;
+}
+.recto header {
+  grid-column: 1 / -1;
+  height: 13.5cqw;
+  padding: 0 4cqw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.recto header strong { font-size: 4.1cqw; }
+.recto header span { font-size: 2.6cqw; text-align: right; max-width: 42%; line-height: 1.2; }
+.photo {
+  width: calc(100% - 4cqw);
+  margin-left: 4cqw;
+  aspect-ratio: 7 / 9;
+  object-fit: cover;
+  align-self: center;
+  border-radius: 2cqw;
+}
+dl {
+  margin: 0 3cqw 0 0;
+  align-self: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.7cqw 2cqw;
+}
+dt { font-size: 2.2cqw; }
+dd { margin: 0; font-size: 3.3cqw; font-weight: 700; line-height: 1.2; }
+.recto footer {
+  grid-column: 1 / -1;
+  margin: 0 4cqw;
+  padding: 1.6cqw 0 2.6cqw;
+  display: flex;
+  justify-content: space-between;
+  font-size: 2.3cqw;
+  border-top: 1px solid #14213d33;
+}
+:root { --encre: #14213d; --accent: #2f4be0; --or: #e8a63a; }
+.carte {
+  color: var(--encre);
+  background:
+    repeating-radial-gradient(circle at 108% -12%, transparent 0 6px, #2f4be016 6px 7px),
+    repeating-radial-gradient(circle at -12% 115%, transparent 0 7px, #e8a63a1f 7px 8px),
+    linear-gradient(150deg, #ffffff, #eef2ff);
+  box-shadow: 0 1px 2px #14213d33, 0 14px 34px #14213d26;
+}
+.recto header { background: var(--encre); color: white; border-bottom: 1.1cqw solid var(--or); }
+.photo { border: .5cqw solid var(--accent); background: #dfe5f5; }
+dt { color: #56648a; }
+.verso { display: grid; grid-template-rows: auto 1fr auto; }
+.bande { height: 11cqw; margin-top: 4cqw; background: var(--encre); }
+.corps { display: flex; gap: 4cqw; align-items: center; padding: 0 5cqw; }
+.corps p { flex: 1; margin: 0; font-size: 3cqw; line-height: 1.45; }
+#qr { background: white; padding: 1.5cqw; border-radius: 1.5cqw; }
+#qr img, #qr canvas { width: 22cqw; height: auto; }
+.signature { margin: 0 5cqw 2.5cqw; font-size: 2.2cqw; }
+.signature img { display: block; width: 30cqw; height: auto; }
+.cartes { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; }
+@media (max-width: 600px) { body { margin: 10px; } }
+@media print {
+  body { margin: 0; }
+  .carte { width: 85.6mm; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
   </style>
 </head>
 <body>
-  <main class="cartes">
-    <article class="carte recto">
-      <header>
-        <strong>&lt;/&gt; Code Master Academy</strong>
-        <span>Carte d’identité développeur</span>
-      </header>
-      <img class="photo" src="{{PHOTO}}" alt="Photo de Sènan Ahouandjinou">
-      <dl>
-        <div><dt>Nom</dt><dd>AHOUANDJINOU</dd></div>
-        <div><dt>Prénoms</dt><dd>Sènan Grâce</dd></div>
-        <div><dt>Né(e) le</dt><dd>14/03/2005</dd></div>
-        <div><dt>Lieu de naissance</dt><dd>Cotonou</dd></div>
-        <div><dt>Spécialité</dt><dd>Développement web</dd></div>
-        <div><dt>N° membre</dt><dd>{{NUMERO}}</dd></div>
-      </dl>
-      <footer><span>Délivrée le 25/12/2026</span><span>Expire le 25/12/2028</span></footer>
-    </article>
-    <article class="carte verso">
-      <div class="bande"></div>
-      <div class="corps">
-        <p>Carte privée de Code Master Academy. Ce n’est pas une pièce d’identité de l’État.<br>Scanne le code pour vérifier que son titulaire est bien membre.</p>
-        <div id="qr"></div>
-      </div>
-      <div class="signature">Signature du titulaire</div>
-    </article>
-  </main>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script>
-    new QRCode(document.getElementById("qr"), { text: "{{LIEN}}", width: 110, height: 110 });
-  </script>
+<main class="cartes">
+  <article class="carte recto">
+    <header>
+      <strong>&lt;/&gt; Code Master Academy</strong>
+      <span>Carte d’identité développeur</span>
+    </header>
+    <img class="photo" src="{{PHOTO}}" alt="Photo de TON NOM">
+    <dl>
+      <div><dt>Nom</dt><dd>TON NOM</dd></div>
+      <div><dt>Prénoms</dt><dd>Tes prénoms</dd></div>
+      <div><dt>Né(e) le</dt><dd>JJ/MM/AAAA</dd></div>
+      <div><dt>Lieu de naissance</dt><dd>Ta ville</dd></div>
+      <div><dt>Spécialité</dt><dd>Développement web</dd></div>
+      <div><dt>N° membre</dt><dd>{{NUMERO}}</dd></div>
+    </dl>
+    <footer><span>Carte de membre</span><span>Conçue le {{DATE}}</span></footer>
+  </article>
+  <article class="carte verso">
+    <div class="bande"></div>
+    <div class="corps">
+      <p>Carte privée de Code Master Academy. Ce n’est pas une pièce d’identité de l’État.<br>Scanne le code pour voir le parcours de son titulaire.</p>
+      <div id="qr"></div>
+    </div>
+    <div class="signature">
+      <img src="signature-cma.svg" alt="Signature officielle CMA" width="140">
+      <span>Signature officielle</span>
+    </div>
+  </article>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+  new QRCode(document.getElementById("qr"), { text: "{{LIEN}}", width: 110, height: 110 });
+</script>
 </body>
 </html>

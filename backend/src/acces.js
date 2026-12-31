@@ -22,6 +22,7 @@ const MIGRATION = [
   'CREATE TABLE IF NOT EXISTS erreurs(user_id INT REFERENCES users(id) ON DELETE CASCADE, source TEXT NOT NULL, cle TEXT NOT NULL, cause TEXT NOT NULL, langue TEXT, titre TEXT, avant TEXT, apres TEXT, conseil TEXT, fois INT NOT NULL DEFAULT 1, derniere TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY(user_id,source,cle))',
   'CREATE TABLE IF NOT EXISTS essais(user_id INT REFERENCES users(id) ON DELETE CASCADE, source TEXT NOT NULL, n INT NOT NULL DEFAULT 0, PRIMARY KEY(user_id,source))',
   'CREATE TABLE IF NOT EXISTS revisions(user_id INT REFERENCES users(id) ON DELETE CASCADE, cle TEXT NOT NULL, palier INT NOT NULL DEFAULT 0, revoir TIMESTAMPTZ NOT NULL DEFAULT now(), note TEXT, PRIMARY KEY(user_id,cle))',
+  'CREATE TABLE IF NOT EXISTS github_comptes(user_id INT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, login TEXT NOT NULL, jeton TEXT NOT NULL)',
 ];
 
 const premiumActif = u => !!u?.premium && (!u.premium_fin || new Date(u.premium_fin) > new Date());
@@ -42,8 +43,8 @@ function creerAcces({ db }) {
     const [{ n }] = await q(`SELECT count(*)::int n FROM information_schema.columns WHERE table_schema = current_schema()
       AND ((table_name='users' AND column_name IN ('premium','premium_fin','premium_demande','secours_hash','mdp_demande','mdp_code_hash','mdp_code_fin'))
         OR (table_name='reglages' AND column_name='valeur')
-        OR (table_name IN ('erreurs','essais','revisions') AND column_name='user_id'))`);
-    if (n === 11) return;
+        OR (table_name IN ('erreurs','essais','revisions','github_comptes') AND column_name='user_id'))`);
+    if (n === 12) return;
     const client = await db.connect();
     try {
       await client.query('BEGIN');
@@ -84,6 +85,7 @@ function creerAcces({ db }) {
     app.use('/api/memoire', garde(req => req.path.toLowerCase().startsWith('/execution/') ? null : 'memoire'));
     app.use('/api/vocab', garde('dictionnaire'));
     app.use('/api/leaders', garde('meilleurs'));
+    app.use('/api/github', garde('github'));
   }
 
   function routes(app, { h, bad, auth, admin, bcrypt, numero, paiementPossible }) {

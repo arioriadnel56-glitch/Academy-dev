@@ -1,4 +1,44 @@
 /* Cours pratique : créer son profil GitHub et mettre son site en ligne. */
+// Au retour de GitHub, on met le code de côté et on nettoie l'adresse.
+(() => {
+  const p = new URLSearchParams(location.search);
+  if (!p.get('gh')) return;
+  if (p.get('code')) sessionStorage.setItem('gh', JSON.stringify({ code: p.get('code'), state: p.get('state') }));
+  history.replaceState(null, '', location.pathname + '#github');
+})();
+
+async function envoiGitHub(zone) {
+  try {
+    const attente = sessionStorage.getItem('gh');
+    if (attente) { sessionStorage.removeItem('gh'); await api('github/connecter', JSON.parse(attente)); toast('Ton compte GitHub est lié.'); }
+  } catch (e) { fail(e); }
+  let g;
+  try { g = await api('github/etat'); } catch (e) { zone.innerHTML = `<p>${esc(e.message)}</p>`; return; }
+  zone.innerHTML = `<h2>Envoyer mes projets sur GitHub</h2>
+    ${!g.pret ? '<p class="doux">Cette fonction n’est pas encore activée par l’équipe.</p>'
+    : !g.login ? `<p>1. Pas encore de compte ? <a href="https://github.com/signup" target="_blank" rel="noopener">Crée-le sur GitHub</a>, confirme ton e-mail, puis reviens ici.</p>
+        <p>2. Lie ton compte à la plateforme.</p><p class="rangee"><button type="button" data-lier>Lier mon compte GitHub</button></p>`
+    : `<p>Compte lié : <b>${esc(g.login)}</b></p>
+        ${g.projets.map(p => `<p class="rangee"><b>${esc(p.titre)}</b> ${p.valide ? `<button type="button" data-envoyer="${p.slug}">Envoyer sur GitHub</button>` : '<span class="etat">À terminer d’abord</span>'} <span data-lien="${p.slug}"></span></p>`).join('')}
+        <p class="doux petit">Chaque projet va dans un dépôt public : n’y mets aucun mot de passe ni donnée privée.</p>
+        <p class="rangee"><button type="button" class="sec" data-delier>Délier mon compte</button></p>`}`;
+  const lier = $('[data-lier]', zone), delier = $('[data-delier]', zone);
+  if (lier) lier.onclick = async () => { try { location.href = (await api('github/depart', {})).url; } catch (e) { fail(e); } };
+  if (delier) delier.onclick = async () => { try { await api('github/deconnecter', {}); await envoiGitHub(zone); } catch (e) { fail(e); } };
+  $$('[data-envoyer]', zone).forEach(b => {
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        const r = await api('github/envoyer/' + b.dataset.envoyer, {});
+        const lien = (url, texte) => `<a href="${esc(url)}" target="_blank" rel="noopener">${texte}</a>`;
+        $(`[data-lien="${b.dataset.envoyer}"]`, zone).innerHTML = lien(r.depot, 'Voir le dépôt') + (r.site ? ' · ' + lien(r.site, 'Voir le site (en ligne dans quelques minutes)') : '');
+        toast('Projet envoyé sur GitHub.');
+      } catch (e) { fail(e); }
+      b.disabled = false;
+    };
+  });
+}
+
 const SKILLS = { HTML: ['E34F26', 'html5'], CSS: ['663399', 'css'], JavaScript: ['F7DF1E', 'javascript'], Python: ['3776AB', 'python'], Git: ['F05032', 'git'], PostgreSQL: ['4169E1', 'postgresql'] };
 const GH = [
   ['Créer ton compte', ['Va sur github.com et clique sur « Sign up ».', 'Choisis un nom d’utilisateur simple et sérieux, par exemple prenom-nom : les recruteurs le verront.', 'Confirme ton adresse e-mail avec le code reçu. L’offre gratuite suffit.', 'Dans Settings, « Password and authentication », active la double authentification et garde les codes de secours.'], 'tu arrives sur ta page d’accueil GitHub.'],
@@ -15,12 +55,14 @@ function readme(nom, phrase, skills) {
 }
 function atelierGitHub() {
   app.innerHTML = `<h1>Atelier GitHub</h1><p class="doux">Construis ton profil et mets ton premier site en ligne.</p>
+  <section class="bloc" id="envoi"><p class="doux">Chargement…</p></section>
   ${GH.map(([t, pas, res], i) => `<section class="bloc"><h2>${i + 1}. ${t}</h2><ol>${pas.map(p => `<li>${esc(p)}</li>`).join('')}</ol><p><b>Résultat attendu :</b> ${res}</p></section>`).join('')}
   <form class="bloc" id="gen"><h2>Générateur de profil</h2>
     <label>Ton nom<input name="nom"></label><label>Ta phrase de présentation<input name="phrase"></label>
     <p>Coche seulement ce que tu as vraiment appris :</p>${Object.keys(SKILLS).map(k => `<label><input type="checkbox" value="${k}"> ${k}</label>`).join('')}
     <textarea readonly rows="10" aria-label="README à copier"></textarea><button type="button" id="copier">Copier</button></form>
   <form class="bloc" id="verif"><h2>Vérifier mon profil</h2><label>Ton nom d’utilisateur GitHub<input name="user" required pattern="[A-Za-z0-9-]{1,39}"></label><button>Vérifier</button><ul></ul></form>`;
+  envoiGitHub(document.getElementById('envoi'));
   const gen = document.getElementById('gen'), verif = document.getElementById('verif');
   const maj = () => { gen.querySelector('textarea').value = readme(gen.elements.nom.value, gen.elements.phrase.value, [...gen.querySelectorAll(':checked')].map(c => c.value)); };
   gen.oninput = maj; maj();

@@ -177,3 +177,6 @@ CREATE INDEX IF NOT EXISTS vocab_comm_attempts_user_idx ON vocab_comm_attempts(u
 CREATE TABLE IF NOT EXISTS erreurs(user_id INT REFERENCES users(id) ON DELETE CASCADE, source TEXT NOT NULL, cle TEXT NOT NULL, cause TEXT NOT NULL, langue TEXT, titre TEXT, avant TEXT, apres TEXT, conseil TEXT, fois INT NOT NULL DEFAULT 1, derniere TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY(user_id,source,cle));
 CREATE TABLE IF NOT EXISTS essais(user_id INT REFERENCES users(id) ON DELETE CASCADE, source TEXT NOT NULL, n INT NOT NULL DEFAULT 0, PRIMARY KEY(user_id,source));
 CREATE TABLE IF NOT EXISTS revisions(user_id INT REFERENCES users(id) ON DELETE CASCADE, cle TEXT NOT NULL, palier INT NOT NULL DEFAULT 0, revoir TIMESTAMPTZ NOT NULL DEFAULT now(), note TEXT, PRIMARY KEY(user_id,cle));
+
+-- Comptes GitHub liés
+CREATE TABLE IF NOT EXISTS github_comptes(user_id INT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, login TEXT NOT NULL, jeton TEXT NOT NULL);

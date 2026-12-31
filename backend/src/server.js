@@ -492,13 +492,22 @@ app.get('/api/verify/:id', h(async (req, res) => {
   const [c] = await q(`SELECT u.id,u.name,u.created_at,c.title,c.issued_at
     FROM certificates c JOIN users u ON u.id=c.user_id WHERE c.id=$1`, [req.params.id]);
   if (!c) return bad(res, 'Aucun certificat ne correspond à ce code.', 404);
-  res.json({ name: c.name, title: c.title, issued_at: c.issued_at, numero: memberNumber(c) });
+  // Le parcours complet du titulaire, sans son code ni ses données personnelles.
+  const [{ photo }] = await q('SELECT photo FROM users WHERE id=$1', [c.id]);
+  const faits = await q('SELECT day,done_at FROM progress WHERE user_id=$1 ORDER BY day', [c.id]);
+  const parcours = faits.map(f => {
+    const d = days.find(x => x.day === f.day);
+    return { day: f.day, title: d?.title, phase: d?.phase, date: f.done_at };
+  });
+  const certificats = await q('SELECT title,issued_at FROM certificates WHERE user_id=$1 ORDER BY issued_at', [c.id]);
+  res.json({ name: c.name, title: c.title, issued_at: c.issued_at, numero: memberNumber(c), photo, parcours, total: days.length, certificats });
 }));
 
 compte.routes(app, { q, h, bad, bcrypt, auth, essais, noterEssai, visiteur, lire: acces.lire });
 acces.routes(app, { h, bad, auth, admin, bcrypt, numero: memberNumber, paiementPossible: paiementPossible() });
 vocabulaire.routes(app, { q, h, bad, auth, admin });
 memoire.routes(app, { h, bad, auth, jourOuvert });
+require('./envoi-github').routes(app, { q, h, bad, auth, secret: JWT_SECRET, appUrl: APP_URL });
 app.get('/api/chrono', auth(async (req, res) => res.json(await chrono(req.user.id))));
 app.post('/api/chrono', auth(async (req, res) => res.json(await chrono(req.user.id, req.body.action))));
 app.use('/api', (req, res) => bad(res, 'Route inconnue.', 404));
