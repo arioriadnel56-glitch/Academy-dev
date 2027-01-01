@@ -3,8 +3,10 @@
 (() => {
   const p = new URLSearchParams(location.search);
   if (!p.get('gh')) return;
-  if (p.get('code')) sessionStorage.setItem('gh', JSON.stringify({ code: p.get('code'), state: p.get('state') }));
-  history.replaceState(null, '', location.pathname + '#github');
+  const nonce = sessionStorage.getItem('gh-connexion');
+  sessionStorage.removeItem('gh-connexion');
+  if (p.get('code')) sessionStorage.setItem(nonce ? 'gh-retour' : 'gh', JSON.stringify({ code: p.get('code'), state: p.get('state'), nonce: nonce || undefined }));
+  history.replaceState(null, '', location.pathname + (nonce ? '' : '#github'));
 })();
 
 async function envoiGitHub(zone) {
@@ -23,7 +25,7 @@ async function envoiGitHub(zone) {
         <p class="doux petit">Chaque projet va dans un dépôt public : n’y mets aucun mot de passe ni donnée privée.</p>
         <p class="rangee"><button type="button" class="sec" data-delier>Délier mon compte</button></p>`}`;
   const lier = $('[data-lier]', zone), delier = $('[data-delier]', zone);
-  if (lier) lier.onclick = async () => { try { location.href = (await api('github/depart', {})).url; } catch (e) { fail(e); } };
+  if (lier) lier.onclick = async () => { try { sessionStorage.removeItem('gh-connexion'); location.href = (await api('github/depart', {})).url; } catch (e) { fail(e); } };
   if (delier) delier.onclick = async () => { try { await api('github/deconnecter', {}); await envoiGitHub(zone); } catch (e) { fail(e); } };
   $$('[data-envoyer]', zone).forEach(b => {
     b.onclick = async () => {

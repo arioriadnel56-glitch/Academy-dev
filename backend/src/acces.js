@@ -24,6 +24,7 @@ const MIGRATION = [
   'CREATE TABLE IF NOT EXISTS revisions(user_id INT REFERENCES users(id) ON DELETE CASCADE, cle TEXT NOT NULL, palier INT NOT NULL DEFAULT 0, revoir TIMESTAMPTZ NOT NULL DEFAULT now(), note TEXT, PRIMARY KEY(user_id,cle))',
   'CREATE TABLE IF NOT EXISTS github_comptes(user_id INT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, login TEXT NOT NULL, jeton TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS missions(user_id INT REFERENCES users(id) ON DELETE CASCADE, jour INT NOT NULL, contenu TEXT NOT NULL, fait_le TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY(user_id,jour))',
+  'ALTER TABLE github_comptes ADD COLUMN IF NOT EXISTS github_id BIGINT',
 ];
 
 const premiumActif = u => !!u?.premium && (!u.premium_fin || new Date(u.premium_fin) > new Date());
@@ -43,7 +44,7 @@ const COLONNES = {
   erreurs: ['user_id', 'source', 'cle', 'cause', 'langue', 'titre', 'avant', 'apres', 'conseil', 'fois', 'derniere'],
   essais: ['user_id', 'source', 'n'],
   revisions: ['user_id', 'cle', 'palier', 'revoir', 'note'],
-  github_comptes: ['user_id', 'login', 'jeton'],
+  github_comptes: ['user_id', 'login', 'jeton', 'github_id'],
   missions: ['user_id', 'jour', 'contenu', 'fait_le'],
 };
 
@@ -57,7 +58,8 @@ function creerAcces({ db }) {
     const absentes = table => COLONNES[table].some(c => !de(table).includes(c));
     if (!Object.keys(COLONNES).some(absentes)) return;
     // Une ancienne table d'une autre forme bloquerait la Mémoire : on la met de côté sans rien effacer.
-    const anciennes = ['erreurs', 'essais', 'revisions', 'missions', 'github_comptes'].filter(t => de(t).length && absentes(t));
+    const anciennes = ['erreurs', 'essais', 'revisions', 'missions', 'github_comptes']
+      .filter(t => de(t).length && COLONNES[t].some(c => c !== 'github_id' && !de(t).includes(c)));
     const client = await db.connect();
     try {
       await client.query('BEGIN');
@@ -99,13 +101,13 @@ function creerAcces({ db }) {
     app.use('/api/memoire', garde(req => req.path.toLowerCase().startsWith('/execution/') ? null : 'memoire'));
     app.use('/api/vocab', garde('dictionnaire'));
     app.use('/api/leaders', garde('meilleurs'));
-    app.use('/api/github', garde('github'));
+    app.use('/api/github', garde(req => (/^\/(connexion|lier)/i.test(req.path) ? null : 'github')));
   }
 
   function routes(app, { h, bad, auth, admin, bcrypt, numero, paiementPossible }) {
     app.get('/api/public', h(async (req, res) => {
       const r = await lire();
-      res.json({ inscriptions: r.inscriptions, contact: r.contact });
+      res.json({ inscriptions: r.inscriptions, contact: r.contact, github: !!(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET && process.env.APP_URL) });
     }));
 
     app.post('/api/premium/demande', auth(async (req, res) => {

@@ -204,6 +204,8 @@ function accueil(mode = 'register') {
           <div class="v-corps">
             <h2>${signup ? 'Créez votre compte' : 'Reconnectez-vous'}</h2>
             ${signup ? '<p class="doux petit">C’est gratuit : chaque niveau s’ouvre avec vos réussites.</p>' : ''}
+            <div id="par-github" hidden><button type="button" class="sec">Continuer avec GitHub</button><p class="doux petit" style="text-align:center">ou avec ton e-mail</p></div>
+            <p class="avis ok" id="gh-note" hidden></p>
             <form id="acces">
               ${signup ? '<label>Nom complet<input name="name" autocomplete="name" required></label>' : ''}
               <label>Adresse e-mail<input name="email" type="email" autocomplete="email" required></label>
@@ -262,6 +264,8 @@ function accueil(mode = 'register') {
     }).catch(() => {});
   }
 
+  suiteGitHub(mode);
+
   $('#acces').onsubmit = async e => {
     e.preventDefault();
     const button = $('#acces button'), info = $('#acces .avis');
@@ -270,6 +274,7 @@ function accueil(mode = 'register') {
       const r = await api(mode, Object.fromEntries(new FormData(e.target)));
       token = r.token;
       store.set('t', token);
+      await lierGitHub();
       S = null;
       scrollTo(0, 0);
       location.hash === '#tableau' ? render() : (location.hash = '#tableau');
@@ -280,5 +285,55 @@ function accueil(mode = 'register') {
       info.hidden = false;
       button.disabled = false;
     }
+  };
+}
+
+/* ---------- se connecter avec GitHub ---------- */
+const ticketGitHub = () => { try { return JSON.parse(sessionStorage.getItem('gh-ticket')); } catch { return null; } };
+
+function entrer(r) {
+  token = r.token;
+  store.set('t', token);
+  S = null;
+  location.hash === '#tableau' ? render() : (location.hash = '#tableau');
+}
+
+// Après l'inscription ou la connexion par e-mail, on rattache le compte GitHub confirmé.
+async function lierGitHub() {
+  const t = ticketGitHub();
+  if (!t) return;
+  sessionStorage.removeItem('gh-ticket');
+  try { await api('github/lier', { ticket: t.ticket }); } catch (e) { fail(e); }
+}
+
+async function suiteGitHub(mode) {
+  const zone = $('#par-github');
+  const retour = sessionStorage.getItem('gh-retour');
+  if (retour) {
+    sessionStorage.removeItem('gh-retour');
+    try {
+      const r = await api('github/connexion', JSON.parse(retour));
+      if (r.token) return entrer(r);
+      sessionStorage.setItem('gh-ticket', JSON.stringify(r));
+      return accueil('register');
+    } catch (e) { fail(e); }
+  }
+  const t = ticketGitHub();
+  if (t) {
+    const note = $('#gh-note');
+    note.textContent = mode === 'register' ? `GitHub confirmé (${t.login}). Ajoute maintenant ton adresse e-mail et un mot de passe.`
+      : `Connecte-toi pour lier ton compte GitHub (${t.login}).`;
+    note.hidden = false;
+    const nom = $('#acces [name=name]');
+    if (nom && !nom.value) nom.value = t.nom;
+    return;
+  }
+  api('public').then(r => { if (r.github && zone.isConnected) zone.hidden = false; }).catch(() => {});
+  $('button', zone).onclick = async () => {
+    try {
+      const nonce = crypto.randomUUID();
+      sessionStorage.setItem('gh-connexion', nonce);
+      location.href = (await api('github/connexion/depart', { nonce })).url;
+    } catch (e) { fail(e); }
   };
 }

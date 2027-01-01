@@ -9,7 +9,7 @@ const DEPOTS = {
 };
 const MARQUE = 'Projet réalisé avec Code Master Academy';
 
-function routes(app, { q, h, bad, auth, secret, appUrl, env = process.env }) {
+function routes(app, { q, h, bad, auth, secret, appUrl, session, env = process.env }) {
   const { GITHUB_CLIENT_ID: id, GITHUB_CLIENT_SECRET: cleApp } = env;
   const pret = !!(id && cleApp && appUrl);
   const retour = () => appUrl.replace(/\/$/, '') + '/?gh=1';
@@ -45,27 +45,71 @@ function routes(app, { q, h, bad, auth, secret, appUrl, env = process.env }) {
     res.json({ pret, login: c?.login || null, projets: Object.entries(DEPOTS).map(([slug, d]) => ({ slug, titre: d.titre, depot: d.nom, valide: faits.includes(slug) })) });
   }));
 
-  app.post('/api/github/depart', auth(async (req, res) => {
-    if (!pret) return bad(res, 'La liaison avec GitHub n’est pas encore activée par l’équipe.', 503);
-    const state = jwt.sign({ uid: req.user.id }, cleEtat, { expiresIn: '10m' });
-    res.json({ url: 'https://github.com/login/oauth/authorize?' + new URLSearchParams({ client_id: id, redirect_uri: retour(), scope: 'public_repo', state }) });
-  }));
+  const pageGitHub = state => 'https://github.com/login/oauth/authorize?' + new URLSearchParams({ client_id: id, redirect_uri: retour(), scope: 'public_repo', state });
+  const empreinte = texte => crypto.createHash('sha256').update(String(texte || '')).digest('hex');
+  const lire = (texte, cleSignature) => {
+    try { return jwt.verify(String(texte || ''), cleSignature, { algorithms: ['HS256'] }); } catch { return null; }
+  };
 
-  app.post('/api/github/connecter', auth(async (req, res) => {
-    let uid;
-    try { ({ uid } = jwt.verify(String(req.body.state || ''), cleEtat, { algorithms: ['HS256'] })); } catch { /* refusé juste après */ }
-    if (!pret || uid !== req.user.id) return bad(res, 'Demande de liaison expirée. Recommence.');
+  // Échange le code reçu de GitHub contre le jeton et l'identité du compte.
+  async function identite(code) {
     const r = await fetch('https://github.com/login/oauth/access_token', {
       method: 'POST',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ client_id: id, client_secret: cleApp, code: String(req.body.code || ''), redirect_uri: retour() }),
+      body: JSON.stringify({ client_id: id, client_secret: cleApp, code: String(code || ''), redirect_uri: retour() }),
       signal: AbortSignal.timeout(15000),
     });
     const { access_token: jeton } = await r.json().catch(() => ({}));
-    if (!jeton) return bad(res, 'GitHub a refusé la liaison. Recommence.');
-    const { login } = await api(jeton, '/user');
-    await q('INSERT INTO github_comptes(user_id,login,jeton) VALUES($1,$2,$3) ON CONFLICT(user_id) DO UPDATE SET login=$2, jeton=$3', [req.user.id, login, chiffrer(jeton)]);
-    res.json({ login });
+    if (!jeton) return null;
+    const u = await api(jeton, '/user');
+    return { gid: u.id, login: u.login, nom: u.name || u.login, jeton: chiffrer(jeton) };
+  }
+
+  // Un compte GitHub ne sert qu'à un seul compte de la plateforme.
+  async function enregistrer(res, uid, c) {
+    const [autre] = await q('SELECT user_id FROM github_comptes WHERE github_id=$1 AND user_id<>$2', [c.gid, uid]);
+    if (autre) return bad(res, 'Ce compte GitHub est déjà lié à un autre membre.', 409);
+    await q('INSERT INTO github_comptes(user_id,login,jeton,github_id) VALUES($1,$2,$3,$4) ON CONFLICT(user_id) DO UPDATE SET login=$2, jeton=$3, github_id=$4', [uid, c.login, c.jeton, c.gid]);
+    res.json({ login: c.login });
+  }
+
+  app.post('/api/github/depart', auth(async (req, res) => {
+    if (!pret) return bad(res, 'La liaison avec GitHub n’est pas encore activée par l’équipe.', 503);
+    res.json({ url: pageGitHub(jwt.sign({ uid: req.user.id }, cleEtat, { expiresIn: '10m' })) });
+  }));
+
+  app.post('/api/github/connecter', auth(async (req, res) => {
+    if (!pret || lire(req.body.state, cleEtat)?.uid !== req.user.id) return bad(res, 'Demande de liaison expirée. Recommence.');
+    const c = await identite(req.body.code);
+    if (!c) return bad(res, 'GitHub a refusé la liaison. Recommence.');
+    await enregistrer(res, req.user.id, c);
+  }));
+
+  // Connexion avec GitHub. Le « nonce » reste dans l'onglet : le lien d'un autre ne marche pas.
+  app.post('/api/github/connexion/depart', h(async (req, res) => {
+    const nonce = String(req.body.nonce || '');
+    if (!pret) return bad(res, 'La connexion avec GitHub n’est pas encore activée.', 503);
+    if (nonce.length < 20) return bad(res, 'Demande invalide.');
+    res.json({ url: pageGitHub(jwt.sign({ n: empreinte(nonce) }, cleEtat + ':connexion', { expiresIn: '10m' })) });
+  }));
+
+  app.post('/api/github/connexion', h(async (req, res) => {
+    if (!pret || lire(req.body.state, cleEtat + ':connexion')?.n !== empreinte(req.body.nonce)) return bad(res, 'Demande expirée. Recommence.');
+    const c = await identite(req.body.code);
+    if (!c) return bad(res, 'GitHub a refusé la connexion. Recommence.');
+    const [u] = await q('SELECT u.id,u.password_hash FROM github_comptes g JOIN users u ON u.id=g.user_id WHERE g.github_id=$1', [c.gid]);
+    if (u) {
+      await q('UPDATE github_comptes SET login=$2, jeton=$3 WHERE user_id=$1', [u.id, c.login, c.jeton]);
+      return res.json(session(u));
+    }
+    // Pas encore de membre : il donne son e-mail et un mot de passe, puis le compte GitHub est lié.
+    res.json({ ticket: jwt.sign(c, secret + ':ticket', { expiresIn: '30m' }), login: c.login, nom: c.nom });
+  }));
+
+  app.post('/api/github/lier', auth(async (req, res) => {
+    const c = lire(req.body.ticket, secret + ':ticket');
+    if (!c) return bad(res, 'Demande expirée. Lie ton compte depuis l’Atelier GitHub.');
+    await enregistrer(res, req.user.id, c);
   }));
 
   app.post('/api/github/deconnecter', auth(async (req, res) => {

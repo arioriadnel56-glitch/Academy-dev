@@ -183,3 +183,4 @@ CREATE TABLE IF NOT EXISTS github_comptes(user_id INT PRIMARY KEY REFERENCES use
 
 -- Missions VS Code
 CREATE TABLE IF NOT EXISTS missions(user_id INT REFERENCES users(id) ON DELETE CASCADE, jour INT NOT NULL, contenu TEXT NOT NULL, fait_le TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY(user_id,jour));
+ALTER TABLE github_comptes ADD COLUMN IF NOT EXISTS github_id BIGINT;
