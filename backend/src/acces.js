@@ -23,6 +23,7 @@ const MIGRATION = [
   'CREATE TABLE IF NOT EXISTS essais(user_id INT REFERENCES users(id) ON DELETE CASCADE, source TEXT NOT NULL, n INT NOT NULL DEFAULT 0, PRIMARY KEY(user_id,source))',
   'CREATE TABLE IF NOT EXISTS revisions(user_id INT REFERENCES users(id) ON DELETE CASCADE, cle TEXT NOT NULL, palier INT NOT NULL DEFAULT 0, revoir TIMESTAMPTZ NOT NULL DEFAULT now(), note TEXT, PRIMARY KEY(user_id,cle))',
   'CREATE TABLE IF NOT EXISTS github_comptes(user_id INT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, login TEXT NOT NULL, jeton TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS missions(user_id INT REFERENCES users(id) ON DELETE CASCADE, jour INT NOT NULL, contenu TEXT NOT NULL, fait_le TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY(user_id,jour))',
 ];
 
 const premiumActif = u => !!u?.premium && (!u.premium_fin || new Date(u.premium_fin) > new Date());
@@ -35,20 +36,33 @@ function etatPour(reglages, user, nom) {
 }
 const droits = (reglages, user) => Object.fromEntries(Object.keys(FONCTIONS).map(k => [k, etatPour(reglages, user, k)]));
 
+// Ce que la base doit contenir pour que tout fonctionne.
+const COLONNES = {
+  users: ['premium', 'premium_fin', 'premium_demande', 'secours_hash', 'mdp_demande', 'mdp_code_hash', 'mdp_code_fin'],
+  reglages: ['cle', 'valeur'],
+  erreurs: ['user_id', 'source', 'cle', 'cause', 'langue', 'titre', 'avant', 'apres', 'conseil', 'fois', 'derniere'],
+  essais: ['user_id', 'source', 'n'],
+  revisions: ['user_id', 'cle', 'palier', 'revoir', 'note'],
+  github_comptes: ['user_id', 'login', 'jeton'],
+  missions: ['user_id', 'jour', 'contenu', 'fait_le'],
+};
+
 function creerAcces({ db }) {
   const q = async (sql, params) => (await db.query(sql, params)).rows;
 
   let pret;
   const migrer = () => pret ||= (async () => {
-    const [{ n }] = await q(`SELECT count(*)::int n FROM information_schema.columns WHERE table_schema = current_schema()
-      AND ((table_name='users' AND column_name IN ('premium','premium_fin','premium_demande','secours_hash','mdp_demande','mdp_code_hash','mdp_code_fin'))
-        OR (table_name='reglages' AND column_name='valeur')
-        OR (table_name IN ('erreurs','essais','revisions','github_comptes') AND column_name='user_id'))`);
-    if (n === 12) return;
+    const colonnes = await q('SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema()');
+    const de = table => colonnes.filter(c => c.table_name === table).map(c => c.column_name);
+    const absentes = table => COLONNES[table].some(c => !de(table).includes(c));
+    if (!Object.keys(COLONNES).some(absentes)) return;
+    // Une ancienne table d'une autre forme bloquerait la Mémoire : on la met de côté sans rien effacer.
+    const anciennes = ['erreurs', 'essais', 'revisions', 'missions', 'github_comptes'].filter(t => de(t).length && absentes(t));
     const client = await db.connect();
     try {
       await client.query('BEGIN');
       await client.query('SELECT pg_advisory_xact_lock(774411)');
+      for (const t of anciennes) await client.query(`ALTER TABLE ${t} RENAME TO ${t}_ancien_${Date.now()}`);
       for (const sql of MIGRATION) await client.query(sql);
       await client.query('COMMIT');
     } catch (e) {

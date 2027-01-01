@@ -586,7 +586,7 @@ async function verification(id) {
 }
 
 /* ---------- navigation ---------- */
-const TABS = { tableau: 'Vue d’ensemble', cours: 'Leçon', atelier: 'Atelier carte', projets: 'Projets', erreurs: 'Erreurs', memoire: 'Mémoire', certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', dictionnaire: 'Dictionnaire', frameworks: 'Frameworks', communication: 'Communication', reglages: 'Réglages', relecture: 'Relecture', 'admin-dico': 'Gestion Dico' };
+const TABS = { tableau: 'Vue d’ensemble', cours: 'Leçon', atelier: 'Atelier carte', projets: 'Projets', missions: 'Missions VS Code', erreurs: 'Erreurs', memoire: 'Mémoire', certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', dictionnaire: 'Dictionnaire', frameworks: 'Frameworks', communication: 'Communication', reglages: 'Réglages', relecture: 'Relecture', 'admin-dico': 'Gestion Dico' };
 const ADMIN_TABS = ['reglages', 'relecture', 'admin-dico'];
 // Pages rangées à l'intérieur d'une section : pas d'entrée propre dans le menu.
 const SOUS_PAGES = { frameworks: 'dictionnaire', communication: 'dictionnaire' };
@@ -598,6 +598,7 @@ const ICONES = {
   communication: '<path d="M4 5h16v11H9l-5 4V5zM8 9h8M8 12h5"/>',
   atelier: '<path d="M3 5h18v14H3zM7 10h4M7 14h8"/>',
   projets: '<path d="M3 7h7l2 2h9v10H3z"/>',
+  missions: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
   erreurs: '<path d="M12 4l9 16H3zM12 10v4M12 17v.5"/>',
   memoire: '<path d="M6 3h12v18l-6-4-6 4zM9 8h6M9 11h4"/>',
   certificats: '<path d="M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM9 14l-2 7 5-3 5 3-2-7"/>',
@@ -633,7 +634,7 @@ function coque(view) {
   const sortir = `<button type="button" data-secours>${icone('secours')}<span>Code de secours</span></button><button type="button" data-sortir>${icone('sortir')}<span>Se déconnecter</span></button>`;
   const etudiantCles = cles.filter(k => !ADMIN_TABS.includes(k));
   const adminCles = cles.filter(k => ADMIN_TABS.includes(k));
-  const legal = '<p class="liens-legaux"><a href="licence.html" target="_blank" rel="noopener">Licence</a> · <a href="cookies.html" target="_blank" rel="noopener">Cookies</a></p>';
+  const legal = '<p class="liens-legaux"><a href="licence.html" target="_blank" rel="noopener">Conditions</a> · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a> · <a href="cookies.html" target="_blank" rel="noopener">Cookies</a></p>';
   menu.innerHTML = etudiantCles.map(k => (k === 'dictionnaire' ? '<div class="nav-sep"></div>' : '') + lien(k)).join('')
     + (adminCles.length ? `<div class="nav-sep">Administration</div>` + adminCles.map(k => lien(k)).join('') : '')
     + sortir;
@@ -706,7 +707,7 @@ async function render() {
   coque(vue);
   scrollTo(0, 0);
   if (!ADMIN_TABS.includes(vue) && droit(vue) !== 'ok') return ecranAcces(vue);
-  const views = { reglages, tableau, atelier, projets: () => projets(), erreurs: () => erreurs(), memoire: () => Memoire.page(), certificats, meilleurs, github: atelierGitHub, cours: () => cours(Number(arg) || S.suite?.day || 1, id), dictionnaire: () => Dico.viewDictionnaire(arg), frameworks: () => coursFrameworks(), communication: () => Dico.viewCommunication(), 'admin-dico': () => Dico.viewAdminDico(), relecture };
+  const views = { reglages, tableau, atelier, projets: () => projets(), erreurs: () => erreurs(), memoire: () => Memoire.page(), certificats, meilleurs, missions: () => missionsPage(app), github: atelierGitHub, cours: () => cours(Number(arg) || S.suite?.day || 1, id), dictionnaire: () => Dico.viewDictionnaire(arg), frameworks: () => coursFrameworks(), communication: () => Dico.viewCommunication(), 'admin-dico': () => Dico.viewAdminDico(), relecture };
   try { await views[vue](); } catch (e) { fail(e); }
 }
 // Met à jour le tableau de bord déjà affiché, sans recharger la page.

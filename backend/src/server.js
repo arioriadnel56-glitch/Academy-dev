@@ -508,6 +508,7 @@ compte.routes(app, { q, h, bad, bcrypt, auth, essais, noterEssai, visiteur, lire
 acces.routes(app, { h, bad, auth, admin, bcrypt, numero: memberNumber, paiementPossible: paiementPossible() });
 vocabulaire.routes(app, { q, h, bad, auth, admin });
 memoire.routes(app, { h, bad, auth, jourOuvert });
+require('./missions').routes(app, { q, bad, auth });
 require('./envoi-github').routes(app, { q, h, bad, auth, secret: JWT_SECRET, appUrl: APP_URL });
 app.get('/api/chrono', auth(async (req, res) => res.json(await chrono(req.user.id))));
 app.post('/api/chrono', auth(async (req, res) => res.json(await chrono(req.user.id, req.body.action))));

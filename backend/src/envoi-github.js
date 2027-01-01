@@ -86,14 +86,22 @@ function routes(app, { q, h, bad, auth, secret, appUrl, env = process.env }) {
     return liste;
   }
 
+  // Les missions réussies, une par sous-dossier, sans fichiers cachés.
+  async function dossiersMissions(uid) {
+    const liste = (await q('SELECT jour,contenu FROM missions WHERE user_id=$1 ORDER BY jour', [uid]))
+      .flatMap(m => Object.entries(JSON.parse(m.contenu)).filter(([c]) => c.split('/').every(x => x && !x.startsWith('.')))
+        .map(([c, texte]) => [`mission-${String(m.jour).padStart(2, '0')}/${c}`, texte]));
+    return liste.length ? liste : null;
+  }
+
   app.post('/api/github/envoyer/:slug', auth(async (req, res) => {
     const { slug } = req.params;
-    if (!Object.hasOwn(DEPOTS, slug)) return bad(res, 'Projet inconnu.', 404);
+    if (!Object.hasOwn(DEPOTS, slug) && slug !== 'missions') return bad(res, 'Projet inconnu.', 404);
     const [c] = await q('SELECT login,jeton FROM github_comptes WHERE user_id=$1', [req.user.id]);
     if (!c) return bad(res, 'Lie d’abord ton compte GitHub.');
-    const liste = await fichiers(req.user.id, slug);
+    const liste = slug === 'missions' ? await dossiersMissions(req.user.id) : await fichiers(req.user.id, slug);
     if (!liste) return bad(res, 'Termine et fais valider ce projet avant de l’envoyer.', 403);
-    const { nom, titre } = DEPOTS[slug];
+    const { nom, titre } = DEPOTS[slug] || { nom: 'cma-missions-vscode', titre: 'Mes missions VS Code' };
     try {
       const jeton = dechiffrer(c.jeton), chemin = `/repos/${c.login}/${nom}`;
       let depot;

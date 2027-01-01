@@ -1,0 +1,31 @@
+// Missions VS Code : une tous les 3 à 4 jours. [jour, titre, geste VS Code à maîtriser, consignes, fichiers attendus]
+const page = ['index.html', '<h1[\\s>]'];
+const liste = [
+  [3, 'Mon premier dossier', 'Fichier › Ouvrir le dossier, créer un fichier, Ctrl+S', ['Crée un dossier « mission-03 » sur ton ordinateur et ouvre-le dans VS Code.', 'Crée index.html, tape ! puis Tab, ajoute un titre <h1>.', 'Enregistre avec Ctrl+S.'], [page]],
+  [7, 'Aller vite en HTML', 'Emmet : ul>li*3 puis Tab', ['Dans index.html, fabrique une liste de 3 éléments avec Emmet.', 'Ajoute un tableau avec un en-tête.'], [['index.html', '<ul[\\s\\S]*<li[\\s\\S]*<table']]],
+  [10, 'Ranger son projet', 'Explorateur : sous-dossiers, renommer avec F2', ['Crée les dossiers pages et images.', 'Crée pages/contact.html avec un formulaire.', 'Relie-le depuis index.html avec un lien.'], [['index.html', 'href=["\']pages/contact\\.html'], ['pages/contact.html', '<form']]],
+  [14, 'Deux fichiers côte à côte', 'Diviser l’éditeur : Ctrl+\\', ['Crée style.css et relie-le à index.html.', 'Affiche les deux fichiers côte à côte.', 'Mets une boîte en display: flex.'], [['index.html', 'style\\.css'], ['style.css', 'display\\s*:\\s*flex']]],
+  [17, 'La console intégrée', 'Terminal intégré : Ctrl+ù ou menu Terminal', ['Crée app.js avec une constante et une variable.', 'Installe Node.js, puis lance « node app.js » dans le terminal.'], [['app.js', '\\bconst\\b[\\s\\S]*\\blet\\b|\\blet\\b[\\s\\S]*\\bconst\\b']]],
+  [21, 'Chercher l’erreur', 'Panneau Problèmes : Ctrl+Maj+M', ['Dans app.js, écris une condition if / else.', 'Provoque une faute, lis-la dans le panneau Problèmes, corrige.'], [['app.js', '\\bif\\b[\\s\\S]*\\belse\\b']]],
+  [24, 'Modifier partout à la fois', 'Multi-curseur : Ctrl+D, Renommer : F2', ['Écris une fonction et une boucle dans app.js.', 'Renomme une variable partout avec F2.'], [['app.js', '\\bfunction\\b|=>'], ['app.js', '\\b(for|while)\\b']]],
+  [28, 'Déboguer', 'Points d’arrêt et F5', ['Relie app.js à index.html et modifie la page avec le DOM.', 'Pose un point d’arrêt et avance pas à pas.'], [['index.html', 'app\\.js'], ['app.js', 'document\\.']]],
+  [31, 'Installer une extension', 'Extensions : Ctrl+Maj+X', ['Installe l’extension Python de Microsoft.', 'Crée main.py qui affiche ton nom.'], [['main.py', 'print\\s*\\(']]],
+  [35, 'Exécuter Python', 'Bouton Exécuter et terminal', ['Demande deux nombres avec input et affiche leur somme.'], [['main.py', 'input\\s*\\('], ['main.py', '\\b(int|float)\\s*\\(']]],
+  [38, 'Découper en fichiers', 'Aller à la définition : F12', ['Crée outils.py avec une fonction.', 'Importe-la dans main.py et saute à sa définition avec F12.'], [['outils.py', '\\bdef\\s'], ['main.py', '\\b(from|import)\\s+outils']]],
+  [42, 'Fichiers et recherche', 'Rechercher dans le projet : Ctrl+Maj+F', ['Écris un texte dans un fichier depuis Python, puis relis-le.'], [['main.py', 'open\\s*\\(']]],
+  [45, 'Mini-projet contacts', 'Palette de commandes : Ctrl+Maj+P', ['Crée contacts.py : ajouter, afficher, chercher un contact.', 'Lance « Format Document » depuis la palette.'], [['contacts.py', '\\bdef\\s[\\s\\S]*\\bdef\\s']]],
+  [49, 'SQL dans VS Code', 'Extension SQLite', ['Installe une extension SQLite.', 'Crée base.sql : une table et deux insertions.'], [['base.sql', 'create\\s+table[\\s\\S]*insert\\s+into']]],
+  [52, 'Interroger', 'Sélectionner et exécuter une requête', ['Ajoute un SELECT avec WHERE et ORDER BY.'], [['base.sql', 'select[\\s\\S]*where[\\s\\S]*order\\s+by']]],
+  [56, 'Relier deux tables', 'Plier le code : Ctrl+Maj+[', ['Ajoute une clé étrangère et une jointure.'], [['base.sql', 'references'], ['base.sql', '\\bjoin\\b']]],
+  [59, 'Documenter', 'Aperçu Markdown : Ctrl+Maj+V', ['Crée README.md qui décrit ton application.'], [['README.md', '^#\\s']]],
+  [63, 'Les données en JSON', 'Formater : Maj+Alt+F', ['Crée data.json contenant une liste de 3 objets.'], [['data.json', '\\[\\s*\\{']]],
+  [66, 'Séparer les rôles', 'Renommer et déplacer des fichiers', ['Place l’affichage dans interface.js et les calculs dans logique.js.'], [['interface.js', 'document\\.'], ['logique.js', 'function|=>']]],
+  [70, 'Git dans VS Code', 'Contrôle de code source : Ctrl+Maj+G', ['Initialise Git, fais deux commits et une branche.', 'Copie la sortie de « git log --oneline » dans journal.txt.'], [['journal.txt', '[0-9a-f]{7}[^\\n]*\\n\\s*[0-9a-f]{7}']]],
+  [73, 'Application contacts web', 'Extension Live Server', ['Assemble index.html, style.css et app.js, puis ouvre avec Live Server.'], [page, ['style.css', '\\{'], ['app.js', 'addEventListener']]],
+  [77, 'Cadrer le projet final', 'Aperçu Markdown', ['Écris besoins.md : au moins trois besoins en liste.'], [['besoins.md', '(^|\\n)[-*] [\\s\\S]*\\n[-*] [\\s\\S]*\\n[-*] ']]],
+  [80, 'La structure du projet final', 'Extraits de code utilisateur', ['Crée la page et son design responsive.'], [page, ['style.css', '@media']]],
+  [84, 'Programmer et valider', 'Débogueur et surveillance de variables', ['Ajoute un formulaire qui refuse les champs vides et garde les données.'], [['app.js', 'addEventListener'], ['app.js', 'localStorage|fetch']]],
+  [87, 'Gérer les erreurs', 'Aperçu des modifications (diff)', ['Ajoute try / catch et une recherche avec filter.'], [['app.js', 'try\\s*\\{[\\s\\S]*catch'], ['app.js', '\\.filter\\(']]],
+  [90, 'Livraison', 'Git : publier le dépôt', ['Complète README.md avec Installation et Utilisation, puis rends tout le projet.'], [['README.md', 'Installation[\\s\\S]*Utilisation'], page]],
+];
+module.exports = liste.map(([jour, titre, geste, consignes, attendus]) => ({ jour, titre, geste, consignes, attendus }));

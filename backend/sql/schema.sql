@@ -180,3 +180,6 @@ CREATE TABLE IF NOT EXISTS revisions(user_id INT REFERENCES users(id) ON DELETE 
 
 -- Comptes GitHub liés
 CREATE TABLE IF NOT EXISTS github_comptes(user_id INT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, login TEXT NOT NULL, jeton TEXT NOT NULL);
+
+-- Missions VS Code
+CREATE TABLE IF NOT EXISTS missions(user_id INT REFERENCES users(id) ON DELETE CASCADE, jour INT NOT NULL, contenu TEXT NOT NULL, fait_le TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY(user_id,jour));
