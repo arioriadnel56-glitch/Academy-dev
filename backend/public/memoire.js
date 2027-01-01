@@ -168,19 +168,28 @@ const memoAlerte = () => S.aReviser ? `<section class="bloc me-alerte">
   <a class="btn" href="#memoire">Réviser</a></section>` : '';
 
 /* ---------- ce que les leçons et le menu utilisent ---------- */
+const offreAnatomie = niveau => {
+  const o = S.offres?.premium?.find(x => x.niveau === niveau);
+  return `<p class="doux">🔒 Les anatomies sont réservées aux membres premium.</p>${o?.lien ? `<p><button type="button" data-abonner="${niveau}">Prendre le premium du niveau ${niveau}</button></p>` : ''}`;
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-abonner]');
+  if (b) abonnement(S.offres.premium.find(x => x.niveau === Number(b.dataset.abonner)));
+});
 const Memoire = (() => {
   // Les planches d'une leçon, écrites « partie:clé » dans anatomies.js.
   const planches = jour => (JOURS_ANATOMIES[jour] || []).map(x => x.split(':'));
   // Les anatomies sont réservées aux membres premium.
-  const figures = liste => !liste.length ? ''
-    : S.user.premium || S.user.is_admin ? liste.map(([, cle], i) => Anatomie.figure(cle, i + 1)).join('')
-      : '<p class="doux">🔒 Les anatomies sont réservées aux membres premium.</p>';
+  const niveauDu = jour => [...new Set(S.days.map(d => d.phase))].indexOf(S.days.find(d => d.day === Number(jour))?.phase) + 1;
+  const figures = (liste, jour) => !liste.length ? ''
+    : S.user.premium || S.user.is_admin || (S.premium || []).includes(niveauDu(jour)) ? liste.map(([, cle], i) => Anatomie.figure(cle, i + 1)).join('')
+      : offreAnatomie(niveauDu(jour));
   return {
     page: () => pageMemoire(renderId),
-    planchesPartie: (jour, partie, total) => figures(planches(jour).filter(([p]) => Math.min(Number(p), total - 1) === partie)),
+    planchesPartie: (jour, partie, total) => figures(planches(jour).filter(([p]) => Math.min(Number(p), total - 1) === partie), jour),
     fenetrePlanches(jour) {
       const d = document.createElement('dialog');
-      d.innerHTML = `${figures(planches(jour)) || '<p>Pas encore de planche pour ce jour.</p>'}<p><button type="button">Fermer</button></p>`;
+      d.innerHTML = `${figures(planches(jour), jour) || '<p>Pas encore de planche pour ce jour.</p>'}<p><button type="button">Fermer</button></p>`;
       d.querySelector('button').onclick = () => d.close();
       d.addEventListener('close', () => d.remove());
       addEventListener('hashchange', () => d.close(), { once: true });

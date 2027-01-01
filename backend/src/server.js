@@ -107,6 +107,10 @@ const auth = f => h(async (req, res) => {
   if (v && v !== marque(u.password_hash)) return bad(res, 'Le mot de passe a changé. Connecte-toi à nouveau.', 401);
   delete u.password_hash;
   req.user = u;
+  // Frais d'inscription non réglés : seules les routes du compte et du paiement restent ouvertes.
+  if (!/^\/api\/(me|pay-check|github\/(lier|connexion))(\/|\?|$)/i.test(req.originalUrl || '') && await paiements.bloque(u)) {
+    return bad(res, 'Règle les frais d’inscription pour continuer.', 402);
+  }
   await f(req, res);
 });
 const admin = f => auth(async (req, res) => req.user.is_admin ? f(req, res) : bad(res, 'Accès réservé à l’équipe.', 403));
@@ -183,6 +187,10 @@ app.post('/api/webhooks/saspay', express.raw({ type: '*/*', limit: '100kb' }), h
   res.json({ ok: true });
 }));
 
+// Paiements Systeme.io : le webhook lit lui aussi le corps brut.
+const paiements = require('./systemeio')({ q, secretSession: JWT_SECRET, appUrl: APP_URL, niveaux: phases });
+paiements.webhook(app, { h, bad });
+
 app.use(express.json({ limit: '250kb' }), express.static(path.join(__dirname, '../public')));
 
 // La base reçoit les colonnes du premium et des codes avant le premier appel.
@@ -240,6 +248,7 @@ app.get('/api/me', auth(async (req, res) => {
   const reglages = await acces.lire();
   const acquis = droits(reglages, req.user);
   res.json({
+    bloque: await paiements.bloque(req.user), premium: await paiements.premium(req.user), offres: await paiements.offres(), offre: (await paiements.offres()).inscription,
     user: {
       id, name, email, is_admin, photo, numero: memberNumber(req.user),
       premium: premiumActif(req.user), premium_fin: req.user.premium_fin, premium_demande: !!req.user.premium_demande, secours: req.user.secours,
@@ -505,6 +514,7 @@ app.get('/api/verify/:id', h(async (req, res) => {
 }));
 
 compte.routes(app, { q, h, bad, bcrypt, auth, essais, noterEssai, visiteur, lire: acces.lire });
+paiements.routes(app, { h, bad, admin });
 acces.routes(app, { h, bad, auth, admin, bcrypt, numero: memberNumber, paiementPossible: paiementPossible() });
 vocabulaire.routes(app, { q, h, bad, auth, admin });
 memoire.routes(app, { h, bad, auth, jourOuvert });

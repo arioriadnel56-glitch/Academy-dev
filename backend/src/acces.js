@@ -25,6 +25,9 @@ const MIGRATION = [
   'CREATE TABLE IF NOT EXISTS github_comptes(user_id INT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, login TEXT NOT NULL, jeton TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS missions(user_id INT REFERENCES users(id) ON DELETE CASCADE, jour INT NOT NULL, contenu TEXT NOT NULL, fait_le TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY(user_id,jour))',
   'ALTER TABLE github_comptes ADD COLUMN IF NOT EXISTS github_id BIGINT',
+  "CREATE TABLE IF NOT EXISTS offres(code TEXT PRIMARY KEY, lien TEXT NOT NULL DEFAULT '', prix TEXT NOT NULL DEFAULT '', plan TEXT NOT NULL DEFAULT '', jours INT NOT NULL DEFAULT 0)",
+  "CREATE TABLE IF NOT EXISTS ventes(ref TEXT PRIMARY KEY, email TEXT NOT NULL, email_achat TEXT NOT NULL, offre TEXT, plan_id TEXT, plan_nom TEXT, etape_id TEXT, message_id TEXT, statut TEXT NOT NULL DEFAULT 'active', source TEXT NOT NULL DEFAULT 'systemeio', cree TIMESTAMPTZ NOT NULL DEFAULT now(), expire TIMESTAMPTZ)",
+  "CREATE TABLE IF NOT EXISTS webhook_messages(id TEXT PRIMARY KEY, cree TIMESTAMPTZ NOT NULL DEFAULT now())",
 ];
 
 const premiumActif = u => !!u?.premium && (!u.premium_fin || new Date(u.premium_fin) > new Date());
@@ -46,6 +49,9 @@ const COLONNES = {
   revisions: ['user_id', 'cle', 'palier', 'revoir', 'note'],
   github_comptes: ['user_id', 'login', 'jeton', 'github_id'],
   missions: ['user_id', 'jour', 'contenu', 'fait_le'],
+  offres: ['code', 'lien', 'prix', 'plan', 'jours'],
+  ventes: ['ref', 'email', 'email_achat', 'offre', 'plan_id', 'plan_nom', 'etape_id', 'message_id', 'statut', 'source', 'cree', 'expire'],
+  webhook_messages: ['id', 'cree'],
 };
 
 function creerAcces({ db }) {
@@ -58,7 +64,7 @@ function creerAcces({ db }) {
     const absentes = table => COLONNES[table].some(c => !de(table).includes(c));
     if (!Object.keys(COLONNES).some(absentes)) return;
     // Une ancienne table d'une autre forme bloquerait la Mémoire : on la met de côté sans rien effacer.
-    const anciennes = ['erreurs', 'essais', 'revisions', 'missions', 'github_comptes']
+    const anciennes = ['erreurs', 'essais', 'revisions', 'missions', 'github_comptes', 'offres', 'ventes', 'webhook_messages']
       .filter(t => de(t).length && COLONNES[t].some(c => c !== 'github_id' && !de(t).includes(c)));
     const client = await db.connect();
     try {

@@ -586,8 +586,8 @@ async function verification(id) {
 }
 
 /* ---------- navigation ---------- */
-const TABS = { tableau: 'Vue d’ensemble', cours: 'Leçon', atelier: 'Atelier carte', projets: 'Projets', missions: 'Missions VS Code', erreurs: 'Erreurs', memoire: 'Mémoire', certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', dictionnaire: 'Dictionnaire', frameworks: 'Frameworks', communication: 'Communication', reglages: 'Réglages', relecture: 'Relecture', 'admin-dico': 'Gestion Dico' };
-const ADMIN_TABS = ['reglages', 'relecture', 'admin-dico'];
+const TABS = { tableau: 'Vue d’ensemble', cours: 'Leçon', atelier: 'Atelier carte', projets: 'Projets', missions: 'Missions VS Code', erreurs: 'Erreurs', memoire: 'Mémoire', certificats: 'Certificats', github: 'Atelier GitHub', meilleurs: 'Meilleurs', dictionnaire: 'Dictionnaire', frameworks: 'Frameworks', communication: 'Communication', reglages: 'Réglages', 'admin-paiements': 'Paiements', relecture: 'Relecture', 'admin-dico': 'Gestion Dico' };
+const ADMIN_TABS = ['reglages', 'admin-paiements', 'relecture', 'admin-dico'];
 // Pages rangées à l'intérieur d'une section : pas d'entrée propre dans le menu.
 const SOUS_PAGES = { frameworks: 'dictionnaire', communication: 'dictionnaire' };
 const ICONES = {
@@ -605,6 +605,7 @@ const ICONES = {
   github: '<path d="M6 4v12M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8c0 5-6 5-12 8"/>',
   meilleurs: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 20h8"/>',
   relecture: '<path d="M4 12l5 5L20 6"/>',
+  'admin-paiements': '<path d="M3 6h18v12H3zM3 10h18M7 15h4"/>',
   reglages: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/>',
   secours: '<path d="M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 12l8-8M16 7l3 3"/>',
   'admin-dico': '<path d="M12 3l8 4v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4zM9 12l2 2 4-4"/>',
@@ -704,10 +705,11 @@ async function render() {
   if (id !== renderId) return;
   const [view = 'tableau', arg] = location.hash.slice(1).split('/');
   const vue = TABS[view] && (S.user.is_admin || !ADMIN_TABS.includes(view)) ? view : 'tableau';
+  if (S.bloque) return ecranPaiement();
   coque(vue);
   scrollTo(0, 0);
   if (!ADMIN_TABS.includes(vue) && droit(vue) !== 'ok') return ecranAcces(vue);
-  const views = { reglages, tableau, atelier, projets: () => projets(), erreurs: () => erreurs(), memoire: () => Memoire.page(), certificats, meilleurs, missions: () => missionsPage(app), github: atelierGitHub, cours: () => cours(Number(arg) || S.suite?.day || 1, id), dictionnaire: () => Dico.viewDictionnaire(arg), frameworks: () => coursFrameworks(), communication: () => Dico.viewCommunication(), 'admin-dico': () => Dico.viewAdminDico(), relecture };
+  const views = { 'admin-paiements': () => (S.user.is_admin ? adminPaiements(id, []) : tableau()), reglages, tableau, atelier, projets: () => projets(), erreurs: () => erreurs(), memoire: () => Memoire.page(), certificats, meilleurs, missions: () => missionsPage(app), github: atelierGitHub, cours: () => cours(Number(arg) || S.suite?.day || 1, id), dictionnaire: () => Dico.viewDictionnaire(arg), frameworks: () => coursFrameworks(), communication: () => Dico.viewCommunication(), 'admin-dico': () => Dico.viewAdminDico(), relecture };
   try { await views[vue](); } catch (e) { fail(e); }
 }
 // Met à jour le tableau de bord déjà affiché, sans recharger la page.
