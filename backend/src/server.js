@@ -53,7 +53,8 @@ const days = rawDays.map(d => {
   const lesson = lessons[d.day];
   if (lesson) return { ...d, ...lesson, lang: 'html', detailed: true };
   const [lang, exercise, code, checks, options = {}] = exercices[d.day];
-  return { ...d, lang, exercise, code, checks, ...options, questions: d.quiz ? [[d.quiz, d.answers, d.correct]] : [] };
+  const cours = lessons.cours[d.day];
+  return { ...d, lang, exercise, code, checks, ...options, ...(cours && { goal: cours.goal, sections: cours.sections, errors: cours.errors, detailed: true }), questions: d.quiz ? [[d.quiz, d.answers, d.correct]] : [] };
 });
 // Parties du cours à lire dans l'ordre avant le quiz.
 const nbParties = d => d.detailed ? d.sections.length + (d.errors?.length ? 1 : 0) : 1;
