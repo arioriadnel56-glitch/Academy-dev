@@ -45,11 +45,6 @@ function md(text = '') {
     if (i % 2) return `<pre class="ex"><code>${esc(part.replace(/^[a-z]*\n/, '').replace(/\n$/, ''))}</code></pre>`;
     return part.split(/\n\s*\n/).filter(b => b.trim()).map(block => {
       const lines = block.trim().split('\n');
-      // Tableau : chaque ligne commence et finit par « | », la première donne les titres.
-      if (lines.length > 1 && lines.every(l => /^\|.*\|$/.test(l))) {
-        const rang = (l, t) => `<tr>${l.slice(1, -1).split(' | ').map(c => `<${t}>${inline(c.trim())}</${t}>`).join('')}</tr>`;
-        return `<div style="overflow-x:auto"><table class="tc">${rang(lines[0], 'th')}${lines.slice(1).map(l => rang(l, 'td')).join('')}</table></div>`;
-      }
       if (lines.every(l => /^- /.test(l))) return `<ul>${lines.map(l => `<li>${inline(l.slice(2))}</li>`).join('')}</ul>`;
       if (lines.every(l => /^\d+\. /.test(l))) return `<ol>${lines.map(l => `<li>${inline(l.replace(/^\d+\. /, ''))}</li>`).join('')}</ol>`;
       return `<p>${lines.map(inline).join('<br>')}</p>`;
