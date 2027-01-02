@@ -1,10 +1,26 @@
 import crypto from 'crypto';
 import { Pool } from 'pg';
 
+// 1. OBLIGATOIRE sur Vercel pour lire le flux brut (rawBody) sans que Vercel ne le parse avant
+export const config = {
+  api: {
+    bodyParser: false,
+  },
+};
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },
 });
+
+// Fonction utilitaire pour lire le flux brut de manière fiable en Buffer
+async function getRawBody(req) {
+  const chunks = [];
+  for await (const chunk of req) {
+    chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+  }
+  return Buffer.concat(chunks);
+}
 
 export default async function handler(req, res) {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
@@ -16,28 +32,41 @@ export default async function handler(req, res) {
   }
 
   try {
-    const secret = process.env.SASPAY_WEBHOOK_SECRET;
-    const signature = req.headers['x-webhook-signature'];
-    const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+    // 2. Capture du rawBody exact envoyé par SasPay (sous forme de Buffer)
+    const rawBodyBuffer = await getRawBody(req);
+    const rawBodyString = rawBodyBuffer.toString('utf8');
 
-    // Exige la signature si le secret est défini
+    const secret = process.env.SASPAY_WEBHOOK_SECRET?.trim();
+    const signatureHeader = req.headers['x-webhook-signature'];
+
+    // 3. Vérification de la signature HMAC-SHA256
     if (secret) {
-      if (!signature) {
+      if (!signatureHeader || typeof signatureHeader !== 'string') {
         return res.status(401).json({ error: 'Signature manquante' });
       }
+
+      // Retire un éventuel préfixe "sha256=" si présent
+      const signature = signatureHeader.replace(/^sha256=/i, '').trim();
+
       const expected = crypto
         .createHmac('sha256', secret)
-        .update(rawBody)
+        .update(rawBodyBuffer) // Hachage directement sur les octets bruts
         .digest('hex');
 
       const sigBuf = Buffer.from(signature, 'utf8');
       const expBuf = Buffer.from(expected, 'utf8');
+
       if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+        console.error('Échec signature webhook :', {
+          receivedLength: sigBuf.length,
+          expectedLength: expBuf.length,
+        });
         return res.status(401).json({ error: 'Signature invalide' });
       }
     }
 
-    const event = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    // 4. Parsing JSON sécurisé après validation de la signature
+    const event = rawBodyString.trim() ? JSON.parse(rawBodyString) : {};
 
     if (event?.event === 'transaction.success' || event?.type === 'transaction.success') {
       const data = event.data || event;
