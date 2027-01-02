@@ -163,12 +163,13 @@ const paiementPossible = () => saspay.configured() && !!APP_URL;
 // Frais d'inscription : dès qu'un lien et son prix sont réglés, les nouveaux inscrits paient avant d'entrer.
 async function fraisParLien() {
   const r = await acces.lire();
-  return r.lienInscription && r.prixInscription && SASPAY_WEBHOOK_SECRET ? r : null;
+  return r.lienInscription && r.prixInscription ? r : null;
 }
 async function doitPayer(u) {
   const r = await fraisParLien();
   if (!r) return paiements.bloque(u);
-  if (u.is_admin || new Date(u.created_at) < new Date(r.fraisDepuis)) return false;
+  // Aucune dispense d'ancienneté : seuls l'équipe, un paiement reconnu ou une validation manuelle ouvrent l'accès.
+  if (u.is_admin) return false;
   return !(await q("SELECT 1 FROM ventes WHERE email=$1 AND offre='inscription' AND statut='active'", [u.email])).length;
 }
 
@@ -182,22 +183,54 @@ app.use((req, res, next) => {
   next();
 });
 
+// Noms des champs d'un message (jamais leurs valeurs), pour adapter la lecture si besoin.
+const champs = (o, chemin = '') => o && typeof o === 'object'
+  ? Object.entries(o).flatMap(([k, v]) => champs(v, chemin ? chemin + '.' + k : k)) : [chemin];
+
+// Les dix derniers messages reçus de SasPay, pour comprendre un blocage depuis la page Paiements.
+const JOURNAL = 'journal_saspay';
+const lireJournal = async () => {
+  try { return JSON.parse((await q('SELECT valeur FROM reglages WHERE cle=$1', [JOURNAL]))[0].valeur); } catch { return []; }
+};
+async function noterSasPay(resultat) {
+  console.log('Webhook SasPay :', resultat);
+  const liste = [{ quand: new Date().toISOString(), resultat }, ...await lireJournal()].slice(0, 10);
+  await q('INSERT INTO reglages(cle,valeur) VALUES($1,$2) ON CONFLICT(cle) DO UPDATE SET valeur=$2', [JOURNAL, JSON.stringify(liste)]);
+}
+const secretSasPay = (SASPAY_WEBHOOK_SECRET || '').trim();
+
+// Ouvrir cette adresse dans un navigateur prouve qu'elle existe et que le secret est lu.
+app.get('/api/webhooks/saspay', (req, res) => res.json({ webhook: 'en place', secret: secretSasPay ? 'configuré' : 'ABSENT' }));
+
 // Le webhook doit lire le corps brut : il est déclaré avant express.json().
 app.post('/api/webhooks/saspay', express.raw({ type: '*/*', limit: '100kb' }), h(async (req, res) => {
   await acces.migrer();
-  const ok = Buffer.isBuffer(req.body) && saspay.validSignature(req.body,
-    req.get('x-webhook-timestamp'), req.get('x-webhook-signature'), SASPAY_WEBHOOK_SECRET);
-  if (!ok) return bad(res, 'Signature invalide.', 401);
-  if (req.get('x-webhook-event') === 'transaction.success') {
+  const horodatage = req.get('x-webhook-timestamp'), signature = req.get('x-webhook-signature');
+  const refus = !secretSasPay ? 'Refusé : SASPAY_WEBHOOK_SECRET est absent dans Vercel (ou pas de redéploiement depuis son ajout).'
+    : !Buffer.isBuffer(req.body) || !req.body.length ? 'Refusé : le message est arrivé vide ou déjà transformé par l’hébergeur.'
+    : !signature || !horodatage ? 'Refusé : SasPay n’a pas envoyé les en-têtes de signature.'
+    : Math.abs(Date.now() / 1000 - Number(horodatage)) > 300 ? `Refusé : horodatage inattendu (${String(horodatage).slice(0, 20)}).`
+    : !saspay.validSignature(req.body, horodatage, signature, secretSasPay) ? 'Refusé : la signature ne correspond pas. Le secret dans Vercel n’est pas celui de ce webhook.' : '';
+  if (refus) {
+    await noterSasPay(refus);
+    return bad(res, 'Signature invalide.', 401);
+  }
+  let evenement = req.get('x-webhook-event');
+  try { evenement ||= JSON.parse(req.body.toString('utf8')).event; } catch { /* corps non JSON */ }
+  if (evenement !== 'transaction.success') await noterSasPay(`Reçu et ignoré : événement « ${String(evenement).slice(0, 40)} ».`);
+  if (evenement === 'transaction.success') {
     let corps = null;
     try { corps = JSON.parse(req.body.toString('utf8')); } catch { /* corps illisible : rien à enregistrer */ }
     // Les sessions créées par le site (déblocage d'un niveau) sont traitées plus bas, pas comme un lien.
     const id = corps?.data?.id || '';
     if (corps && !(await q('SELECT 1 FROM payments WHERE tx_id=$1', [String(id)])).length) {
       const r = await liens.recevoir({ q, reglages: await acces.lire() }, corps);
-      console.log('Paiement SasPay par lien :', r.offre || 'montant inconnu', r.reconnu ? 'attribué' : 'à vérifier');
+      const p = liens.lirePaiement(corps);
+      await noterSasPay(r.reconnu ? `Paiement attribué (${r.offre}, ${p.montant} FCFA).`
+        : `Paiement reçu mais non attribué : montant ${p.montant}, ${p.emails.length ? (r.offre ? 'aucun compte avec cet e-mail' : 'le montant ne correspond à aucun prix réglé') : 'aucun e-mail dans le message'}. Champs reçus : ${champs(corps).join(', ').slice(0, 400)}.`);
     }
-    await settle(await q(`SELECT tx_id FROM payments WHERE ${PENDING} ORDER BY created_at DESC LIMIT 20`));
+    // Une panne de cette relecture ne doit pas faire échouer un paiement déjà enregistré.
+    await settle(await q(`SELECT tx_id FROM payments WHERE ${PENDING} ORDER BY created_at DESC LIMIT 20`)).catch(e => console.error(e.message));
   }
   res.json({ ok: true });
 }));
@@ -518,6 +551,7 @@ app.get('/api/verify/:id', h(async (req, res) => {
 
 compte.routes(app, { q, h, bad, bcrypt, auth, essais, noterEssai, visiteur, lire: acces.lire });
 paiements.routes(app, { h, bad, admin });
+app.get('/api/admin/saspay-journal', admin(async (req, res) => res.json(await lireJournal())));
 acces.routes(app, { h, bad, auth, admin, bcrypt, numero: memberNumber, paiementPossible: paiementPossible() });
 vocabulaire.routes(app, { q, h, bad, auth, admin });
 memoire.routes(app, { h, bad, auth, jourOuvert });
