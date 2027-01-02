@@ -78,8 +78,22 @@ for (const file of fs.readdirSync(plus).filter(f => f.endsWith('.md')).sort()) {
   const text = fs.readFileSync(path.join(plus, file), 'utf8').replace(/\r/g, '');
   for (const { head, body } of split(text, '# Jour ').slice(1)) {
     const ajout = parseLesson(body);
-    if (lessons[Number(head)]) lessons[Number(head)].sections.push(...ajout.sections);
-    else cours[Number(head)] = ajout;
+    const jour = Number(head);
+    // Le jour 17 reprend intégralement le modèle pédagogique fourni : on remplace
+    // ses anciennes explications au lieu de les empiler et de créer des doublons.
+    if (file === '07-renforcement-pedagogique.md' && jour === 17 && lessons[jour]) {
+      lessons[jour].sections = ajout.sections;
+      lessons[jour].errors = ajout.errors;
+    } else if (lessons[jour]) {
+      lessons[jour].sections.push(...ajout.sections);
+      lessons[jour].errors.push(...ajout.errors);
+    } else if (cours[jour]) {
+      // Plusieurs fichiers d'approfondissement peuvent compléter le même jour.
+      cours[jour].sections.push(...ajout.sections);
+      cours[jour].errors.push(...ajout.errors);
+    } else {
+      cours[jour] = ajout;
+    }
   }
 }
 Object.defineProperty(module.exports, 'cours', { value: cours });

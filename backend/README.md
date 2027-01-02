@@ -64,7 +64,7 @@ Dans `backend/` : copier `.env.example` en `.env`, `npm install`, `npm start`, p
 - Le décompte de 2 h démarre au premier clic dans l'éditeur. « Annuler » le remet à zéro (le code est conservé). À la fin des 2 h, l'éditeur est verrouillé. Le collage est bloqué dans le navigateur.
 - L'atelier carte et le portfolio s'ouvrent après 15 jours validés, le projet application après 30 (`PREREQUIS` dans `backend/src/server.js`).
 - Chaque leçon et chaque projet validés donnent un badge. Un niveau s'ouvre à 80 % des badges des leçons précédentes, ou par paiement.
-- Les cours détaillés couvrent les jours 1 à 30 (`backend/data/lecons/`, format dans `FORMAT.md`). Les jours 31 à 90 ont encore la version courte ; leurs exercices et critères sont dans `backend/data/exercices.js` (à relire).
+- Les 90 jours disposent de sections de cours détaillées. Les leçons structurées et leurs exercices sont dans `backend/data/lecons/` ; les compléments pédagogiques sont dans `backend/data/approfondi/` et sont assemblés par `backend/data/lecons/index.js`. Les exercices et critères restent dans `backend/data/exercices.js`.
 - Les jours 1 à 30 et les projets sont vérifiés par `backend/src/verifier.js`. Le code Python et SQL est exécuté dans le navigateur de l'élève ; le serveur contrôle sa structure.
 - `npm test` vérifie les cours, la mémoire des erreurs, les anatomies et les paiements après chaque modification. Lance-le aussi avec la clé (`CORRECTIONS_KEY=… npm test`) pour tester les corrigés secrets.
 - L'atelier carte est décrit dans `backend/data/atelier.js`. La solution de référence est dans `backend/test/` : elle n'est jamais envoyée aux élèves.
