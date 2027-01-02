@@ -30,7 +30,7 @@ const s = spawnSync('python3', ['-c', sql, path.join(__dirname, '../data/approfo
 process.stdout.write(s.stdout); process.stderr.write(s.stderr);
 
 // JavaScript (node) et commandes Git (bash), chacun dans un dossier neuf.
-const web = ['02-javascript', '05-web-applicatif', '06-projet-final'].map(f => fs.readFileSync(path.join(__dirname, '../data/approfondi', f + '.md'), 'utf8')).join('\n');
+const web = ['00-cours-unifies', '02-javascript', '05-web-applicatif', '06-projet-final'].map(f => fs.readFileSync(path.join(__dirname, '../data/approfondi', f + '.md'), 'utf8')).join('\n');
 let faux = 0, n = 0;
 const essayer = (langue, commande, args) => {
   for (const [, code] of web.matchAll(new RegExp('```' + langue + '\\n([\\s\\S]*?)```', 'g'))) {

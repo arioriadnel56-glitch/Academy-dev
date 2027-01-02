@@ -74,26 +74,19 @@ module.exports = lessons;
 // Un jour sans cours rédigé (Python, par exemple) garde son exercice : il reçoit seulement le cours.
 const plus = path.join(__dirname, '..', 'approfondi');
 const cours = {};
-for (const file of fs.readdirSync(plus).filter(f => f.endsWith('.md')).sort()) {
-  const text = fs.readFileSync(path.join(plus, file), 'utf8').replace(/\r/g, '');
-  for (const { head, body } of split(text, '# Jour ').slice(1)) {
-    const ajout = parseLesson(body);
-    const jour = Number(head);
-    // Le jour 17 reprend intégralement le modèle pédagogique fourni : on remplace
-    // ses anciennes explications au lieu de les empiler et de créer des doublons.
-    if (file === '07-renforcement-pedagogique.md' && jour === 17 && lessons[jour]) {
-      lessons[jour].sections = ajout.sections;
-      lessons[jour].errors = ajout.errors;
-    } else if (lessons[jour]) {
-      lessons[jour].sections.push(...ajout.sections);
-      lessons[jour].errors.push(...ajout.errors);
-    } else if (cours[jour]) {
-      // Plusieurs fichiers d'approfondissement peuvent compléter le même jour.
-      cours[jour].sections.push(...ajout.sections);
-      cours[jour].errors.push(...ajout.errors);
-    } else {
-      cours[jour] = ajout;
-    }
+// Un seul cours par jour. Les compléments s'ajoutent au cours d'origine ; les cours unifiés le remplacent.
+const lire = file => split(fs.readFileSync(path.join(plus, file), 'utf8').replace(/\r/g, ''), '# Jour ').slice(1)
+  .map(({ head, body }) => [Number(head), parseLesson(body)]);
+for (const file of ['01-html-bases.md', '01b-html-css.md', '02-javascript.md', '03-python.md', '04-sql-projet.md', '05-web-applicatif.md', '06-projet-final.md', '09-methode.md']) {
+  for (const [jour, ajout] of lire(file)) {
+    const cible = lessons[jour] || (cours[jour] ||= { goal: ajout.goal, sections: [], errors: [] });
+    cible.sections.push(...ajout.sections);
+    cible.errors.push(...ajout.errors);
   }
+}
+for (const [jour, neuf] of [...lire('00-cours-unifies.md'), ...lire('07-renforcement-pedagogique.md').filter(([j]) => j === 17)]) {
+  if (!lessons[jour]) continue;
+  lessons[jour].sections = neuf.sections;
+  if (neuf.errors.length) lessons[jour].errors = neuf.errors;
 }
 Object.defineProperty(module.exports, 'cours', { value: cours });
