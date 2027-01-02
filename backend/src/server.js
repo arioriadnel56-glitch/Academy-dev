@@ -31,6 +31,7 @@ const lessons = require('../data/lecons/index.js');
 const atelier = require('../data/atelier');
 const { jours: exercices, projets: criteresProjets } = require('../data/exercices');
 const { verifierProjet } = require('./projets');
+const { construireNiveaux, peutOuvrirJour } = require('./progression');
 const creerMemoire = require('./memoire');
 const { creerAcces, premiumActif, droits } = require('./acces');
 
@@ -120,24 +121,15 @@ const admin = f => auth(async (req, res) => req.user.is_admin ? f(req, res) : ba
 async function state(uid) {
   const done = (await q('SELECT day FROM progress WHERE user_id=$1', [uid])).map(r => r.day);
   const [{ n }] = await q("SELECT count(*)::int n FROM projects WHERE user_id=$1 AND status='valide' AND slug NOT LIKE 'jour-%'", [uid]);
-  const paid = (await q('SELECT level FROM payments WHERE user_id=$1 AND paid', [uid])).map(r => r.level);
+  // Les badges de projets restent visibles sur le profil, mais seuls les jours
+  // de cours validés comptent pour ouvrir le niveau suivant.
   const badges = done.length + n;
-  const [moi] = await q('SELECT premium,premium_fin FROM users WHERE id=$1', [uid]);
-  const premium = premiumActif(moi);
-  // Un niveau s'ouvre avec 80 % des badges des leçons précédentes, par le premium, ou par paiement.
-  const levels = phases.map((name, i) => {
-    const need = Math.ceil(days.filter(d => phases.indexOf(d.phase) < i).length * 0.8);
-    return { name, need, open: premium || badges >= need || paid.includes(i) };
-  });
+  const levels = construireNiveaux(days, phases, new Set(done));
   return { done, badges, levels };
 }
 
 function canOpen(d, st) {
-  if (st.done.includes(d.day)) return true;
-  const phaseIdx = phases.indexOf(d.phase);
-  if (phaseIdx >= 0 && st.levels[phaseIdx] && !st.levels[phaseIdx].open) return false;
-  const prev = days.find(x => x.day === d.day - 1);
-  return !prev || prev.phase !== d.phase || st.done.includes(prev.day);
+  return peutOuvrirJour(d, days, new Set(st.done));
 }
 
 async function certify(uid) {
@@ -464,21 +456,8 @@ app.post('/api/projects/:slug', auth(async (req, res) => {
 /* ---------- paiement ---------- */
 app.post('/api/pay/:level', auth(async (req, res) => {
   const i = Number(req.params.level);
-  const st = await state(req.user.id);
-  if (!st.levels[i] || st.levels[i].open) return bad(res, 'Ce niveau est déjà ouvert ou n’existe pas.');
-  if (!(await acces.lire()).paiement) return bad(res, 'Le paiement en ligne est désactivé. Demande le premium à l’équipe.', 403);
-  if (!paiementPossible()) return bad(res, 'Le paiement n’est pas encore activé.', 503);
-  const c = await saspay.createCheckout({
-    amount: PRICE,
-    description: 'Code Master Academy, niveau ' + (i + 1),
-    email: req.user.email,
-    name: req.user.name,
-    returnUrl: APP_URL.replace(/\/$/, '') + '/?paiement=retour',
-  });
-  const url = new URL(c.checkout_url);
-  if (url.protocol !== 'https:' || !url.hostname.endsWith('.saspay.me')) throw new Error('Adresse de paiement inattendue : ' + url);
-  await q('INSERT INTO payments(tx_id,user_id,level,amount) VALUES($1,$2,$3,$4)', [c.id, req.user.id, i, PRICE]);
-  res.json({ url: url.href });
+  if (!Number.isInteger(i) || i < 0 || i >= phases.length) return bad(res, 'Ce niveau n’existe pas.', 404);
+  return bad(res, 'Un niveau se débloque uniquement lorsque toutes les leçons des niveaux précédents sont validées. Le paiement et le premium ne permettent pas de sauter une leçon.', 403);
 }));
 
 app.post('/api/pay-check', auth(async (req, res) => {

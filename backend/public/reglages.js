@@ -32,10 +32,8 @@ async function reglages() {
     <section class="bloc"><h2>Demandes en attente</h2><div id="demandes"></div></section>
     <section class="bloc"><h2>Accès</h2>
       ${interrupteur('inscriptions', 'Inscriptions ouvertes', 'Éteint : personne ne peut créer de compte.', d.reglages.inscriptions)}
-      ${interrupteur('paiement', 'Paiement en ligne (SasPay)', d.paiementPossible ? 'Allumé : un élève peut payer pour ouvrir un niveau, sans passer par toi.' : 'Les clés SasPay ne sont pas configurées : le bouton de paiement reste caché.', d.reglages.paiement)}
       <form id="contact" style="margin-top:16px"><label>Comment te contacter (affiché aux élèves)<input name="contact" maxlength="200" placeholder="Exemple : WhatsApp +229 …"></label>
         <button class="sec">Enregistrer le contact</button></form>
-      <p style="margin-top:16px"><a class="btn" href="#admin-paiements">Liens de paiement SasPay</a></p>
       <form id="groupe" style="margin-top:16px"><label>Lien du groupe WhatsApp de la communauté<input name="groupe" type="url" maxlength="200" placeholder="https://chat.whatsapp.com/…"></label>
         <button class="sec">Enregistrer le groupe</button></form>
     </section>
@@ -43,7 +41,7 @@ async function reglages() {
       <p class="doux petit">Pour chacune : ouverte à tous, réservée au premium, ou désactivée. Toi, tu gardes toujours l’accès. Les leçons et le tableau de bord restent ouverts.</p>
       <div class="reglage-fonctions">${Object.entries(d.fonctions).map(([k, nom]) => `<label>${esc(nom)}<select data-fonction="${k}">
         ${Object.entries(ETATS_FONCTION).map(([v, t]) => `<option value="${v}" ${(d.reglages.fonctions[k] || 'tous') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}</div>
-      <p class="doux petit">« Premium » ouvre aussi tous les niveaux au membre, sans attendre les badges.</p>
+      <p class="doux petit">Le premium donne accès à des ressources complémentaires, mais ne débloque jamais un niveau et ne permet pas de sauter une leçon.</p>
     </section>
     <section class="bloc"><h2>Membres</h2>
       <form id="chercher" role="search"><label>Nom ou adresse<input name="q" type="search" autocomplete="off"></label></form>

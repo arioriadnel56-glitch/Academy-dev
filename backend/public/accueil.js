@@ -25,14 +25,14 @@ function sectionsVitrine() {
     <div class="v-regles">
       <p><b>2 h chrono</b>Le temps démarre au premier clic dans l’éditeur. À la fin, il se verrouille.</p>
       <p><b>Pas de copier-coller</b>Le collage est bloqué : le code que vous validez, c’est vous qui l’écrivez.</p>
-      <p><b>80 % des badges</b>Ils ouvrent le niveau suivant, gratuitement. Pour ne pas attendre, demandez le premium à l’équipe.</p>
+      <p><b>100 % des leçons précédentes</b>Un niveau s’ouvre uniquement lorsque toutes les leçons précédentes sont validées. Le paiement et le premium ne permettent pas de sauter une étape.</p>
     </div>
   </section>
 
   <section class="v-section" id="parcours">
     <p class="v-invite">$ cma parcours --jours 90</p>
     <h2>Six niveaux, des bases au projet final</h2>
-    <p class="v-chapeau">Tout le parcours est gratuit. Le premium sert seulement à avancer sans attendre.</p>
+    <p class="v-chapeau">Chaque niveau se débloque après la validation complète de toutes les leçons précédentes. Aucun niveau ne peut être sauté.</p>
     <ol class="v-niveaux">
       ${NIVEAUX_VITRINE.map(([jours, nom, contenu]) => `<li><span>Jours ${jours}<em>Gratuit</em></span><h3>${nom}</h3><p>${contenu}</p></li>`).join('')}
     </ol>

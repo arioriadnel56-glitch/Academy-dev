@@ -192,16 +192,16 @@ function tableau() {
     <div>${niveaux.map(level => `
         <details class="bloc parcours-niveau" ${level.i === courant.i ? 'open' : ''}>
           <summary><h2>Niveau ${level.i + 1} : ${esc(level.name)}</h2><span class="etat ${level.open ? 'ok' : ''}">${level.open ? `${level.faits} sur ${level.jours.length}` : 'Verrouillé'}</span></summary>
-          ${level.open ? '' : `<p class="doux petit">Il faut ${level.need} badges pour l’ouvrir. Tu en as ${S.badges}.</p>
-            <progress max="${level.need}" value="${S.badges}" aria-label="Badges vers ce niveau"></progress>
-            <p class="rangee" style="margin-top:10px">${boutonPremium()}${S.paiement ? `<button class="sec" data-pay="${level.i}">Débloquer pour ${S.price.toLocaleString('fr')} FCFA</button>` : ''}</p>`}
+          ${level.open ? '' : `<p class="doux petit">Pour ouvrir ce niveau, valide d’abord toutes les ${level.need} leçons précédentes. Tu en as validé ${level.earned} sur ${level.need}.</p>
+            <progress max="${Math.max(1, level.need)}" value="${level.earned}" aria-label="Leçons précédentes validées"></progress>
+            <p class="doux petit">Aucun niveau ne peut être sauté : chaque leçon doit être terminée et validée à 100 %.</p>`}
           <div class="jours">${level.jours.map(d => d.open
             ? `<a href="#cours/${d.day}" class="${S.done.includes(d.day) ? 'fait' : d.day === suite?.day ? 'suite' : ''}" title="${esc(d.title)}">${d.day}</a>`
             : `<span title="${esc(d.title)} (verrouillé)">${d.day}</span>`).join('')}</div>
         </details>`).join('')}
     </div>
     <aside>
-      ${S.offrePremium && !S.user.premium && !S.user.is_admin ? `<div class="bloc"><h3>Premium</h3><p>Anatomies des cours et accès sans attendre.</p><button type="button" onclick="premiumSasPay()">Passer premium</button></div>` : ''}
+      ${S.offrePremium && !S.user.premium && !S.user.is_admin ? `<div class="bloc"><h3>Premium</h3><p>Ressources complémentaires et outils supplémentaires. Le premium ne permet pas de sauter une leçon ni un niveau.</p><button type="button" onclick="premiumSasPay()">Passer premium</button></div>` : ''}
       ${S.groupe ? `<div class="bloc"><h3>La communauté</h3><p>Rejoins les autres apprenants sur WhatsApp.</p>
         <a class="btn" href="${esc(S.groupe)}" target="_blank" rel="noopener">Rejoindre le groupe</a></div>` : ''}
       ${S.memoire?.total ? `<div class="bloc carte-rappel">
@@ -218,7 +218,6 @@ function tableau() {
       ${S.done.length ? `<div class="bloc"><h3>Tes badges</h3><div class="badges">${S.done.map(n => `<span title="Badge du jour ${n}">J${n}</span>`).join('')}</div></div>` : ''}
     </aside>
   </div>`;
-  $$('[data-pay]').forEach(b => { b.onclick = () => payDialog(Number(b.dataset.pay)); });
   brancherPremium();
   $$('#app [data-secours]').forEach(b => { b.onclick = demanderSecours; });
 }
@@ -278,21 +277,6 @@ function demanderSecours() {
   d.showModal();
 }
 
-function payDialog(level) {
-  const d = document.createElement('dialog');
-  d.innerHTML = `<h2>Débloquer le niveau ${level + 1}</h2>
-    <p><b>${S.price.toLocaleString('fr')} FCFA</b>, une seule fois. Tu paies par Mobile Money ou par carte sur la page sécurisée de SasPay.</p>
-    <p class="doux petit">Tu peux aussi attendre : ce niveau s’ouvre gratuitement avec ${S.levels[level].need} badges.</p>
-    <div class="rangee"><button data-ok>Payer avec SasPay</button><button class="sec" data-no>Pas maintenant</button></div>`;
-  document.body.append(d);
-  d.addEventListener('close', () => d.remove());
-  $('[data-no]', d).onclick = () => d.close();
-  $('[data-ok]', d).onclick = async e => {
-    e.target.disabled = true;
-    try { location.href = (await api('pay/' + level, {})).url; } catch (err) { d.close(); fail(err); }
-  };
-  d.showModal();
-}
 
 /* ---------- atelier carte ---------- */
 const cardLink = () => {

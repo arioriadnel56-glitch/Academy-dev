@@ -25,7 +25,7 @@ function sectionsVitrine() {
     <div class="v-regles">
       <p><b>2 h chrono</b>Le temps démarre au premier clic dans l’éditeur. À la fin, il se verrouille.</p>
       <p><b>Pas de copier-coller</b>Le collage est bloqué : le code que vous validez, c’est vous qui l’écrivez.</p>
-      <p><b>80 % des badges</b>C’est ce qui ouvre le niveau suivant. Il peut aussi être débloqué par paiement.</p>
+      <p><b>100 % des leçons précédentes</b>Un niveau s’ouvre uniquement après validation complète de toutes les leçons précédentes. Aucun saut par paiement ou premium.</p>
     </div>
   </section>
 

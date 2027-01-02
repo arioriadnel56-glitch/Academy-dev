@@ -23,7 +23,7 @@ Parcours de 90 jours : cours, éditeur avec lecture des erreurs, atelier « cart
 ## Paiement SasPay
 - Les clés `sk_test_` partent vers `sandbox-api.saspay.me`, les clés `sk_live_` vers `api.saspay.me`.
 - Webhook à déclarer chez SasPay : `APP_URL/api/webhooks/saspay` (événement `transaction.success`).
-- Au retour de la page de paiement, le site interroge SasPay lui-même : un niveau ne s'ouvre jamais sur la seule parole du navigateur.
+- Les confirmations de paiement sont vérifiées côté serveur. Les paiements ne donnent toutefois aucun accès anticipé aux leçons : les niveaux suivent obligatoirement l’ordre pédagogique.
 - Après la mise en ligne, envoie un webhook de test depuis SasPay. S'il est refusé avec une clé correcte, ajoute la variable Vercel `NODEJS_HELPERS=0`.
 
 ## Paiements Systeme.io (frais d'inscription et premium)
@@ -41,7 +41,7 @@ Parcours de 90 jours : cours, éditeur avec lecture des erreurs, atelier « cart
 - Un accès reste ouvert jusqu'à la « vente annulée » envoyée par Systeme.io. Vérifie avec un essai ce que Systeme.io envoie quand un abonnement s'arrête ou qu'un renouvellement échoue ; au besoin, donne une durée en jours à l'offre ou retire l'accès à la main.
 - « Dernier message reçu », dans le menu « Paiements », dit pourquoi un message a été refusé.
 - La clé est chiffrée avec `JWT_SECRET` : si tu changes `JWT_SECRET`, crée une nouvelle clé et recolle-la dans Systeme.io.
-- SasPay reste en place pour débloquer un niveau en avance ; il n'a pas été modifié.
+- SasPay peut rester configuré pour les paiements qui ne concernent pas la progression pédagogique. Il ne débloque plus aucun niveau et ne permet pas de sauter une leçon.
 
 ## Mémoire des erreurs
 - Chaque vérification ratée (critère manqué, quiz faux, erreur Python ou SQL) est notée. Quand la leçon ou le projet est validé, l'élève reçoit son **bilan** et des fiches : pourquoi il a bloqué, la règle, le réflexe, une astuce.
@@ -63,8 +63,8 @@ Dans `backend/` : copier `.env.example` en `.env`, `npm install`, `npm start`, p
 - La vérification porte sur `index.html` (ou `main.py`, `requetes.sql`, `document.md`) du dossier ouvert ; les fichiers CSS, JavaScript ou Python reliés sont pris en compte. Chaque leçon et projet a son espace, enregistré dans la table `espaces` (relance `backend/sql/schema.sql`).
 - Le décompte de 2 h démarre au premier clic dans l'éditeur. « Annuler » le remet à zéro (le code est conservé). À la fin des 2 h, l'éditeur est verrouillé. Le collage est bloqué dans le navigateur.
 - L'atelier carte et le portfolio s'ouvrent après 15 jours validés, le projet application après 30 (`PREREQUIS` dans `backend/src/server.js`).
-- Chaque leçon et chaque projet validés donnent un badge. Un niveau s'ouvre à 80 % des badges des leçons précédentes, ou par paiement.
-- Les 90 jours disposent de sections de cours détaillées. Les leçons structurées et leurs exercices sont dans `backend/data/lecons/` ; les compléments pédagogiques sont dans `backend/data/approfondi/` et sont assemblés par `backend/data/lecons/index.js`. Les exercices et critères restent dans `backend/data/exercices.js`.
+- Chaque leçon et chaque projet validés donnent un badge. Un niveau s'ouvre uniquement lorsque toutes les leçons des niveaux précédents sont validées. Il faut obtenir la validation complète de chaque leçon ; ni le paiement ni le premium ne permettent de sauter une étape.
+- Les cours détaillés couvrent les jours 1 à 30 (`backend/data/lecons/`, format dans `FORMAT.md`). Les jours 31 à 90 ont encore la version courte ; leurs exercices et critères sont dans `backend/data/exercices.js` (à relire).
 - Les jours 1 à 30 et les projets sont vérifiés par `backend/src/verifier.js`. Le code Python et SQL est exécuté dans le navigateur de l'élève ; le serveur contrôle sa structure.
 - `npm test` vérifie les cours, la mémoire des erreurs, les anatomies et les paiements après chaque modification. Lance-le aussi avec la clé (`CORRECTIONS_KEY=… npm test`) pour tester les corrigés secrets.
 - L'atelier carte est décrit dans `backend/data/atelier.js`. La solution de référence est dans `backend/test/` : elle n'est jamais envoyée aux élèves.
