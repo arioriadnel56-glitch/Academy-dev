@@ -35,7 +35,7 @@ async function reglages() {
       ${interrupteur('paiement', 'Paiement en ligne (SasPay)', d.paiementPossible ? 'Allumé : un élève peut payer pour ouvrir un niveau, sans passer par toi.' : 'Les clés SasPay ne sont pas configurées : le bouton de paiement reste caché.', d.reglages.paiement)}
       <form id="contact" style="margin-top:16px"><label>Comment te contacter (affiché aux élèves)<input name="contact" maxlength="200" placeholder="Exemple : WhatsApp +229 …"></label>
         <button class="sec">Enregistrer le contact</button></form>
-      <p style="margin-top:16px"><a class="btn" href="#admin-paiements">Liens de paiement et webhook Systeme.io</a></p>
+      <p style="margin-top:16px"><a class="btn" href="#admin-paiements">Liens de paiement SasPay</a></p>
       <form id="groupe" style="margin-top:16px"><label>Lien du groupe WhatsApp de la communauté<input name="groupe" type="url" maxlength="200" placeholder="https://chat.whatsapp.com/…"></label>
         <button class="sec">Enregistrer le groupe</button></form>
     </section>

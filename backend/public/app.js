@@ -45,6 +45,11 @@ function md(text = '') {
     if (i % 2) return `<pre class="ex"><code>${esc(part.replace(/^[a-z]*\n/, '').replace(/\n$/, ''))}</code></pre>`;
     return part.split(/\n\s*\n/).filter(b => b.trim()).map(block => {
       const lines = block.trim().split('\n');
+      // Tableau : chaque ligne commence et finit par « | », la première donne les titres.
+      if (lines.length > 1 && lines.every(l => /^\|.*\|$/.test(l))) {
+        const rang = (l, t) => `<tr>${l.slice(1, -1).split(' | ').map(c => `<${t}>${inline(c.trim())}</${t}>`).join('')}</tr>`;
+        return `<div style="overflow-x:auto"><table class="tc">${rang(lines[0], 'th')}${lines.slice(1).map(l => rang(l, 'td')).join('')}</table></div>`;
+      }
       if (lines.every(l => /^- /.test(l))) return `<ul>${lines.map(l => `<li>${inline(l.slice(2))}</li>`).join('')}</ul>`;
       if (lines.every(l => /^\d+\. /.test(l))) return `<ol>${lines.map(l => `<li>${inline(l.replace(/^\d+\. /, ''))}</li>`).join('')}</ol>`;
       return `<p>${lines.map(inline).join('<br>')}</p>`;
@@ -196,6 +201,7 @@ function tableau() {
         </details>`).join('')}
     </div>
     <aside>
+      ${S.offrePremium && !S.user.premium && !S.user.is_admin ? `<div class="bloc"><h3>Premium</h3><p>Anatomies des cours et accès sans attendre.</p><button type="button" onclick="premiumSasPay()">Passer premium</button></div>` : ''}
       ${S.groupe ? `<div class="bloc"><h3>La communauté</h3><p>Rejoins les autres apprenants sur WhatsApp.</p>
         <a class="btn" href="${esc(S.groupe)}" target="_blank" rel="noopener">Rejoindre le groupe</a></div>` : ''}
       ${S.memoire?.total ? `<div class="bloc carte-rappel">

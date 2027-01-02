@@ -70,4 +70,16 @@ for (const file of fs.readdirSync(__dirname).filter(f => /^\d.*\.md$/.test(f)).s
 }
 module.exports = lessons;
 
-for (const [j, s] of Object.entries(require('../../src/coffre').ouvrir())) if (module.exports[j]) module.exports[j].solution = s;
+// Explications approfondies (dossier ../approfondi) : des parties de cours en plus, sans toucher aux exercices.
+// Un jour sans cours rédigé (Python, par exemple) garde son exercice : il reçoit seulement le cours.
+const plus = path.join(__dirname, '..', 'approfondi');
+const cours = {};
+for (const file of fs.readdirSync(plus).filter(f => f.endsWith('.md')).sort()) {
+  const text = fs.readFileSync(path.join(plus, file), 'utf8').replace(/\r/g, '');
+  for (const { head, body } of split(text, '# Jour ').slice(1)) {
+    const ajout = parseLesson(body);
+    if (lessons[Number(head)]) lessons[Number(head)].sections.push(...ajout.sections);
+    else cours[Number(head)] = ajout;
+  }
+}
+Object.defineProperty(module.exports, 'cours', { value: cours });

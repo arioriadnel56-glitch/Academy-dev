@@ -368,3 +368,8 @@ input.code-saisie{font-family:var(--mono);letter-spacing:.12em;text-transform:up
 .membre button{min-height:40px;padding:0 14px;font-size:14px}
 .etat.premium{background:#3a2c08;color:#ffd76a}
 .carte-secours{justify-content:space-between}
+
+/* tableaux des cours */
+.tc { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: .95em; }
+.tc th, .tc td { border: 1px solid #8886; padding: 7px 10px; text-align: left; vertical-align: top; }
+.tc th { background: #20e84a22; }

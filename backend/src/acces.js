@@ -7,7 +7,7 @@ const FONCTIONS = {
 };
 const ETATS = ['tous', 'premium', 'ferme'];
 const DUREES = [0, 1, 3, 12]; // en mois ; 0 = sans date de fin
-const DEFAUT = { inscriptions: true, paiement: false, contact: '', groupe: '' };
+const DEFAUT = { inscriptions: true, paiement: false, contact: '', groupe: '', fraisDepuis: '', lienInscription: '', prixInscription: 0, lienPremium: '', prixPremium: 0, joursPremium: 30 };
 
 // La base se met à jour toute seule au premier appel (rien à exécuter dans Neon).
 const MIGRATION = [
@@ -149,6 +149,19 @@ function creerAcces({ db }) {
       if (typeof c.inscriptions === 'boolean') r.inscriptions = c.inscriptions;
       if (typeof c.paiement === 'boolean') r.paiement = c.paiement;
       if (typeof c.contact === 'string') r.contact = c.contact.trim().slice(0, 200);
+      if (c.liens) {
+        const l = c.liens, lien = v => String(v || '').trim().slice(0, 300), entier = v => Math.floor(Number(v) || 0);
+        const inscription = lien(l.lienInscription), premium = lien(l.lienPremium);
+        const prixI = entier(l.prixInscription), prixP = entier(l.prixPremium), jours = entier(l.joursPremium) || 30;
+        if ([inscription, premium].some(x => x && !/^https:\/\/([\w-]+\.)*saspay\.me\/[^\s"'<>]*$/.test(x))) return bad(res, 'Colle un lien de paiement SasPay (https://…saspay.me/…).');
+        if ((inscription && prixI < 100) || (premium && prixP < 100)) return bad(res, 'Indique le prix exact de chaque lien, en FCFA.');
+        if (inscription && premium && prixI === prixP) return bad(res, 'Les deux prix doivent être différents : c’est ce qui distingue les paiements.');
+        if (jours < 1 || jours > 3660) return bad(res, 'La durée du premium va de 1 à 3660 jours.');
+        if ((inscription || premium) && !process.env.SASPAY_WEBHOOK_SECRET) return bad(res, 'Ajoute d’abord SASPAY_WEBHOOK_SECRET dans Vercel : sans lui, aucun paiement ne serait reconnu.');
+        Object.assign(r, { lienInscription: inscription, prixInscription: prixI, lienPremium: premium, prixPremium: prixP, joursPremium: jours });
+        // La date de la première activation reste : les membres inscrits avant sont dispensés.
+        if (inscription && !r.fraisDepuis) r.fraisDepuis = new Date().toISOString();
+      }
       if (typeof c.groupe === 'string') {
         const lien = c.groupe.trim().slice(0, 200);
         if (lien && !/^https:\/\/chat\.whatsapp\.com\/[\w?=&-]+$/.test(lien)) return bad(res, 'Colle le lien d’invitation WhatsApp : https://chat.whatsapp.com/…');

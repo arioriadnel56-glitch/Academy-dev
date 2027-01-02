@@ -25,6 +25,7 @@ const crypto = require('crypto');
 const { Pool } = require('pg');
 
 const saspay = require('./saspay');
+const liens = require('./liens-saspay');
 // « lecons/index.js » est nommé en entier : sinon Node charge un fichier lecons.json à la place du dossier.
 const lessons = require('../data/lecons/index.js');
 const atelier = require('../data/atelier');
@@ -52,7 +53,8 @@ const days = rawDays.map(d => {
   const lesson = lessons[d.day];
   if (lesson) return { ...d, ...lesson, lang: 'html', detailed: true };
   const [lang, exercise, code, checks, options = {}] = exercices[d.day];
-  return { ...d, lang, exercise, code, checks, ...options, questions: d.quiz ? [[d.quiz, d.answers, d.correct]] : [] };
+  const cours = lessons.cours[d.day];
+  return { ...d, lang, exercise, code, checks, ...options, ...(cours && { goal: cours.goal, sections: cours.sections, errors: cours.errors, detailed: true }), questions: d.quiz ? [[d.quiz, d.answers, d.correct]] : [] };
 });
 // Parties du cours à lire dans l'ordre avant le quiz.
 const nbParties = d => d.detailed ? d.sections.length + (d.errors?.length ? 1 : 0) : 1;
@@ -108,7 +110,7 @@ const auth = f => h(async (req, res) => {
   delete u.password_hash;
   req.user = u;
   // Frais d'inscription non réglés : seules les routes du compte et du paiement restent ouvertes.
-  if (!/^\/api\/(me|pay-check|github\/(lier|connexion))(\/|\?|$)/i.test(req.originalUrl || '') && await paiements.bloque(u)) {
+  if (!/^\/api\/(me|pay-check|github\/(lier|connexion))(\/|\?|$)/i.test(req.originalUrl || '') && await doitPayer(u)) {
     return bad(res, 'Règle les frais d’inscription pour continuer.', 402);
   }
   await f(req, res);
@@ -166,6 +168,18 @@ async function settle(rows) {
 const PENDING = "NOT paid AND status='PENDING'";
 const paiementPossible = () => saspay.configured() && !!APP_URL;
 
+// Frais d'inscription : dès qu'un lien et son prix sont réglés, les nouveaux inscrits paient avant d'entrer.
+async function fraisParLien() {
+  const r = await acces.lire();
+  return r.lienInscription && r.prixInscription && SASPAY_WEBHOOK_SECRET ? r : null;
+}
+async function doitPayer(u) {
+  const r = await fraisParLien();
+  if (!r) return paiements.bloque(u);
+  if (u.is_admin || new Date(u.created_at) < new Date(r.fraisDepuis)) return false;
+  return !(await q("SELECT 1 FROM ventes WHERE email=$1 AND offre='inscription' AND statut='active'", [u.email])).length;
+}
+
 /* ---------- application ---------- */
 const app = express();
 app.disable('x-powered-by');
@@ -178,10 +192,19 @@ app.use((req, res, next) => {
 
 // Le webhook doit lire le corps brut : il est déclaré avant express.json().
 app.post('/api/webhooks/saspay', express.raw({ type: '*/*', limit: '100kb' }), h(async (req, res) => {
+  await acces.migrer();
   const ok = Buffer.isBuffer(req.body) && saspay.validSignature(req.body,
     req.get('x-webhook-timestamp'), req.get('x-webhook-signature'), SASPAY_WEBHOOK_SECRET);
   if (!ok) return bad(res, 'Signature invalide.', 401);
   if (req.get('x-webhook-event') === 'transaction.success') {
+    let corps = null;
+    try { corps = JSON.parse(req.body.toString('utf8')); } catch { /* corps illisible : rien à enregistrer */ }
+    // Les sessions créées par le site (déblocage d'un niveau) sont traitées plus bas, pas comme un lien.
+    const id = corps?.data?.id || '';
+    if (corps && !(await q('SELECT 1 FROM payments WHERE tx_id=$1', [String(id)])).length) {
+      const r = await liens.recevoir({ q, reglages: await acces.lire() }, corps);
+      console.log('Paiement SasPay par lien :', r.offre || 'montant inconnu', r.reconnu ? 'attribué' : 'à vérifier');
+    }
     await settle(await q(`SELECT tx_id FROM payments WHERE ${PENDING} ORDER BY created_at DESC LIMIT 20`));
   }
   res.json({ ok: true });
@@ -248,7 +271,8 @@ app.get('/api/me', auth(async (req, res) => {
   const reglages = await acces.lire();
   const acquis = droits(reglages, req.user);
   res.json({
-    bloque: await paiements.bloque(req.user), premium: await paiements.premium(req.user), offres: await paiements.offres(), offre: (await paiements.offres()).inscription,
+    bloque: await doitPayer(req.user), premium: await paiements.premium(req.user), offres: await paiements.offres(), offre: await fraisParLien().then(async r => r ? { lien: r.lienInscription, prix: r.prixInscription + ' FCFA' } : (await paiements.offres()).inscription),
+    offrePremium: await acces.lire().then(r => r.lienPremium && r.prixPremium ? { lien: r.lienPremium, prix: r.prixPremium + ' FCFA', jours: r.joursPremium } : null),
     user: {
       id, name, email, is_admin, photo, numero: memberNumber(req.user),
       premium: premiumActif(req.user), premium_fin: req.user.premium_fin, premium_demande: !!req.user.premium_demande, secours: req.user.secours,

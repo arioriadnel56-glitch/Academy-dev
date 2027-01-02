@@ -170,11 +170,14 @@ const memoAlerte = () => S.aReviser ? `<section class="bloc me-alerte">
 /* ---------- ce que les leçons et le menu utilisent ---------- */
 const offreAnatomie = niveau => {
   const o = S.offres?.premium?.find(x => x.niveau === niveau);
+  const general = S.offrePremium;
+  if (general) return `<p class="doux">🔒 Les anatomies sont réservées aux membres premium.</p><p><button type="button" data-premium>Passer premium (${esc(general.prix)})</button></p>`;
   return `<p class="doux">🔒 Les anatomies sont réservées aux membres premium.</p>${o?.lien ? `<p><button type="button" data-abonner="${niveau}">Prendre le premium du niveau ${niveau}</button></p>` : ''}`;
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-abonner]');
   if (b) abonnement(S.offres.premium.find(x => x.niveau === Number(b.dataset.abonner)));
+  if (e.target.closest('[data-premium]')) premiumSasPay();
 });
 const Memoire = (() => {
   // Les planches d'une leçon, écrites « partie:clé » dans anatomies.js.
